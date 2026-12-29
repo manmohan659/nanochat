@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import os
 
 from nanochat.tools import ToolRegistry
 from scripts.eval_suite_v2 import _final_answer, _tool_calls, simulated_tools
@@ -70,6 +71,11 @@ def main():
         kinds[row["kind"]].append(row)
     for kind, group in [*sorted(kinds.items()), ("all", rows)]:
         print(f"{kind}: " + ", ".join(f"{name} {sum(r[name] for r in group)}/{len(group)}" for name in ("answer", "tools", "several steps", "finished")))
+    if path := os.getenv("R7_METRICS"):
+        with open(path, "w") as f:
+            json.dump({"passed": sum(r["answer"] for r in rows), "total": len(rows),
+                       "agent_tools": sum(r["tools"] for r in rows),
+                       "agent_joint": sum(all(r[k] for k in ("answer", "tools", "finished")) for r in rows)}, f)
     compute_cleanup()
 
 

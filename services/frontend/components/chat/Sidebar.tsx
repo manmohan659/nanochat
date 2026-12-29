@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { LogOut, Moon, PanelLeft, Search, SquarePen, Sun, Trash2 } from 'lucide-react';
+import { LogOut, Moon, Palette, PanelLeft, Search, SquarePen, Sun, Trash2 } from 'lucide-react';
 import SamosaLogo from '@/components/svg/SamosaLogo';
 import { useChatStore, groupConversations } from '@/store/chatStore';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/hooks/useTheme';
+import { useLookStore } from '@/store/lookStore';
+import { Drawing } from './Art';
+import ThemePicker from './ThemePicker';
 import { stopReply } from '@/hooks/useReply';
 import clsx from 'clsx';
 
@@ -21,7 +23,10 @@ function isMobileViewport() {
 
 export default function Sidebar() {
   const { user, logout, loggingOut, logoutError } = useAuth();
-  const { theme, toggle } = useTheme();
+  const art = useLookStore(s => s.art);
+  const mode = useLookStore(s => s.mode);
+  const setMode = useLookStore(s => s.setMode);
+  const [picking, setPicking] = useState(false);
   const {
     conversations,
     currentConversationId,
@@ -31,6 +36,23 @@ export default function Sidebar() {
     deleteConversation,
     fetchConversations,
   } = useChatStore();
+
+  const mark = useMemo(() => sidebarOpen && art?.mark(), [sidebarOpen, art]);
+  const side = useMemo(() => sidebarOpen ? art?.side?.() ?? '' : '', [sidebarOpen, art]);
+  const [, refreshClock] = useState(0);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = () => {
+      clearTimeout(timer);
+      const next = new Date();
+      next.setHours(24, 0, 0, 0);
+      timer = setTimeout(refresh, next.getTime() - Date.now() + 100);
+      refreshClock(t => t + 1);
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, []);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -46,13 +68,9 @@ export default function Sidebar() {
 
   // On first mount on a mobile viewport, ensure the sidebar is closed so the
   // user lands directly on the chat area.
-  useEffect(() => {
-    if (isMobileViewport() && sidebarOpen) {
-      toggleSidebar();
-    }
-    // Run only on mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useLayoutEffect(() => {
+    if (isMobileViewport() && useChatStore.getState().sidebarOpen) toggleSidebar();
+  }, [toggleSidebar]);
 
   // Close the user menu on outside click.
   useEffect(() => {
@@ -107,7 +125,7 @@ export default function Sidebar() {
 
       <aside
         className={clsx(
-          'fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col overflow-hidden border-r border-line bg-page text-fg',
+          'side fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col overflow-hidden border-r border-line text-fg',
           'transition-[transform,visibility] duration-200 ease-out',
           sidebarOpen ? 'translate-x-0' : 'invisible -translate-x-full',
           // Desktop: in the layout, either full width or a strip of icons.
@@ -124,9 +142,9 @@ export default function Sidebar() {
         ) : (
           <>
             <div className="flex h-14 shrink-0 items-center justify-between pl-4 pr-2">
-              <Link href="/" className="flex min-w-0 items-center gap-2.5">
-                <SamosaLogo size={24} />
-                <span className="truncate text-lg font-semibold tracking-tight">samosaChaat</span>
+              <Link prefetch={false} href="/" className="brand flex h-10 min-w-0 items-center gap-2.5">
+                {mark ? <Drawing svg={mark} className="mark h-7 w-7 shrink-0" /> : <SamosaLogo size={24} />}
+                <span className="truncate">samosaChaat</span>
               </Link>
               <div className="flex">
                 <button type="button" aria-label="Search chats" aria-pressed={searching} onClick={searching ? endSearch : startSearch} className={iconButton}><Search size={18} /></button>
@@ -148,13 +166,13 @@ export default function Sidebar() {
                   onKeyDown={(e) => e.key === 'Escape' && endSearch()}
                   aria-label="Search chats"
                   placeholder="Search chats"
-                  className="mt-2 h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm placeholder:text-muted focus:border-muted focus:outline-none"
+                  className="mt-2 h-11 w-full rounded-lg border border-line bg-panel px-3 text-base md:text-sm placeholder:text-muted focus:border-muted focus:outline-none"
                 />
               )}
               {deleteFailed && <p role="alert" className="px-3 pt-2 text-sm text-muted">The chat could not be deleted. Try again.</p>}
             </div>
 
-            <nav aria-label="Chats" className="nice-scrollbar mt-4 flex-1 overflow-y-auto px-2 pb-4">
+            <nav aria-label="Chats" className="nice-scrollbar mt-4 min-h-0 shrink overflow-y-auto px-2 pb-4">
               {matches.length === 0 && (
                 <p className="px-3 text-sm text-muted">{wanted ? 'No chat titles match.' : 'Your chats will appear here.'}</p>
               )}
@@ -166,7 +184,8 @@ export default function Sidebar() {
                       {items.map((c) => (
                         <li
                           key={c.id}
-                          className={clsx('group flex items-center rounded-lg hover:bg-raised', c.id === currentConversationId && 'bg-raised')}
+                          aria-current={c.id === currentConversationId || undefined}
+                          className={clsx('row group flex items-center rounded-lg hover:bg-raised', c.id === currentConversationId && 'bg-raised')}
                           onMouseLeave={() => setConfirming(null)}
                         >
                           <button
@@ -200,7 +219,9 @@ export default function Sidebar() {
               )}
             </nav>
 
-            <div className="relative border-t border-line p-2">
+            <div className="side-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: side }} />
+
+            <div className="me border-t border-line p-2">
               <button
                 ref={userBtnRef}
                 type="button"
@@ -209,9 +230,9 @@ export default function Sidebar() {
                 aria-expanded={menuOpen}
                 className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-raised"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-saffron text-sm font-semibold text-black">
+                <i className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
                   {(user?.name ?? 'G')[0].toUpperCase()}
-                </span>
+                </i>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm">{user?.name ?? 'Guest'}</span>
                   <span className="block truncate text-xs text-muted">{user?.email ?? 'Not signed in'}</span>
@@ -220,9 +241,13 @@ export default function Sidebar() {
 
               {menuOpen && (
                 <div ref={menuRef} role="menu" className="absolute inset-x-2 bottom-full mb-2 overflow-hidden rounded-xl border border-line bg-panel p-1 shadow-lg">
-                  <button type="button" role="menuitem" onClick={() => { toggle(); setMenuOpen(false); }} className={rowButton}>
-                    {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-                    {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+                  <button type="button" role="menuitem" onClick={() => { setPicking(true); setMenuOpen(false); }} className={rowButton}>
+                    <Palette size={16} />
+                    Themes and festivals
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => { setMode(mode === 'night' ? 'day' : 'night'); setMenuOpen(false); }} className={rowButton}>
+                    {mode === 'night' ? <Sun size={16} /> : <Moon size={16} />}
+                    {mode === 'night' ? 'Light mode' : 'Dark mode'}
                   </button>
                   <button type="button" role="menuitem" disabled={loggingOut} onClick={() => { void logout(); }} className={rowButton}>
                     <LogOut size={16} />
@@ -235,6 +260,7 @@ export default function Sidebar() {
           </>
         )}
       </aside>
+      {picking && <ThemePicker onClose={() => { setPicking(false); userBtnRef.current?.focus(); }} />}
     </>
   );
 }

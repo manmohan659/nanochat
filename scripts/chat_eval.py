@@ -9,6 +9,11 @@ torchrun --nproc_per_node=8 -m scripts.chat_eval -- -a ARC-Easy
 """
 
 import argparse
+import os
+import json
+from pathlib import Path
+from scripts.r7_checkpoint import write_json
+from scripts.r7_run import benchmark_sample
 from functools import partial
 import torch
 import torch.distributed as dist
@@ -27,7 +32,7 @@ from tasks.tool_json import ToolJSON
 # -----------------------------------------------------------------------------
 # Generative evaluation loop (we go one problem at a time, sample, evaluate)
 
-def run_generative_eval(task_object, tokenizer, model, engine, num_samples, max_new_tokens, temperature, top_k, max_problems=None):
+def run_generative_eval(task_object, tokenizer, model, engine, num_samples, max_new_tokens, temperature, top_k, max_problems=None, progress=None):
 
     ddp, ddp_rank, ddp_local_rank, ddp_world_size = get_dist_info()
     device = model.get_device()
@@ -36,7 +41,18 @@ def run_generative_eval(task_object, tokenizer, model, engine, num_samples, max_
 
     # Run the evaluation
     num_passed, total = 0, 0
-    for i in range(ddp_rank, num_problems, ddp_world_size):
+    if progress:
+        path, sample = progress
+        if ddp:
+            raise ValueError("Generative progress requires a single rank")
+        if path.exists():
+            saved = json.loads(path.read_text())
+            if saved["sample"] != sample:
+                raise ValueError("Cannot resume with changed evaluation questions")
+            num_passed, total = saved["passed"], saved["total"]
+            if not 0 <= num_passed <= total <= num_problems:
+                raise ValueError("Invalid generative evaluation progress")
+    for i in range(total + ddp_rank, num_problems, ddp_world_size):
         conversation = task_object[i]
 
         # Tokenize the prompt
@@ -59,6 +75,8 @@ def run_generative_eval(task_object, tokenizer, model, engine, num_samples, max_
         # Keep stats
         total += 1
         num_passed += int(passed)
+        if progress and (total % 10 == 0 or total == num_problems):
+            write_json(path, {"sample": sample, "passed": num_passed, "total": total})
 
         # Logging (overwrite the same line in the console)
         print(f"\r\033[KRank {ddp_rank} | {num_passed}/{total} ({100*num_passed/total:.2f}%)", end='', flush=True)
@@ -157,7 +175,7 @@ def run_categorical_eval(task_object, tokenizer, model, batch_size, max_problems
 
 def run_chat_eval(task_name, model, tokenizer, engine,
                    batch_size=1, num_samples=1, max_new_tokens=512, temperature=0.0, top_k=50,
-                   max_problems=None, tool_jsonl=None):
+                   max_problems=None, tool_jsonl=None, samples=None):
     # Create the evaluation object
     if task_name == "ToolJSON" and not tool_jsonl:
         raise ValueError("ToolJSON evaluation requires --tool-jsonl")
@@ -171,9 +189,19 @@ def run_chat_eval(task_name, model, tokenizer, engine,
         'ToolJSON': partial(ToolJSON, filepath=tool_jsonl),
     }[task_name]
     task_object = task_module()
+    progress = None
+    if samples is not None:
+        if max_problems != 400 or len(task_object) < max_problems:
+            raise ValueError(f"R7 comparison requires 400 {task_name} examples")
+        sample = samples[task_name] = benchmark_sample([task_object[i] for i in range(max_problems)])
+        expected = os.getenv("R7_EXPECTED_SAMPLE")
+        if expected and sample["sha256"] != expected:
+            raise ValueError(f"Evaluation questions changed for {task_name}")
+        if task_name == "GSM8K" and os.getenv("R7_PROGRESS"):
+            progress = Path(os.environ["R7_PROGRESS"]), sample
     # Run the evaluation
     if task_object.eval_type == 'generative':
-        acc = run_generative_eval(task_object, tokenizer, model, engine, num_samples, max_new_tokens, temperature, top_k, max_problems=max_problems)
+        acc = run_generative_eval(task_object, tokenizer, model, engine, num_samples, max_new_tokens, temperature, top_k, max_problems=max_problems, progress=progress)
     elif task_object.eval_type == 'categorical':
         acc = run_categorical_eval(task_object, tokenizer, model, batch_size, max_problems=max_problems)
     else:
@@ -219,6 +247,7 @@ if __name__ == "__main__":
 
     # Run all the task evaluations sequentially
     results = {}
+    samples = {} if os.getenv("R7_METRICS") else None
     for task_name in task_names:
         acc = run_chat_eval(
             task_name,
@@ -230,10 +259,14 @@ if __name__ == "__main__":
             top_k=args.top_k,
             max_problems=args.max_problems,
             tool_jsonl=args.tool_jsonl,
+            samples=samples,
         )
         results[task_name] = acc
         print0(f"{task_name} accuracy: {100 * acc:.2f}%")
 
+    if ddp_rank == 0 and (path := os.getenv("R7_METRICS")):
+        with open(path, "w") as f:
+            json.dump(dict(results, samples=samples), f)
     # Log to report
     from nanochat.report import get_report
     all_tasks_were_evaluated = all(task_name in results for task_name in all_tasks)

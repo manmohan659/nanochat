@@ -1,11 +1,13 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-import { authHeaders } from '@/lib/auth-client';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { authGeneration, authHeaders, onSessionClear } from '@/lib/auth-client';
 import type { Conversation, Message } from '@/types/chat';
 
-const uid = () => Math.random().toString(36).slice(2, 10);
+import { calendarBounds, instant } from '@/lib/local-time';
+
+const uid = () => crypto.randomUUID();
 const now = () => Date.now();
 
 /* ------------------------------------------------------------------ */
@@ -30,7 +32,7 @@ interface ChatState {
   /* API-backed actions */
   fetchConversations: () => Promise<void>;
   fetchMessages: (conversationId: string) => Promise<void>;
-  createConversation: (title?: string) => Promise<string | null>;
+  createConversation: () => string;
   deleteConversation: (id: string) => Promise<boolean>;
   /** Pass null to show the empty new-chat screen. */
   selectConversation: (id: string | null) => void;
@@ -60,12 +62,15 @@ export const useChatStore = create<ChatState>()(
       /* ---- API actions ---- */
 
       fetchConversations: async () => {
+        const started = authGeneration();
+        const initial = new Set(get().conversations.map(c => c.id));
         try {
           const res = await fetch('/api/conversations', {
             headers: { ...authHeaders(), 'Content-Type': 'application/json' },
           });
           if (!res.ok) return;
           const data = await res.json();
+          if (started !== authGeneration()) return;
           const list: Conversation[] = (data.items ?? []).map(
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (c: any) => ({
@@ -73,23 +78,24 @@ export const useChatStore = create<ChatState>()(
               title: c.title ?? 'New chat',
               messages: [],
               load: 'idle',
-              createdAt: c.created_at ? new Date(c.created_at).getTime() : now(),
-              updatedAt: c.updated_at ? new Date(c.updated_at).getTime() : now(),
+              createdAt: c.created_at ? instant(c.created_at) : now(),
+              updatedAt: c.updated_at ? instant(c.updated_at) : now(),
             }),
           );
-          // Keep chats that are already open, so a reply being written is not lost.
-          set((s) => ({
-            conversations: list.map((c) => {
-              const known = s.conversations.find((k) => k.id === c.id);
-              return known ? { ...c, messages: known.messages, load: known.load } : c;
-            }),
-          }));
+          // A slow list response can predate a new chat or a reply in progress.
+          set((s) => {
+            const known = new Map(s.conversations.map((c) => [c.id, c]));
+            const fetched = new Set(list.map(c => c.id));
+            const local = s.conversations.filter(c => !fetched.has(c.id) && !initial.has(c.id) && c.messages.length);
+            return { conversations: [...local, ...list.filter(c => !initial.has(c.id) || known.has(c.id)).map(c => known.get(c.id) ?? c)] };
+          });
         } catch (err) {
           console.error('[chatStore] fetchConversations error:', err);
         }
       },
 
       fetchMessages: async (conversationId) => {
+        const started = authGeneration();
         const setLoad = (load: Conversation['load']) =>
           set((s) => ({
             conversations: s.conversations.map((c) => (c.id === conversationId ? { ...c, load } : c)),
@@ -101,12 +107,13 @@ export const useChatStore = create<ChatState>()(
           });
           if (!res.ok) { setLoad('failed'); return; }
           const data = await res.json();
+          if (started !== authGeneration()) return;
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const messages: Message[] = (data.messages ?? []).map((m: any) => ({
             id: m.id ?? uid(),
             role: m.role,
             content: m.content,
-            createdAt: m.created_at ? new Date(m.created_at).getTime() : now(),
+            createdAt: m.created_at ? instant(m.created_at) : now(),
             stats: m.token_count
               ? { tokens: m.token_count, ms: m.inference_time_ms ?? 0, model: m.model_tag ?? '' }
               : undefined,
@@ -122,32 +129,12 @@ export const useChatStore = create<ChatState>()(
         }
       },
 
-      createConversation: async (title) => {
-        try {
-          const res = await fetch('/api/conversations', {
-            method: 'POST',
-            headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-            body: JSON.stringify({ title: title ?? 'New chat' }),
-          });
-          if (!res.ok) return null;
-          const data = await res.json();
-          const conv: Conversation = {
-            id: data.id,
-            title: data.title ?? title ?? 'New chat',
-            messages: [],
-            load: 'ready',
-            createdAt: data.created_at ? new Date(data.created_at).getTime() : now(),
-            updatedAt: data.updated_at ? new Date(data.updated_at).getTime() : now(),
-          };
-          set((s) => ({
-            conversations: [conv, ...s.conversations],
-            currentConversationId: conv.id,
-          }));
-          return conv.id;
-        } catch (err) {
-          console.error('[chatStore] createConversation error:', err);
-          return null;
-        }
+      createConversation: () => {
+        const id = crypto.randomUUID();
+        const conv: Conversation = { id, title: 'New chat', messages: [], load: 'ready',
+          createdAt: now(), updatedAt: now(), pendingCreation: true };
+        set((s) => ({ conversations: [conv, ...s.conversations], currentConversationId: id }));
+        return id;
       },
 
       deleteConversation: async (id) => {
@@ -213,6 +200,19 @@ export const useChatStore = create<ChatState>()(
     }),
     {
       name: 'samosachaat-settings',
+      storage: createJSONStorage(() => {
+        let last: string | null = null;
+        return {
+          getItem: (key) => localStorage.getItem(key),
+          setItem: (key, value) => {
+            if (last !== value) {
+              try { localStorage.setItem(key, value); } catch { /* private mode */ }
+              last = value;
+            }
+          },
+          removeItem: (key) => localStorage.removeItem(key),
+        };
+      }),
       // Only persist user preferences — conversations live in the DB
       partialize: (s) => ({
         temperature: s.temperature,
@@ -224,15 +224,11 @@ export const useChatStore = create<ChatState>()(
 );
 
 /* ------------------------------------------------------------------ */
-/*  Grouping helper (unchanged)                                       */
+/*  Grouping helper                                                   */
 /* ------------------------------------------------------------------ */
 
 export function groupConversations(conversations: Conversation[]) {
-  const day = 1000 * 60 * 60 * 24;
-  const t = now();
-  const startOfToday = new Date(t).setHours(0, 0, 0, 0);
-  const startOfYesterday = startOfToday - day;
-  const startOfWeek = startOfToday - day * 6;
+  const { today: startOfToday, yesterday: startOfYesterday, week: startOfWeek } = calendarBounds(new Date());
 
   const buckets: Record<string, Conversation[]> = {
     Today: [],
@@ -250,3 +246,7 @@ export function groupConversations(conversations: Conversation[]) {
 
   return buckets;
 }
+
+if (typeof window !== 'undefined') onSessionClear(() => {
+  useChatStore.setState({ conversations: [], currentConversationId: null });
+});
