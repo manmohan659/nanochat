@@ -36,6 +36,13 @@ SYS_JOINT = (
     "then give your final answer after the closing tag."
 )
 
+# Same file, _SYS_DEFAULT: the prompt when thinking mode is off
+SYS_DEFAULT = (
+    "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. "
+    "You have access to tools: use web_search for facts that may change over time or "
+    "require current information, and use calculator for arithmetic. Otherwise answer directly and concisely."
+)
+
 # Probe questions from scripts/eval_suite_v2.py. They must never appear in training data.
 HELD_OUT_QUESTIONS = [
     "Who is the current president of America?",
@@ -352,8 +359,6 @@ def calc_rows(rng: random.Random):
 
 # (phrasings of the question, one-line thought, answer)
 EXPLANATIONS = [
-    (["Why is the sky blue?", "What makes the sky look blue?"], "This is about how air scatters light.", "Sunlight contains all colours. Air molecules scatter short blue wavelengths much more than long red ones, so blue light reaches your eyes from every part of the sky."),
-    (["How do vaccines work?", "Explain vaccines simply."], "This is settled biology.", "A vaccine shows your immune system a harmless piece or weakened form of a germ. Your body makes antibodies and memory cells, so it can respond quickly if it meets the real germ later."),
     (["What is photosynthesis?", "How do plants make food from sunlight?"], "This is basic plant biology.", "Photosynthesis is how plants use sunlight to turn water and carbon dioxide into sugar and oxygen. It happens in chloroplasts, where chlorophyll absorbs the light."),
     (["Why do we have seasons?", "What causes summer and winter?"], "The cause is Earth's tilt, not its distance from the Sun.", "Earth's axis is tilted by about 23.5 degrees. As Earth orbits, each hemisphere leans toward the Sun for part of the year, which brings summer, and away for another part, which brings winter."),
     (["How does a refrigerator keep food cold?", "How do fridges work?"], "This is about moving heat with a refrigerant.", "A refrigerator moves heat from inside to outside. A refrigerant evaporates in the inner coils and absorbs heat, then a compressor pushes it to the outer coils, where it condenses and releases that heat."),
@@ -368,7 +373,6 @@ EXPLANATIONS = [
     (["How do I cook plain basmati rice?", "How much water does basmati rice need?"], "This is simple cooking advice.", "Rinse one cup of basmati until the water runs clear and soak it for 20 minutes. Add one and a half cups of water and some salt, bring to a boil, cover on low heat for 10 to 12 minutes, then rest it for 5."),
     (["What is chaat?", "Tell me what chaat is in Indian food."], "This is general food knowledge.", "Chaat is a family of Indian street snacks that mix crisp, soft, sweet, sour and spicy elements. A typical plate has a fried base with potatoes or chickpeas, yogurt, chutneys, onion, sev and chaat masala."),
     (["Who created you?", "Who made samosaChaat?", "Which person built you?"], "The user is asking about my creator, which I know.", "I'm samosaChaat, and I was created by Manmohan Sharma."),
-    (["How do tides work?", "What causes the ocean tides?"], "Tides come from gravity.", "Tides are caused mainly by the Moon's gravity, with help from the Sun. The pull raises bulges in the oceans, and as Earth rotates, most coasts pass through two high tides and two low tides a day."),
     (["What is the difference between weather and climate?", "climate vs weather"], "This is a definition, so I don't need live data.", "Weather is what the atmosphere is doing at a particular time and place. Climate is the usual pattern of weather in a region over decades."),
     (["What is inflation?", "What does inflation mean in economics?"], "The user wants the concept, not a current figure.", "Inflation is a general rise in prices over time. As prices rise, each unit of money buys less, so central banks often raise interest rates to slow it down."),
     (["What does a CEO do?", "What is the job of a chief executive?"], "This asks about the role, not about who holds it.", "A CEO is the top executive of a company. They set the strategy, make the major decisions, lead the senior team and answer to the board of directors."),
@@ -448,19 +452,26 @@ def direct_rows(rng: random.Random):
 # long conversations
 
 # (what the user says, what they ask later, the answer)
+# Keep these, and the questions above, different from modal/_recall.py, which measures recall.
 FACTS = [
-    ("My sister's name is {name}.", "What is my sister's name?", "Your sister's name is {name}."),
-    ("I'm allergic to {food}, by the way.", "Which food did I say I'm allergic to?", "You said you're allergic to {food}."),
+    ("My manager is {name}.", "Who is my manager?", "Your manager is {name}."),
     ("I'm working on a project called {code}.", "What is my project called?", "Your project is called {code}."),
-    ("I'm moving to {city} next month.", "Which city am I moving to?", "You're moving to {city}."),
+    ("I'm visiting {city} next month.", "Where did I say I'm travelling next month?", "You said you're visiting {city} next month."),
     ("My budget for this month is ${number}.", "What did I say my budget was?", "You said your budget for this month is ${number}."),
-    ("My train leaves from platform {small}.", "Which platform does my train leave from?", "Your train leaves from platform {small}."),
-    ("My locker code is {number}.", "What's my locker code again?", "Your locker code is {number}."),
-    ("My favourite colour is {colour}.", "What's my favourite colour?", "Your favourite colour is {colour}."),
+    ("My invoice number is {number}.", "What's my invoice number again?", "Your invoice number is {number}."),
+    ("My meeting starts at {small}:30.", "When does my meeting start?", "Your meeting starts at {small}:30."),
+    ("I'm cooking {dish} on Friday.", "What am I cooking on Friday?", "On Friday you're cooking {dish}."),
+    ("I'm learning {language}.", "Which language am I learning?", "You're learning {language}."),
 ]
-FOODS = "peanuts,shellfish,eggs,walnuts,soy,sesame,strawberries,mustard".split(",")
-COLOURS = "teal,maroon,olive,violet,amber,navy,coral,indigo".split(",")
+DISHES = "lasagna,biryani,ramen,paella,moussaka,dosa,risotto,tacos".split(",")
+LANGUAGES = "Spanish,Tamil,Korean,Swahili,Italian,Arabic,Finnish,Bengali".split(",")
 CODE_A, CODE_B = "Copper,Silent,Paper,Northern,Velvet,Hidden,Solar,Quiet".split(","), "Lantern,Harbor,Falcon,Orchard,Compass,Glacier,Meadow,Signal".split(",")
+THINK_BLOCK_RE = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
+
+
+def without_thinking(message: dict) -> dict:
+    parts = [{**p, "text": THINK_BLOCK_RE.sub("", p["text"])} if p["type"] == "text" else p for p in message["content"]]
+    return {**message, "content": [p for p in parts if p.get("text") != ""]}
 
 
 def _chars(message: dict) -> int:
@@ -475,25 +486,28 @@ def long_rows(rng: random.Random, turns: list, count: int, min_chars: int = 6_00
         told, asked = [], []
         for says, asks, answer in rng.sample(FACTS, 3):
             values = {
-                "name": rng.choice(FIRST), "food": rng.choice(FOODS), "city": rng.choice(CITIES), "colour": rng.choice(COLOURS),
-                "code": f"{rng.choice(CODE_A)} {rng.choice(CODE_B)}", "number": rng.randint(1000, 9999), "small": rng.randint(1, 24),
+                "name": rng.choice(FIRST), "dish": rng.choice(DISHES), "city": rng.choice(CITIES), "language": rng.choice(LANGUAGES),
+                "code": f"{rng.choice(CODE_A)} {rng.choice(CODE_B)}", "number": rng.randint(1000, 9999), "small": rng.randint(1, 12),
             }
             told.append(says.format(**values))
             asked.append((asks, answer.format(**values)))
         # Three facts, so the model must find the right one and not just any early detail
+        thinks = rng.random() < 0.5  # half the chats use normal mode: its own prompt and no think blocks
+        text = lambda thought, answer: [{"type": "text", "text": (f"<think>\n{thought}\n</think>\n" if thinks else "") + answer}]
         chat = [
-            {"role": "user", "content": f"{SYS_JOINT}\n\nA few things to remember for later. {' '.join(told)}"},
-            {"role": "assistant", "content": "<think>\nThe user is sharing details to remember. No tool is needed.\n</think>\nGot it, I'll keep those in mind. What would you like to do first?"},
+            {"role": "user", "content": f"{SYS_JOINT if thinks else SYS_DEFAULT}\n\nA few things to remember for later. {' '.join(told)}"},
+            {"role": "assistant", "content": text("The user is sharing details to remember. No tool is needed.", "Got it, I'll keep those in mind. What would you like to do first?")},
         ]
         budget, used = rng.randint(min_chars, max_chars), 0
         while used < budget:
             question, reply = rng.choice(turns)
+            reply = reply if thinks else without_thinking(reply)
             chat += [{"role": "user", "content": question["content"].rsplit("\n\n", 1)[-1]}, reply]
             used += _chars(chat[-2]) + _chars(reply)
         asks, answer = rng.choice(asked)
         chat += [
             {"role": "user", "content": asks},
-            {"role": "assistant", "content": f"<think>\nThe user told me this at the start of our chat, so I don't need a tool.\n</think>\n{answer}"},
+            {"role": "assistant", "content": text("The user told me this at the start of our chat, so I don't need a tool.", answer)},
         ]
         out.append(chat)
     return out

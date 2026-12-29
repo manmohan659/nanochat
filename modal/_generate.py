@@ -42,6 +42,7 @@ def generate_reply(
     *,
     context_len: int,
     answer_budget: int,
+    answer_reserve: int,
     thinking_budget: int,
     tool_budget: int,
     temperature: float,
@@ -55,11 +56,14 @@ def generate_reply(
     Reasons: "stop" (the model ended its turn), "length" (answer budget spent),
     "context" (context window full), "tool_loop" (the model began to repeat tool
     markers after a tool result). Tool results are not counted in either budget.
+
+    answer_budget is the most the answer may use. answer_reserve is the part that
+    a long tool result must leave free; the answer also gets what is left over.
     """
     device = next(model.parameters()).device
     close_ids = tokenizer.encode(CLOSE_THINK)
-    reserve = answer_budget + thinking_budget + len(close_ids)
-    capacity = min(context_len, len(tokens) + reserve + tool_budget)
+    reserve = answer_reserve + thinking_budget + len(close_ids)
+    capacity = min(context_len, len(tokens) + answer_budget + thinking_budget + len(close_ids) + tool_budget)
     cache = KVCache(capacity)
 
     def feed(ids: list[int]):
@@ -125,7 +129,7 @@ def generate_reply(
             result = run_tool(text[start + len(TOOL_START):end])
             # Keep the rest of the reply's budget free: shorten a result that is too long
             opening, closing = tokenizer.encode_reply(RESULT_START), tokenizer.encode_reply(RESULT_END)
-            remaining = reserve - answer_used - thinking_used
+            remaining = max(0, reserve - answer_used - thinking_used)
             room = capacity - cache.pos - remaining - len(opening) - len(closing)
             body = tokenizer.encode(result)[:max(0, room)]
             result_ids = opening + body + closing

@@ -87,6 +87,8 @@ evaluate() {
         # The engine here has no query classifier: every tool call is the model's own choice
         TAG=$tag STEP=$s SOURCE=sft WITH_TOOLS=1 $PY -m scripts.eval_suite_v2 | tee "$WORK/probes_$tag.log"
         run scripts.chat_eval -i sft -g "$tag" -s "$s" -a "ARC-Easy|ARC-Challenge|MMLU|GSM8K" -x "${MAX_PROBLEMS:-400}" | tee "$WORK/heldout_$tag.log"
+        # Does it still use a fact from the first message as the chat grows?
+        $PY -m scripts.context_recall_eval --tag "$tag" --step "$s" --lengths 2000 4000 8000 14000 --out "$WORK/recall_$tag.json"
     done
 }
 

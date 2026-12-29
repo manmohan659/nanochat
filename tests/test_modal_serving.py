@@ -7,9 +7,11 @@ python -m pytest tests/test_modal_serving.py -v
 """
 import asyncio
 import copy
+import dataclasses
 import importlib
 import json
 import pickle
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -21,7 +23,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "modal"))
 
-from _context import encode_prompt, plan_reply
+from _context import encode_prompt, grow_reply, plan_reply
 from _generate import CLOSE_THINK, generate_reply
 from _model import GPT, GPTConfig, KVCache
 from _tokenizer import SPECIAL_TOKENS, get_tokenizer
@@ -55,7 +57,7 @@ def model():
         torch.nn.init.normal_(p, std=0.3)
     model.smear_lambda.data.fill_(0.7)
     model.init_rotary(device="cpu", dtype=torch.float32)
-    assert min(w[0] for w in model.window_sizes) == 128  # shorter than the sequences below
+    assert [w[0] for w in model.window_sizes] == [128, -1, 128, -1]  # 128 is shorter than the sequences below
     return model.eval()
 
 
@@ -135,6 +137,7 @@ def run(model, tokenizer, tokens, **overrides):
         context_len=16384, answer_budget=100, thinking_budget=0, tool_budget=1024, temperature=0.0, top_k=0,
         stop_ids={tokenizer.encode_special("<|assistant_end|>")[0]}, run_tool=lambda payload: "{}",
     ) | overrides
+    options.setdefault("answer_reserve", options["answer_budget"])
     events = list(generate_reply(model, tokenizer, tokens, **options))
     assert [kind for kind, _ in events[:-1]] == ["text"] * (len(events) - 1)
     assert events[-1][0] == "done"
@@ -190,13 +193,39 @@ def test_fake_tool_block_after_a_result_ends_the_reply(tokenizer):
 
 # ---- Context ------------------------------------------------------------------
 
-def test_plan_leaves_room_for_the_conversation():
+def test_large_context_grants_the_full_request():
     plan = plan_reply(16384, answer=2048, thinking=4096)
     assert (plan.answer, plan.thinking) == (2048, 4096)
     assert plan.prompt + plan.answer + plan.thinking + plan.tool == 16384
-    small = plan_reply(2048, answer=2048, thinking=4096)
-    assert small.answer + small.thinking == 1024 and small.answer > 0
-    assert small.prompt >= 512
+
+
+@pytest.mark.parametrize("thinking, answer_kept", [(0, 1024), (4096, 1024)])
+def test_live_context_length_is_shared(thinking, answer_kept):
+    """r6 has 4096 tokens for the conversation and the reply together."""
+    plan = plan_reply(4096, answer=2048, thinking=thinking)
+    assert plan.answer == answer_kept
+    assert plan.prompt >= 1536
+    # A full conversation leaves the reply what was promised
+    full = grow_reply(plan, 4096, used=plan.prompt, answer=2048, thinking=thinking)
+    assert (full.answer, full.thinking) == (plan.answer, plan.thinking)
+    # A new chat leaves nearly everything to the reply
+    new = grow_reply(plan, 4096, used=100, answer=2048, thinking=thinking)
+    assert new.answer + new.thinking == min(4096 - 100 - plan.tool, 2048 + thinking)
+    assert new.answer >= 1700
+
+
+def test_answer_may_use_what_thinking_left(tokenizer):
+    script = "<think>" + "t" * 50 + "</think>" + "a" * 700
+    text, reason = run(
+        ScriptedModel(tokenizer, script), tokenizer, [1] * 100, context_len=1000,
+        answer_budget=800, answer_reserve=400, thinking_budget=400, tool_budget=0,
+    )
+    assert (text, reason) == (script, "stop")
+
+
+def test_full_context_ends_the_reply(tokenizer):
+    text, reason = run(ScriptedModel(tokenizer, "a" * 900), tokenizer, [1] * 100, context_len=500, answer_budget=800)
+    assert (len(text), reason) == (400, "context")
 
 
 def encode(tokenizer, messages, max_tokens, system=SYSTEM):
@@ -283,10 +312,10 @@ def serve(monkeypatch):
     return module
 
 
-def post(serve, tokenizer, model, request, search=(False, "")):
+def post(serve, tokenizer, model, request, search=(False, ""), context_len=16384):
     server = serve.Inference()
     server.model, server.tokenizer = model, tokenizer
-    server.config = types.SimpleNamespace(sequence_len=16384)
+    server.context_len = context_len
     server._stop_token_ids = {tokenizer.encode_special("<|assistant_end|>")[0]}
     server._needs_web_search_contextual = lambda *a, **k: search
     server._needs_calculator = lambda q: (False, "")
@@ -327,13 +356,27 @@ def test_endpoint_keeps_system_prompt_and_search_result_in_long_conversations(se
     assert text.endswith("Done.") and done["finish_reason"] == "stop"
 
 
+def test_endpoint_at_the_live_context_length(serve, tokenizer):
+    """At r6's 4096 tokens a long chat still gets a system prompt, thinking and an answer."""
+    messages = [{"role": r, "content": f"{i} " + "x" * 300} for i in range(20) for r in ("user", "assistant")]
+    messages[0]["content"] = f"{SYSTEM}\n\n{messages[0]['content']}"
+    messages.append({"role": "user", "content": "and now?"})
+    model = ScriptedModel(tokenizer, "<think>" + "t" * 5000, then={"</think>": "a" * 900})
+    text, done = post(serve, tokenizer, model, {
+        "messages": messages, "system_prompt": SYSTEM, "max_tokens": 2048, "thinking_max_tokens": 4096,
+    }, context_len=4096)
+    assert tokenizer.decode(model.prompt).startswith(f"<|bos|><|user_start|>{SYSTEM}\n\n")
+    assert text.endswith("</think>\n\n" + "a" * 900) and done["finish_reason"] == "stop"
+    assert model.max_pos <= 4096
+
+
 def test_request_timeout_covers_the_largest_reply(serve):
     # 4096 thinking + 4096 answer tokens at a cautious 15 tokens/s
     assert serve.calls.cls["timeout"] >= (4096 + 4096) / 15
 
 
 def test_every_helper_module_is_added_to_the_image(serve):
-    helpers = {f"modal/{p.name}" for p in (ROOT / "modal").glob("_*.py")}
+    helpers = {f"modal/{p.name}" for p in (ROOT / "modal").glob("_*.py")} - {"modal/_recall.py"}  # eval only
     assert {src for src, _ in serve.calls.files} == helpers
 
 
@@ -404,3 +447,60 @@ def test_classifier_can_be_turned_off_per_request(serve, tokenizer):
 def test_unknown_marker_format_is_refused(tmp_path):
     with pytest.raises(ValueError):
         get_tokenizer(str(tmp_path), "speical")
+
+
+# ---- Recall measurement -------------------------------------------------------
+
+def test_recall_eval_reads_the_reply_and_fills_the_context(tokenizer):
+    from _recall import FACTS, SYSTEM as EVAL_SYSTEM, measure
+
+    prompts = []
+
+    class Model(ScriptedModel):
+        def __call__(self, idx, **kwargs):
+            if idx.size(1) > 1:
+                prompts.append(self.tokenizer.decode(idx[0].tolist()))
+                self.prompt, self.queue = None, self.tokenizer.encode("It is Biscuit.")
+            return super().__call__(idx, **kwargs)
+
+    rows = measure(Model(tokenizer, ""), tokenizer, [1000, 6000])
+    assert [(r["length"], r["correct"], r["total"]) for r in rows] == [(1000, 1, 10), (6000, 1, 10)]
+    assert len(prompts) == 20
+    for i, prompt in enumerate(prompts):
+        fact, question, _ = FACTS[i % 10]
+        assert prompt.startswith(f"<|bos|><|user_start|>{EVAL_SYSTEM}\n\nPlease remember this for later: {fact}")
+        assert prompt.endswith(f"{question}<|user_end|><|assistant_start|>")
+    assert prompts[10].count("<|user_start|>") > prompts[0].count("<|user_start|>") + 10
+
+
+def test_recall_eval_runs_on_a_training_checkpoint(model, tokenizer, tmp_path):
+    folder = tmp_path / "ckpt" / "tiny"
+    folder.mkdir(parents=True)
+    torch.save(model.state_dict(), folder / "model_000007.pt")
+    (folder / "meta_000007.json").write_text(json.dumps({"model_config": vars(model.config)}))
+    (tmp_path / "tokenizer.pkl").write_bytes(pickle.dumps(tokenizer._enc))
+    result = subprocess.run(
+        [sys.executable, "-m", "scripts.context_recall_eval", "--tag", "tiny", "--step", "7",
+         "--checkpoints-dir", str(tmp_path / "ckpt"), "--tokenizer-dir", str(tmp_path),
+         "--lengths", "600", "--out", str(tmp_path / "out.json")],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    out = json.loads((tmp_path / "out.json").read_text())
+    assert (out["sequence_len"], out["windows"]) == (512, [128])
+    assert out["results"][0]["total"] == 10
+
+
+@pytest.mark.parametrize("extra, expected", [({}, "text"), ({"tool_markers": "special"}, "special")])
+def test_server_starts_from_a_checkpoint_and_reads_its_marker_format(serve, model, tokenizer, tmp_path, monkeypatch, extra, expected):
+    folder = tmp_path / serve.MODEL_TAG
+    folder.mkdir()
+    state = {k: v for k, v in model.state_dict().items() if k not in ("cos", "sin")}
+    torch.save(state, folder / "model.pt")
+    (folder / "meta.json").write_text(json.dumps({"model_config": dataclasses.asdict(model.config), **extra}))
+    (folder / "tokenizer.pkl").write_bytes(pickle.dumps(tokenizer._enc))
+    monkeypatch.setattr(serve, "WEIGHTS_ROOT", str(tmp_path))
+    server = serve.Inference()
+    server.load_model()
+    assert server.tokenizer.tool_markers == expected
+    assert server.context_len == model.config.sequence_len

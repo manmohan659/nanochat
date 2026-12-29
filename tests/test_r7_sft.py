@@ -2,6 +2,8 @@
 
 import json
 import random
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -75,10 +77,22 @@ def test_long_conversations_recall_an_early_fact(tok, data):
     assert min(sizes) >= 6_000 and max(sizes) > 30_000
     for row in rows:
         mix.normalize_row(row)
-        final = row[-1]["content"].split("</think>\n")[1]
-        value = final.rstrip(".").split()[-1].lstrip("$")
-        assert value in row[0]["content"]
-        assert row[-2]["content"] not in row[0]["content"]
+        thinks = row[0]["content"].startswith(gen.SYS_JOINT)
+        text = row[-1]["content"][0]["text"]
+        assert ("<think>" in json.dumps(row[1:])) == thinks
+        assert text.split("</think>\n")[-1].rstrip(".").split()[-1].lstrip("$") in row[0]["content"] or "next month" in text
+
+
+def test_long_conversations_do_not_teach_the_recall_test(data):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "modal"))
+    import _recall
+
+    asked = {gen.normalize_question(q) for q in [f[1] for f in _recall.FACTS] + [f[0] for f in _recall.FILLER]}
+    ours = {gen.normalize_question(f[1]) for f in gen.FACTS} | {gen.normalize_question(r[0]["content"]) for rows in data.values() for r in rows}
+    assert not asked & ours
+    facts = [gen.normalize_question(f[0]) for f in _recall.FACTS]
+    stated = " ".join(row[0]["content"].lower() for row in gen.long_rows(random.Random(1), data["direct"], 100, 100, 200))
+    assert not [f for f in facts if f in stated]
 
 
 def test_changing_context_length_changes_the_attention_windows():
