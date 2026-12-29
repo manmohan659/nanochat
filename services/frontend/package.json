@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:session": "sh ../../scripts/test_session_request.sh",
     "test:reply": "sh ../../scripts/test_reply_rendering.sh",
-    "test": "npm run test:session && npm run test:reply"
+    "test:seasons": "node --test ../../scripts/test_season_calendar.cjs",
+    "test": "npm run test:session && npm run test:reply && npm run test:seasons"
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "^6.0.1",

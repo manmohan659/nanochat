@@ -14,6 +14,7 @@ from ..database import get_session_factory
 from ..logging_setup import get_logger
 from ..middleware.auth_guard import AuthenticatedUser, require_user
 from ..services import conversation_service, usage_limits
+from ..services.festivals import add_festival_note, festival_note
 from ..services.inference_client import InferenceClient
 from ..services.stream_proxy import StreamResult, proxy_inference_stream
 
@@ -73,6 +74,18 @@ def _inject_system_prompt(history: list[dict[str, str]], thinking_mode: bool) ->
     return out
 
 
+def _prepare_history(
+    history: list[dict[str, str]], *, thinking_mode: bool, force_web_search: bool
+) -> tuple[list[dict[str, str]], bool]:
+    """What the model gets, and whether the model server may force a tool call."""
+    question = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+    note = festival_note(question)
+    prepared = _inject_system_prompt(add_festival_note(history, note), thinking_mode)
+    # A forced search result would replace the checked date, unless the user asked for a search
+    tool_classifier = force_web_search or note is None or not note.answers_date
+    return prepared, tool_classifier
+
+
 def _parse_uuid(raw: str) -> uuid.UUID:
     try:
         return uuid.UUID(raw)
@@ -109,6 +122,7 @@ async def _stream_and_persist(
     settings: Settings,
     force_web_search: bool = False,
     thinking_mode: bool = False,
+    tool_classifier: bool = True,
 ) -> AsyncIterator[dict]:
     """Generator that streams inference SSE events to the client and, after the
     stream closes, persists the full assistant message in a fresh DB session.
@@ -130,6 +144,7 @@ async def _stream_and_persist(
             force_web_search=force_web_search,
             thinking_mode=thinking_mode,
             system_prompt=_system_prompt(thinking_mode),
+            tool_classifier=tool_classifier,
         ) as response:
             async for event in proxy_inference_stream(response, on_complete=_capture):
                 yield event
@@ -229,9 +244,9 @@ async def send_message(
             db_session, conversation_id=conv_uuid
         )
 
-    # Inject system prompt (direct or think mode) into the first user message,
-    # since upstream Modal serve ignores role='system'.
-    history_with_sys = _inject_system_prompt(history, body.thinking_mode)
+    prepared, tool_classifier = _prepare_history(
+        history, thinking_mode=body.thinking_mode, force_web_search=body.force_web_search
+    )
 
     logger.info(
         "send_message",
@@ -245,7 +260,7 @@ async def send_message(
         request=request,
         user_id=user_uuid,
         conversation_id=conv_uuid,
-        history=history_with_sys,
+        history=prepared,
         temperature=body.temperature,
         max_tokens=body.max_tokens,
         top_k=body.top_k,
@@ -255,6 +270,7 @@ async def send_message(
         settings=settings,
         force_web_search=body.force_web_search,
         thinking_mode=body.thinking_mode,
+        tool_classifier=tool_classifier,
     )
     return EventSourceResponse(
         usage_limits.release_when_done(generator, reply_slot), media_type="text/event-stream"
@@ -295,7 +311,9 @@ async def regenerate(
             detail="conversation has no user messages to regenerate from",
         )
 
-    history_with_sys = _inject_system_prompt(history, body.thinking_mode)
+    prepared, tool_classifier = _prepare_history(
+        history, thinking_mode=body.thinking_mode, force_web_search=body.force_web_search
+    )
 
     logger.info(
         "regenerate_message",
@@ -308,7 +326,7 @@ async def regenerate(
         request=request,
         user_id=user_uuid,
         conversation_id=conv_uuid,
-        history=history_with_sys,
+        history=prepared,
         temperature=body.temperature,
         max_tokens=body.max_tokens,
         top_k=body.top_k,
@@ -318,6 +336,7 @@ async def regenerate(
         settings=settings,
         force_web_search=body.force_web_search,
         thinking_mode=body.thinking_mode,
+        tool_classifier=tool_classifier,
     )
     return EventSourceResponse(
         usage_limits.release_when_done(generator, reply_slot), media_type="text/event-stream"
