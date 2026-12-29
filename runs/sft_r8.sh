@@ -1,10 +1,10 @@
 #!/bin/bash
 # r8: the r7 mix plus answer-format rows (docs/answer-formats.md), started from d24-sft-r6 like r7.
-# Run runs/sft_r7.sh data, train and eval first, on the same box: r8 reuses its files, and r7 is the comparison.
+# Run runs/sft_r7.sh data first, on the same box: r8 reuses its files. Train r7 too, because it is the comparison.
 #
 #   bash runs/sft_r8.sh data    # CPU, free
 #   bash runs/sft_r8.sh train   # GPU
-#   bash runs/sft_r8.sh eval    # GPU: intent test for r6, r7 and r8, then r7's probes and held-out tasks for r8
+#   bash runs/sft_r8.sh eval    # GPU: intent test for r6, r7 and r8, then r7's checks on r8. A rerun retries only what failed
 #
 # FORMAT_WEIGHT repeats the format rows. SEQ_LEN, NPROC and EXTRA work as in sft_r7.sh; use the same SEQ_LEN as r7.
 set -euo pipefail
@@ -28,8 +28,24 @@ run() { # run <module> <args...> on NPROC processes
     fi
 }
 
-last_step() { # last_step <tag>
-    find "$CHECKPOINTS/$1" -name 'model_*.pt' | sort | tail -1 | sed -E 's/.*model_0*([0-9]+)\.pt/\1/'
+last_step() { # last_step <tag>: newest finished checkpoint, or nothing. A meta file marked "finished": false is a mid-run save
+    local meta
+    meta=$({ find -L "$CHECKPOINTS/$1" -name 'meta_*.json' -exec grep -LE '"finished": *false' {} + 2>/dev/null || true; } | sort | tail -1)
+    if [ -n "$meta" ]; then sed -E 's/.*meta_0*([0-9]+)\.json/\1/' <<<"$meta"; fi
+}
+
+FAILED=()
+check() { # check <name> <command...>: skip it if it finished before, and carry on if it fails
+    local name="$1" log="$WORK/$1.log"
+    shift
+    if [ -e "$log.done" ]; then
+        echo "== $name: already done"
+    elif "$@" 2>&1 | tee "$log"; then
+        touch "$log.done"
+    else
+        echo "== $name: FAILED, see $log" >&2
+        FAILED+=("$name")
+    fi
 }
 
 data() {
@@ -40,6 +56,10 @@ data() {
 }
 
 train() {
+    if [ -n "$(last_step d24-sft-r8)" ]; then
+        echo "r8 is already trained. Delete $CHECKPOINTS/d24-sft-r8 and $WORK/*.done to train it again."
+        return
+    fi
     # Same settings as r7. The r7 rows are passed unchanged, so the only difference is the format rows.
     # shellcheck disable=SC2086
     run scripts.chat_sft \
@@ -56,15 +76,22 @@ train() {
 evaluate() {
     local r7 r8
     r7=$(last_step d24-sft-r7) r8=$(last_step d24-sft-r8)
-    for spec in "d24-sft-r6 $R6_STEP" "d24-sft-r7 $r7" "d24-sft-r8 $r8"; do
+    [ -n "$r8" ] || { echo "Run 'bash runs/sft_r8.sh train' first" >&2; exit 1; }
+    for spec in "d24-sft-r8 $r8" "d24-sft-r7 $r7" "d24-sft-r6 $R6_STEP"; do
         read -r tag s <<<"$spec"
-        TAG=$tag STEP=$s OUT="$WORK/intent_$tag.json" $PY -m scripts.eval_answer_formats | tee "$WORK/intent_$tag.log"
+        [ -n "$s" ] || { echo "== intent_$tag: no checkpoint, skipped" >&2; FAILED+=("intent_$tag"); continue; }
+        check "intent_$tag" env TAG="$tag" STEP="$s" OUT="$WORK/intent_$tag.json" "$PY" -m scripts.eval_answer_formats
     done
     # Did the format rows cost any tool use, knowledge or recall? Compare with r7's logs from runs/sft_r7.sh eval
-    TAG=d24-sft-r8 STEP=$r8 SOURCE=sft WITH_TOOLS=1 $PY -m scripts.eval_suite_v2 | tee "$WORK/probes_d24-sft-r8.log"
-    $PY -m scripts.eval_agent --tag d24-sft-r8 --step "$r8" --tasks "$R7/agent_eval.jsonl" | tee "$WORK/agent_d24-sft-r8.log"
-    $PY -m scripts.context_recall_eval --tag d24-sft-r8 --step "$r8" --lengths 2000 4000 8000 14000 --out "$WORK/recall_d24-sft-r8.json"
-    run scripts.chat_eval -i sft -g d24-sft-r8 -s "$r8" -a "ARC-Easy|ARC-Challenge|MMLU|GSM8K" -x "${MAX_PROBLEMS:-400}" | tee "$WORK/heldout_d24-sft-r8.log"
+    check probes_d24-sft-r8 env TAG=d24-sft-r8 STEP="$r8" SOURCE=sft WITH_TOOLS=1 "$PY" -m scripts.eval_suite_v2
+    check agent_d24-sft-r8 "$PY" -m scripts.eval_agent --tag d24-sft-r8 --step "$r8" --tasks "$R7/agent_eval.jsonl"
+    check recall_d24-sft-r8 "$PY" -m scripts.context_recall_eval --tag d24-sft-r8 --step "$r8" --lengths 2000 4000 8000 14000 --out "$WORK/recall_d24-sft-r8.json"
+    check heldout_d24-sft-r8 run scripts.chat_eval -i sft -g d24-sft-r8 -s "$r8" -a "ARC-Easy|ARC-Challenge|MMLU|GSM8K" -x "${MAX_PROBLEMS:-400}"
+    if [ "${#FAILED[@]}" -gt 0 ]; then
+        echo "Not finished: ${FAILED[*]}. Run eval again to retry only these." >&2
+        exit 1
+    fi
+    echo "All r8 checks finished. Results are in $WORK"
 }
 
 case "${1:-}" in
