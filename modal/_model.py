@@ -10,7 +10,7 @@ Matches the actual nanochat GPT architecture used by d24 SFT checkpoints:
 - Rotary embeddings with base=100000, split-halves layout
 - Padded vocab (multiple of 64)
 - Softcap on logits
-- No KV cache (naive autoregressive generate is fine for short responses)
+- Optional KV cache: feeding tokens in pieces gives the same logits as one full pass
 """
 from __future__ import annotations
 
@@ -41,6 +41,30 @@ class Linear(nn.Linear):
 
     def forward(self, x):
         return F.linear(x, self.weight.to(dtype=x.dtype))
+
+
+class KVCache:
+    """Keys and values of every token seen so far, for one conversation.
+
+    Buffers are allocated once, on first use, at the capacity the reply needs.
+    """
+
+    def __init__(self, capacity: int):
+        self.capacity = capacity
+        self.pos = 0                 # tokens stored so far
+        self.prev_embedding = None   # last token's normed embedding, for the smear gate
+        self._layers: dict[int, tuple[torch.Tensor, torch.Tensor]] = {}
+
+    def update(self, layer_idx: int, k, v):
+        """Store k, v (B, H, T, D) after the cached tokens; return all of them."""
+        end = self.pos + k.size(2)
+        if layer_idx not in self._layers:
+            shape = (k.size(0), k.size(1), self.capacity, k.size(3))
+            self._layers[layer_idx] = (k.new_empty(shape), v.new_empty(shape))
+        k_all, v_all = self._layers[layer_idx]
+        k_all[:, :, self.pos:end] = k
+        v_all[:, :, self.pos:end] = v
+        return k_all[:, :, :end], v_all[:, :, :end]
 
 
 def has_ve(layer_idx: int, n_layer: int) -> bool:
@@ -75,7 +99,7 @@ class CausalSelfAttention(nn.Module):
         else:
             self.ve_gate = None
 
-    def forward(self, x, ve, cos_sin, window_size):
+    def forward(self, x, ve, cos_sin, window_size, kv_cache=None):
         B, T, C = x.size()
         # (B, T, H, D) layout
         q = self.c_q(x).view(B, T, self.n_head, self.head_dim)
@@ -100,15 +124,26 @@ class CausalSelfAttention(nn.Module):
         v_sdpa = v.transpose(1, 2)
         enable_gqa = q_sdpa.size(1) != k_sdpa.size(1)
 
+        if kv_cache is not None:
+            k_sdpa, v_sdpa = kv_cache.update(self.layer_idx, k_sdpa, v_sdpa)
+        total = k_sdpa.size(2)  # cached tokens + the T new ones
+
         window = window_size[0]
-        if window < 0 or window >= T:
+        if T == 1:
+            # One new token sees every earlier token inside its window, so no mask
+            if 0 <= window < total:
+                k_sdpa, v_sdpa = k_sdpa[:, :, -(window + 1):], v_sdpa[:, :, -(window + 1):]
+            y = F.scaled_dot_product_attention(q_sdpa, k_sdpa, v_sdpa, enable_gqa=enable_gqa)
+        elif total == T and (window < 0 or window >= T):
             y = F.scaled_dot_product_attention(q_sdpa, k_sdpa, v_sdpa, is_causal=True, enable_gqa=enable_gqa)
         else:
-            # Sliding window mask (left=window)
+            # Causal mask by absolute position, with an optional sliding window
             device = q_sdpa.device
-            row_idx = torch.arange(T, device=device).unsqueeze(1)
-            col_idx = torch.arange(T, device=device).unsqueeze(0)
-            mask = (col_idx <= row_idx) & ((row_idx - col_idx) <= window)
+            row_idx = torch.arange(total - T, total, device=device).unsqueeze(1)
+            col_idx = torch.arange(total, device=device).unsqueeze(0)
+            mask = col_idx <= row_idx
+            if window >= 0:
+                mask = mask & ((row_idx - col_idx) <= window)
             y = F.scaled_dot_product_attention(q_sdpa, k_sdpa, v_sdpa, attn_mask=mask, enable_gqa=enable_gqa)
 
         y = y.transpose(1, 2).contiguous().view(B, T, -1)
@@ -134,8 +169,8 @@ class Block(nn.Module):
         self.attn = CausalSelfAttention(config, layer_idx)
         self.mlp = MLP(config)
 
-    def forward(self, x, ve, cos_sin, window_size):
-        x = x + self.attn(_norm(x), ve, cos_sin, window_size)
+    def forward(self, x, ve, cos_sin, window_size, kv_cache=None):
+        x = x + self.attn(_norm(x), ve, cos_sin, window_size, kv_cache)
         x = x + self.mlp(_norm(x))
         return x
 
@@ -208,18 +243,33 @@ class GPT(nn.Module):
     def init_weights(self):
         pass
 
-    def forward(self, idx):
+    def forward(self, idx, kv_cache=None, last_only=False):
+        """Logits for idx. With kv_cache, idx holds only the tokens not cached yet.
+
+        last_only computes logits for the final position alone, which is all that
+        sampling needs and avoids a (T, vocab) tensor for long prompts.
+        """
         B, T = idx.size()
-        assert T <= self.cos.size(1), f"Sequence length {T} exceeds rotary cache {self.cos.size(1)}"
-        cos_sin = self.cos[:, :T], self.sin[:, :T]
+        start = kv_cache.pos if kv_cache is not None else 0
+        end = start + T
+        assert end <= self.cos.size(1), f"Sequence length {end} exceeds rotary cache {self.cos.size(1)}"
+        if kv_cache is not None:
+            assert end <= kv_cache.capacity, f"Sequence length {end} exceeds KV cache {kv_cache.capacity}"
+        cos_sin = self.cos[:, start:end], self.sin[:, start:end]
 
         x = self.transformer.wte(idx)
         x = _norm(x)
 
-        # Smear: bigram mixing (training/prefill path; T >= 1 — guarded for T==1)
-        if T > 1:
-            gate = self.smear_lambda.to(x.dtype) * torch.sigmoid(self.smear_gate(x[:, 1:, :24]))
-            x = torch.cat([x[:, :1], x[:, 1:] + gate * x[:, :-1]], dim=1)
+        # Smear: mix each token's predecessor into it (the very first token has none)
+        prev = x[:, :-1]
+        if kv_cache is not None:
+            if kv_cache.prev_embedding is not None:
+                prev = torch.cat([kv_cache.prev_embedding, prev], dim=1)
+            kv_cache.prev_embedding = x[:, -1:]
+        if prev.size(1) > 0:
+            first = T - prev.size(1)  # 1 when x starts the sequence, else 0
+            gate = self.smear_lambda.to(x.dtype) * torch.sigmoid(self.smear_gate(x[:, first:, :24]))
+            x = torch.cat([x[:, :first], x[:, first:] + gate * prev], dim=1)
 
         x0 = x
         n_layer = self.config.n_layer
@@ -228,10 +278,15 @@ class GPT(nn.Module):
         for i, block in enumerate(self.transformer.h):
             x = self.resid_lambdas[i] * x + self.x0_lambdas[i] * x0
             ve = self.value_embeds[str(i)](idx).to(x.dtype) if str(i) in self.value_embeds else None
-            x = block(x, ve, cos_sin, self.window_sizes[i])
+            x = block(x, ve, cos_sin, self.window_sizes[i], kv_cache)
             if i == backout_layer:
                 x_backout = x
+        if kv_cache is not None:
+            kv_cache.pos = end
 
+        if last_only:
+            x = x[:, -1:]
+            x_backout = x_backout[:, -1:] if x_backout is not None else None
         if x_backout is not None:
             x = x - self.backout_lambda.to(x.dtype) * x_backout
         x = _norm(x)

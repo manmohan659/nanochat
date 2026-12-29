@@ -31,8 +31,10 @@ shared `X-Internal-API-Key` header and caches the result for 5 minutes.
 | `AUTH_SERVICE_URL` | `http://auth:8001` | Base URL of the auth service |
 | `INFERENCE_SERVICE_URL` | `http://inference:8000` | Base URL of the inference service |
 | `INTERNAL_API_KEY` | — | Shared key for internal service auth |
-| `MAX_CONVERSATION_HISTORY` | `50` | Max messages included in each inference call |
-| `MAX_TOKEN_BUDGET` | `6000` | Character budget proxy for the above |
+| `MAX_CONVERSATION_HISTORY` | `200` | Max messages included in each inference call |
+| `MAX_TOKEN_BUDGET` | `8000` | Estimated tokens (4 characters each) of history per call; older whole messages are dropped |
+| `INFERENCE_DEFAULT_MAX_TOKENS` | `2048` | Budget for the answer |
+| `INFERENCE_THINKING_MAX_TOKENS` | `4096` | Extra budget for `<think>` in thinking mode |
 | `FRONTEND_URL` | `http://localhost:3000` | Origin allowed by CORS |
 | `LOG_LEVEL` | `INFO` | Python log level |
 

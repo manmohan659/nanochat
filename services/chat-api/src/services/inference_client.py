@@ -75,6 +75,8 @@ class InferenceClient:
         max_tokens: int | None = None,
         top_k: int | None = None,
         force_web_search: bool = False,
+        thinking_mode: bool = False,
+        system_prompt: str | None = None,
     ) -> AsyncIterator[httpx.Response]:
         temperature = (
             temperature
@@ -95,6 +97,12 @@ class InferenceClient:
             "top_k": top_k,
             "force_web_search": force_web_search,
         }
+        if thinking_mode:
+            payload["thinking_max_tokens"] = self._settings.inference_thinking_max_tokens
+        if system_prompt:
+            # Also inlined in the first user message; sent here so that the model
+            # server can keep it when it drops old messages.
+            payload["system_prompt"] = system_prompt
 
         client = self._get_client()
         # Modal endpoints have the function name in the hostname

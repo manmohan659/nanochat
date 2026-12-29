@@ -14,6 +14,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel
 
 from config import Settings, get_settings
+from context_window import encode_prompt, plan_reply
 from logging_setup import (
     configure_logging,
     get_logger,
@@ -29,8 +30,11 @@ logger = get_logger(__name__)
 
 # Abuse prevention limits
 MAX_MESSAGES_PER_REQUEST = 500
-MAX_MESSAGE_LENGTH = 8000
-MAX_TOTAL_CONVERSATION_LENGTH = 32000
+# These must admit what chat-api sends, or a long reply blocks its conversation:
+# a stored reply can hold 4096 thinking + 4096 answer tokens and a tool result, and
+# the history is about 8000 estimated tokens (4 characters each) or one message.
+MAX_MESSAGE_LENGTH = 64000
+MAX_TOTAL_CONVERSATION_LENGTH = 128000
 MIN_TEMPERATURE = 0.0
 MAX_TEMPERATURE = 2.0
 MIN_TOP_K = 0
@@ -50,6 +54,8 @@ class GenerateRequest(BaseModel):
     max_tokens: int | None = None
     top_k: int | None = None
     force_web_search: bool = False
+    thinking_max_tokens: int | None = None
+    system_prompt: str | None = None
 
 
 class SwapModelRequest(BaseModel):
@@ -102,37 +108,43 @@ def validate_generate_request(request: GenerateRequest) -> None:
             detail=f"max_tokens must be between {MIN_MAX_TOKENS} and {MAX_MAX_TOKENS}",
         )
 
+    if request.thinking_max_tokens is not None and not (0 <= request.thinking_max_tokens <= MAX_MAX_TOKENS):
+        raise HTTPException(
+            status_code=400,
+            detail=f"thinking_max_tokens must be between 0 and {MAX_MAX_TOKENS}",
+        )
+
 
 def format_sse(payload: dict[str, object]) -> str:
     return f"data: {json.dumps(payload, ensure_ascii=False, separators=(',', ':'))}\n\n"
 
 
-def build_conversation_tokens(worker, messages: list[ChatMessage]) -> list[int]:
-    bos = worker.tokenizer.get_bos_token_id()
-    user_start = worker.tokenizer.encode_special("<|user_start|>")
-    user_end = worker.tokenizer.encode_special("<|user_end|>")
-    assistant_start = worker.tokenizer.encode_special("<|assistant_start|>")
-    assistant_end = worker.tokenizer.encode_special("<|assistant_end|>")
+def build_conversation_tokens(
+    worker, messages: list[ChatMessage], *, system_prompt: str = "", max_tokens: int
+) -> list[int]:
+    def special(name: str) -> int:
+        return worker.tokenizer.get_bos_token_id() if name == "<|bos|>" else worker.tokenizer.encode_special(name)
 
-    conversation_tokens = [bos]
-    for message in messages:
-        if message.role == "user":
-            conversation_tokens.append(user_start)
-            conversation_tokens.extend(worker.tokenizer.encode(message.content))
-            conversation_tokens.append(user_end)
-        else:
-            conversation_tokens.append(assistant_start)
-            conversation_tokens.extend(worker.tokenizer.encode(message.content))
-            conversation_tokens.append(assistant_end)
-
-    conversation_tokens.append(assistant_start)
-    return conversation_tokens
+    return encode_prompt(
+        [message.model_dump() for message in messages],
+        system_prompt=system_prompt,
+        encode=worker.tokenizer.encode,
+        special=special,
+        max_tokens=max_tokens,
+    )
 
 
 async def generate_stream(worker, request: GenerateRequest, settings: Settings) -> AsyncGenerator[str, None]:
     temperature = request.temperature if request.temperature is not None else settings.default_temperature
     max_new_tokens = request.max_tokens if request.max_tokens is not None else settings.default_max_tokens
     top_k = request.top_k if request.top_k is not None else settings.default_top_k
+    # The local engine has one limit per reply, so here the two budgets are added up.
+    # Only the Modal server (modal/_generate.py) enforces them separately.
+    plan = plan_reply(
+        worker.engine.model.config.sequence_len,
+        answer=max_new_tokens,
+        thinking=request.thinking_max_tokens or 0,
+    )
 
     assistant_end = worker.tokenizer.encode_special("<|assistant_end|>")
     bos = worker.tokenizer.get_bos_token_id()
@@ -140,9 +152,11 @@ async def generate_stream(worker, request: GenerateRequest, settings: Settings) 
     last_clean_text = ""
 
     for token_column, _ in worker.engine.generate(
-        build_conversation_tokens(worker, request.messages),
+        build_conversation_tokens(
+            worker, request.messages, system_prompt=request.system_prompt or "", max_tokens=plan.prompt
+        ),
         num_samples=1,
-        max_tokens=max_new_tokens,
+        max_tokens=plan.answer + plan.thinking,
         temperature=temperature,
         top_k=top_k,
         seed=random.randint(0, 2**31 - 1),
