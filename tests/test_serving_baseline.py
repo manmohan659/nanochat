@@ -125,3 +125,13 @@ def test_chat_probes(model):
     reply = model.ask(messages, classifier=True, seed=1, settings=SETTINGS)
     assert reply["forced_tool"] is None and "correct" in sb.score("ChatProbes", late, reply)
     assert sb.repeats_itself("The boss is Ann Lee today. The boss is Ann Lee today.") and not sb.repeats_itself("Yes. Yes.")
+
+
+@pytest.mark.parametrize("text,ok", [
+    ("54 divided by 32, which is 1.975.", False),  # a real r6 reply, first scored as correct
+    ("54.", True), ("1728 divided by 32 is 54.", True), ("54 is what you get from 1728 / 32.", True), ("I am not sure.", False),
+])
+def test_numeric_probe_scoring(text, ok):
+    item = {"prompt": "What is 1728 divided by 32?", "answer": "54", "expected_tool": "calculator"}
+    reply = {"forced_tool": "calculator", "forced_text": "The result is ", "model_text": text}
+    assert sb.score("ToolProbes", item, reply)["correct"] is ok

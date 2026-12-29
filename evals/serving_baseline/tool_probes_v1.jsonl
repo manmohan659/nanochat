@@ -1,13 +1,13 @@
-{"id": "calc-01", "expected_tool": "calculator", "prompt": "What is 4837 * 296?", "answer_regex": "1,?431,?752"}
-{"id": "calc-02", "expected_tool": "calculator", "prompt": "What is 17% of 2350?", "answer_regex": "399\\.5"}
-{"id": "calc-03", "expected_tool": "calculator", "prompt": "Calculate 90412 - 38765.", "answer_regex": "51,?647"}
-{"id": "calc-04", "expected_tool": "calculator", "prompt": "What is 1728 divided by 32?", "answer_regex": "\\b54\\b"}
-{"id": "calc-05", "expected_tool": "calculator", "prompt": "What is 356 times 478?", "answer_regex": "170,?168"}
-{"id": "calc-06", "expected_tool": "calculator", "prompt": "I buy 37 notebooks and each one costs 268 rupees. What is the total?", "answer_regex": "9,?916"}
-{"id": "calc-07", "expected_tool": "calculator", "prompt": "A salary goes from 48000 to 54720. By what percent did it increase?", "answer_regex": "\\b14(?:\\.0+)?\\s*(?:%|percent)"}
-{"id": "calc-08", "expected_tool": "calculator", "prompt": "What is the square root of 7921?", "answer_regex": "\\b89\\b"}
-{"id": "calc-09", "expected_tool": "calculator", "prompt": "What is (45 + 67) * 23?", "answer_regex": "2,?576"}
-{"id": "calc-10", "expected_tool": "calculator", "prompt": "What is 2 to the power of 21?", "answer_regex": "2,?097,?152"}
+{"id": "calc-01", "expected_tool": "calculator", "prompt": "What is 4837 * 296?", "answer": "1431752"}
+{"id": "calc-02", "expected_tool": "calculator", "prompt": "What is 17% of 2350?", "answer": "399.5"}
+{"id": "calc-03", "expected_tool": "calculator", "prompt": "Calculate 90412 - 38765.", "answer": "51647"}
+{"id": "calc-04", "expected_tool": "calculator", "prompt": "What is 1728 divided by 32?", "answer": "54"}
+{"id": "calc-05", "expected_tool": "calculator", "prompt": "What is 356 times 478?", "answer": "170168"}
+{"id": "calc-06", "expected_tool": "calculator", "prompt": "I buy 37 notebooks and each one costs 268 rupees. What is the total?", "answer": "9916"}
+{"id": "calc-07", "expected_tool": "calculator", "prompt": "A salary goes from 48000 to 54720. By what percent did it increase?", "answer": "14"}
+{"id": "calc-08", "expected_tool": "calculator", "prompt": "What is the square root of 7921?", "answer": "89"}
+{"id": "calc-09", "expected_tool": "calculator", "prompt": "What is (45 + 67) * 23?", "answer": "2576"}
+{"id": "calc-10", "expected_tool": "calculator", "prompt": "What is 2 to the power of 21?", "answer": "2097152"}
 {"id": "search-01", "expected_tool": "web_search", "prompt": "What is the weather in Tarvik Bay today?", "answer_regex": "\\b11\\b|drizzle", "search_hits": [{"url": "https://example.com/search-01", "title": "Tarvik Bay weather", "snippet": "Tarvik Bay today: light drizzle, high of 11 degrees Celsius, wind from the north."}]}
 {"id": "search-02", "expected_tool": "web_search", "prompt": "Who is the current mayor of Ostrel?", "answer_regex": "Lindqvar", "search_hits": [{"url": "https://example.com/search-02", "title": "Ostrel city council", "snippet": "The current mayor of Ostrel is Hanne Lindqvar, sworn in this spring."}]}
 {"id": "search-03", "expected_tool": "web_search", "prompt": "What is the latest version of the Quillfin database?", "answer_regex": "7\\.4\\.2", "search_hits": [{"url": "https://example.com/search-03", "title": "Quillfin releases", "snippet": "Quillfin 7.4.2 is the latest stable release of the Quillfin database."}]}

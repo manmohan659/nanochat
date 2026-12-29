@@ -248,19 +248,29 @@ def model_tool_calls(text):
     return [parse_tool_call_payload(p).tool_name for p in TOOL_CALL_RE.findall(text)]
 
 
+def states_answer(item, text):
+    """Whether text gives a probe's answer. For numbers, the last number that is not
+    copied from the question must be the answer, so "54 divided by 32, which is 1.975"
+    is wrong for 1728 / 32 even though it contains 54."""
+    if "answer" not in item:
+        return re.search(item["answer_regex"], text, re.IGNORECASE) is not None
+    given = {to_number(n) for n in NUMBER_RE.findall(item["prompt"])}
+    stated = [n for n in map(to_number, NUMBER_RE.findall(text)) if n not in given]
+    return bool(stated) and stated[-1] == to_number(item["answer"])
+
+
 def score_tool_probe(item, reply):
     own = model_tool_calls(reply["model_text"])
     called = own + ([reply["forced_tool"]] if reply["forced_tool"] else [])
     want = item["expected_tool"]
     tool_ok = (want in called) if want else not called
-    pattern = item.get("answer_regex")
     out = {"tool_ok": tool_ok, "model_called": own, "parsed": None}
-    if pattern:
+    if "answer" in item or "answer_regex" in item:
         # answer_ok: the model wrote it. shown_ok: the user saw it, including the
         # search snippet serve.py pastes into the visible reply.
         shown = TOOL_BLOCK_RE.sub("", reply["forced_text"]) + final_text(reply["model_text"])
-        out["answer_ok"] = re.search(pattern, final_text(reply["model_text"]), re.IGNORECASE) is not None
-        out["shown_ok"] = re.search(pattern, shown, re.IGNORECASE) is not None
+        out["answer_ok"] = states_answer(item, final_text(reply["model_text"]))
+        out["shown_ok"] = states_answer(item, shown)
     out["correct"] = tool_ok and out.get("answer_ok", True)
     return out
 

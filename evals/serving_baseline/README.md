@@ -5,8 +5,8 @@ One command scores the deployed checkpoint through the production serving code
 
 ## Status
 
-**r6 has not been scored yet.** There is no r6 results file in this folder. The run needs
-the r6 weights and a GPU. Until it is done, do not quote a baseline from here.
+**r6 has no baseline yet.** A trial with 5 questions per benchmark ran end to end on Modal on
+2026-12-29. That is too few to quote, so its scores are not kept here. The full run is still to do.
 
 ## Run it
 
