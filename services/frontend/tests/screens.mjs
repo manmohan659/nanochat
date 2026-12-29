@@ -1,0 +1,144 @@
+/* Opens the built chat in a real browser with a stand-in for the API, in every theme, by day and by night,
+ * on phone, tablet and desktop sizes, and checks what a reader would trip over.
+ *
+ *   npm run build && npm run test:screens            every theme, every size
+ *   npm run test:screens -- --only thar --shots /tmp/shots   one theme, keeping pictures
+ */
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? null : process.argv[i + 1]; };
+const shots = arg('shots');
+if (shots) mkdirSync(shots, { recursive: true });
+const all = [...readFileSync('themes/index.ts', 'utf8').matchAll(/slug: '([a-z]+)'/g)].map((m) => m[1]);
+const themes = arg('only') ? arg('only').split(',') : all;
+const SIZES = { phone: [390, 844], small: [360, 640], tablet: [820, 1180], desktop: [1440, 900] };
+const API = 4611, WEB = 4612, ORIGIN = `http://localhost:${WEB}`;
+const CHAT = '11111111-1111-4111-8111-111111111111';
+
+const REPLY = [
+  '<think>Six cups means about a litre. ', 'Crush the ginger first.</think>', 'Six cups needs **a litre** of liquid. ',
+  '<|python_start|>{"tool":"calculator","arguments":{"expression":"6*160"}}<|python_end|>',
+  '<|output_start|>{"tool":"calculator","success":true,"output":{"expression":"6*160","value":960},"error":null}<|output_end|>',
+  '\n\n## What you need\n\n| Item | Amount |\n|---|---|\n| Water | 600 ml |\n| Milk | 360 ml |\n\n',
+  '```chart\ntype: bar\ntitle: Litres\nlabels: Water, Milk\nSeries: 0.6, 0.36\n```\n\n',
+  '1. Boil the ginger.\n2. Add the tea.\n', ...Array.from({ length: 14 }, (_, i) => `\nStep ${i + 3} keeps the pot moving so that nothing sticks to the bottom.\n`),
+];
+
+function api() {
+  const json = (res, body) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+  return createServer(async (req, res) => {
+    if (req.url.endsWith('/messages')) {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      for (const token of REPLY) {
+        res.write(`data: ${JSON.stringify({ token })}\n\n`);
+        await new Promise((r) => setTimeout(r, 90));
+      }
+      return res.end('data: {"done":true}\n\n');
+    }
+    if (req.method === 'POST') return json(res, { id: CHAT, title: 'New chat' });
+    json(res, { items: ['Monsoon in two cities', 'Count words in Python', 'A very long title about train journeys across the whole country'].map((title, i) => ({ id: CHAT.replace(/^1/, i + 2), title, updated_at: new Date().toISOString() })), messages: [] });
+  }).listen(API);
+}
+
+const problems = [];
+const jwt = ['{}', JSON.stringify({ sub: CHAT, name: 'Asha Rao', email: 'asha@example.com', exp: 4e9 }), 'x'].map((s) => Buffer.from(s).toString('base64url')).join('.');
+
+async function check(browser, theme, mode, size) {
+  const [width, height] = SIZES[size];
+  const at = `${theme} ${mode} ${size}`;
+  const fail = (what) => problems.push(`${at}: ${what}`);
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 900, isMobile: width < 900, reducedMotion: size === 'small' ? 'reduce' : 'no-preference' });
+  const page = await context.newPage();
+  page.on('console', (m) => m.type() === 'error' && fail(`console: ${m.text().slice(0, 200)}`));
+  page.on('pageerror', (e) => fail(`error: ${e.message}`));
+  page.on('response', (r) => r.status() >= 400 && fail(`${r.status()} ${r.url()}`));
+  const outside = [], art = new Set();
+  page.on('request', (r) => {
+    if (r.url().startsWith('http') && !r.url().startsWith(ORIGIN)) outside.push(r.url());
+    const from = r.url().match(/\/themes\/([a-z]+)\//); if (from) art.add(from[1]);
+  });
+  await page.route('**/api/auth/refresh', (r) => r.fulfill({ json: { access_token: jwt } }));
+  await page.addInitScript(([look, light]) => { localStorage.setItem('look', look); localStorage.setItem('theme', light); }, [theme, mode === 'day' ? 'light' : 'dark']);
+
+  const settle = () => page.waitForTimeout(size === 'small' ? 200 : 2300);
+  const shoot = (name) => shots && page.screenshot({ path: `${shots}/${theme}-${mode}-${size}-${name}.png` });
+  /** Things that must hold on every screen. */
+  const sound = async (screen) => {
+    const found = await page.evaluate(() => {
+      const out = [], w = document.documentElement.clientWidth;
+      if (document.documentElement.scrollWidth > w) out.push(`page scrolls sideways (${document.documentElement.scrollWidth} > ${w})`);
+      const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
+      const twice = ids.filter((id, i) => ids.indexOf(id) !== i);
+      if (twice.length) out.push(`ids used twice: ${[...new Set(twice)]}`);
+      for (const el of document.querySelectorAll('.main button, .main textarea')) {
+        const r = el.getBoundingClientRect(), name = el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30);
+        if (!r.width || el.closest('.scroll-y') && !el.closest('.home')) continue;
+        if (r.left < -1 || r.right > w + 1) out.push(`"${name}" leaves the screen`);
+        if (matchMedia('(pointer: coarse)').matches && Math.min(r.width, r.height) < 40) out.push(`"${name}" is too small to tap (${Math.round(r.width)} by ${Math.round(r.height)})`);
+      }
+      return out;
+    });
+    found.forEach((f) => fail(`${screen}: ${f}`));
+  };
+
+  await page.goto(`${ORIGIN}/chat`);
+  await page.waitForSelector('.composer');
+  if (theme !== 'plain') await page.waitForSelector('.stage > *', { state: 'attached' });
+  await settle();
+  await sound('new chat');
+  await shoot('1home');
+  const box = await page.locator('.composer').boundingBox();
+  if (!box || box.y + box.height > height - 40) fail('the message box is not in view on a new chat');
+
+  await page.locator('.sug').first().click();
+  await page.waitForSelector('html[data-phase=think]');
+  await shoot('2think');
+  await page.waitForSelector('html[data-phase=tool]');
+  await page.waitForSelector('html[data-phase=write]');
+  await page.waitForSelector('html[data-phase=idle]');
+  await page.waitForSelector('.reply table');
+  await settle();
+  await sound('chat');
+  await shoot('3chat');
+  if ((await page.locator('.dock .composer').boundingBox()).y > height - 60) fail('the message box is cut off in a chat');
+
+  if (width < 768) {
+    await page.getByLabel('Open sidebar').click();
+    await page.waitForTimeout(300);
+    await sound('sidebar');
+    await shoot('4side');
+    await page.getByLabel('Close sidebar').last().click();
+  }
+  if (outside.length) fail(`asked another site for ${outside[0]}`);
+  const others = [...art].filter((t) => t !== theme);
+  if (others.length) fail(`downloaded art of ${others}`);
+  await context.close();
+}
+
+if (!existsSync('.next/BUILD_ID')) throw new Error('Run "npm run build" first.');
+const server = api();
+const web = spawn('node_modules/.bin/next', ['start', '-p', String(WEB)], { env: { ...process.env, CHAT_API_URL: `http://localhost:${API}`, LOG_LEVEL: 'silent' }, stdio: ['ignore', 'ignore', 'inherit'] });
+try {
+  for (let i = 0; ; i++) {
+    if (await fetch(ORIGIN).then((r) => r.ok, () => false)) break;
+    if (i > 60) throw new Error('The app did not start.');
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  const local = '/opt/pw-browsers/chromium';
+  const browser = await chromium.launch(existsSync(local) ? { executablePath: local } : { channel: 'chrome' });
+  const jobs = themes.flatMap((t) => ['night', 'day'].flatMap((m) => Object.keys(SIZES).map((s) => [t, m, s])));
+  const count = jobs.length;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let job; (job = jobs.shift());) await check(browser, ...job).catch((e) => problems.push(`${job.join(' ')}: ${e.message.split('\n')[0]}`));
+  }));
+  await browser.close();
+  console.log(problems.length ? problems.join('\n') : `${count} screens checked, nothing wrong.`);
+} finally {
+  web.kill();
+  server.close();
+  server.closeAllConnections();
+}
+process.exit(problems.length ? 1 : 0);
