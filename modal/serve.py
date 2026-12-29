@@ -26,6 +26,7 @@ META_JSON  = "chatsft_checkpoints/d24-sft-r6/meta_000754.json"
 TOKENIZER_PKL = "tokenizer/tokenizer.pkl"
 TOKEN_BYTES   = "tokenizer/token_bytes.pt"
 MODEL_TAG  = "d24-sft-r6"
+WEIGHTS_ROOT = "/weights"                    # where the Modal volume is mounted
 GPU_TYPE   = "L4"                           # 24 GB VRAM — fits 4 GB bf16 model loaded as fp32
 VOLUME_NAME = "samosachaat-weights"
 HF_SECRET_NAME = "huggingface"              # Modal secret containing HF_TOKEN
@@ -143,7 +144,7 @@ class Inference:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.device = device
 
-        model_dir = f"/weights/{MODEL_TAG}"
+        model_dir = f"{WEIGHTS_ROOT}/{MODEL_TAG}"
         from _load import load_model
 
         model, config = load_model(model_dir, device)
@@ -152,7 +153,11 @@ class Inference:
 
         # Load tokenizer
         from _tokenizer import get_tokenizer, SPECIAL_TOKENS
-        self.tokenizer = get_tokenizer(model_dir)
+        # chat_sft records the format; checkpoints up to r6 have no entry and use "text"
+        with open(os.path.join(model_dir, "meta.json")) as f:
+            tool_markers = json.load(f).get("tool_markers", "text")
+        self.tokenizer = get_tokenizer(model_dir, tool_markers)
+        print(f"  Tool markers: {self.tokenizer.tool_markers}")
 
         # Resolve actual special-token IDs (nanochat appends specials at end of vocab)
         self.special_token_ids = set()
@@ -193,6 +198,7 @@ class Inference:
           max_tokens           budget for the answer
           thinking_max_tokens  separate budget for <think>...</think>; without it,
                                thinking is counted against max_tokens
+          tool_classifier      false leaves every tool call to the model (default true)
           system_prompt        kept when old messages are dropped to fit the context.
                                The first user message may also start with it.
         Output: SSE stream of data: {"token": "...", "gpu": 0} then
@@ -209,6 +215,7 @@ class Inference:
         system_prompt = request.get("system_prompt") or ""
         top_k = min(max(request.get("top_k", 50), 0), 200)
         force_web_search = bool(request.get("force_web_search", False))
+        tool_classifier = bool(request.get("tool_classifier", True))
 
         # --- Forced tool use ---
         # The model's SFT training doesn't always trigger web_search even when
@@ -263,7 +270,9 @@ class Inference:
                 if not rewritten:
                     rewritten = query_for_classify.strip().rstrip("?.!") + " 2026"
             # if identity, leave needs_search as whatever contextual returned (False)
-        if needs_search and rewritten:
+        if not tool_classifier:
+            pass
+        elif needs_search and rewritten:
             preface = "I'll look that up for you. "
             tool_call_json = json.dumps(
                 {"arguments": {"query": rewritten, "top_k": 1}, "tool": "web_search"},
@@ -275,13 +284,13 @@ class Inference:
             try:
                 invocation = self._parse_tool_call(tool_call_json)
                 tool_result = self.tool_registry.execute(invocation.tool_name, invocation.arguments)
-                result_text = tool_result.to_payload()[:4096]
+                result_text = self.tokenizer.clean_result(tool_result.to_payload()[:4096])
                 # dig out the first result's snippet for the grounding suffix
                 tr_out = getattr(tool_result, "output", None)
                 if isinstance(tr_out, dict):
                     results = tr_out.get("results") or []
                     if results and isinstance(results[0], dict):
-                        grounding_snippet = (results[0].get("snippet") or "").strip()[:400]
+                        grounding_snippet = self.tokenizer.clean_result((results[0].get("snippet") or "").strip()[:400])
             except Exception as exc:
                 result_text = json.dumps({"error": str(exc)[:500]})
             # Grounding suffix: seed the model with the actual snippet text so its
@@ -311,7 +320,7 @@ class Inference:
                 try:
                     invocation = self._parse_tool_call(calc_call_json)
                     calc_result = self.tool_registry.execute(invocation.tool_name, invocation.arguments)
-                    calc_result_text = calc_result.to_payload()[:2048]
+                    calc_result_text = self.tokenizer.clean_result(calc_result.to_payload()[:2048])
                 except Exception as exc:
                     calc_result_text = json.dumps({"error": str(exc)[:500]})
                 forced_prefix_text = (
@@ -323,7 +332,7 @@ class Inference:
 
         # Fit the context: reserve room for the reply, then drop the oldest whole
         # messages until the prompt fits. The system prompt is always kept.
-        forced_prefix = self.tokenizer.encode(forced_prefix_text) if forced_prefix_text else []
+        forced_prefix = self.tokenizer.encode_reply(forced_prefix_text) if forced_prefix_text else []
         closing = len(self.tokenizer.encode(CLOSE_THINK))
         plan = plan_reply(
             self.context_len,
@@ -336,6 +345,7 @@ class Inference:
             messages,
             system_prompt=system_prompt,
             encode=self.tokenizer.encode,
+            encode_reply=self.tokenizer.encode_reply,
             special=lambda name: self.tokenizer.encode_special(name)[0],
             max_tokens=plan.prompt,
         ) + forced_prefix
@@ -351,7 +361,7 @@ class Inference:
             try:
                 invocation = self._parse_tool_call(payload_text)
                 result = self.tool_registry.execute(invocation.tool_name, invocation.arguments)
-                return result.to_payload()[:4096]
+                return self.tokenizer.clean_result(result.to_payload()[:4096])
             except Exception as exc:
                 return json.dumps({"error": str(exc)[:500]})
 

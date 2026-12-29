@@ -16,8 +16,9 @@ OPEN_THINK_TAG = "<think>"
 CLOSE_THINK_TAG = "</think>"
 CLOSE_THINK = "\n" + CLOSE_THINK_TAG + "\n\n"
 
-# The SFT data stores tool markers as ordinary text, which BPE can split in several
-# ways, so markers are searched for in the decoded text and not by token id.
+# Up to r6 the SFT data stored tool markers as ordinary text, which BPE can split in
+# several ways, so markers are searched for in the decoded text and not by token id.
+# That also finds the special tokens newer checkpoints use, which decode to the same text.
 TOOL_START, TOOL_END = "<|python_start|>", "<|python_end|>"
 RESULT_START, RESULT_END = "<|output_start|>", "<|output_end|>"
 
@@ -127,7 +128,7 @@ def generate_reply(
             tool_used = True
             result = run_tool(text[start + len(TOOL_START):end])
             # Keep the rest of the reply's budget free: shorten a result that is too long
-            opening, closing = tokenizer.encode(RESULT_START), tokenizer.encode(RESULT_END)
+            opening, closing = tokenizer.encode_reply(RESULT_START), tokenizer.encode_reply(RESULT_END)
             remaining = max(0, reserve - answer_used - thinking_used)
             room = capacity - cache.pos - remaining - len(opening) - len(closing)
             body = tokenizer.encode(result)[:max(0, room)]

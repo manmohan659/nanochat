@@ -58,12 +58,16 @@ def encode_prompt(
     encode: Callable[[str], list[int]],
     special: Callable[[str], int],
     max_tokens: int,
+    encode_reply: Callable[[str], list[int]] | None = None,
 ) -> list[int]:
     """Encode the conversation, dropping the oldest whole messages if it is too long.
 
     The system prompt goes in front of the first user message that is kept, which
     is where the model saw it in training. The latest user message is always kept;
     if it does not fit even on its own, its middle is cut out.
+
+    encode_reply encodes assistant messages, for checkpoints whose tool markers are
+    special tokens. By default they are encoded like any other text.
     """
     prefix = system_prompt + "\n\n" if system_prompt else ""
     turns = [(m["role"], m.get("content") or "") for m in messages if m.get("role") in ("user", "assistant")]
@@ -74,7 +78,8 @@ def encode_prompt(
     def wrap(role: str, body: list[int]) -> list[int]:
         return [special(f"<|{role}_start|>"), *body, special(f"<|{role}_end|>")]
 
-    encoded = [wrap(role, encode(text)) for role, text in turns]
+    encoders = {"user": encode, "assistant": encode_reply or encode}
+    encoded = [wrap(role, encoders[role](text)) for role, text in turns]
 
     def render(start: int) -> list[int]:
         out = [special("<|bos|>")]

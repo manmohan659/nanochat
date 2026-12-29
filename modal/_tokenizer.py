@@ -7,6 +7,7 @@ exposes encode / decode / encode_special methods used by serve.py.
 
 import os
 import pickle
+import re
 
 import tiktoken
 
@@ -23,12 +24,20 @@ SPECIAL_TOKENS = {
     "<|output_end|>": 8,
 }
 
+TOOL_MARKER_RE = re.compile(r"(<\|(?:python|output)_(?:start|end)\|>)")
+
 # nanochat split pattern (matches nanochat/tokenizer.py)
 SPLIT_PATTERN = r"""'(?i:[sdmt]|ll|ve|re)|[^\r\n\p{L}\p{N}]?+\p{L}+|\p{N}{1,2}| ?[^\s\p{L}\p{N}]++[\r\n]*|\s*[\r\n]|\s+(?!\S)|\s+"""
 
 
 class NanochatTokenizer:
-    def __init__(self, model_dir: str):
+    """tool_markers is how the checkpoint saw <|python_start|> etc. in training:
+    "text" as ordinary characters (r6 and earlier), "special" as single tokens (r7)."""
+
+    def __init__(self, model_dir: str, tool_markers: str = "text"):
+        if tool_markers not in ("text", "special"):
+            raise ValueError(f"unknown tool_markers: {tool_markers!r}")
+        self.tool_markers = tool_markers
         pkl_path = os.path.join(model_dir, "tokenizer.pkl")
         token_bytes_path = os.path.join(model_dir, "token_bytes.pt")
 
@@ -65,6 +74,22 @@ class NanochatTokenizer:
     def encode(self, text: str) -> list[int]:
         return self._enc.encode_ordinary(text)
 
+    def encode_reply(self, text: str) -> list[int]:
+        """Encode assistant text, with tool markers in the format the checkpoint learned.
+
+        Never use this for user text: a user could then write real tool tokens.
+        """
+        if self.tool_markers == "text":
+            return self.encode(text)
+        ids = []
+        for piece in TOOL_MARKER_RE.split(text):
+            ids += self.encode_special(piece) if TOOL_MARKER_RE.fullmatch(piece) else self.encode(piece)
+        return ids
+
+    def clean_result(self, text: str) -> str:
+        """Stop a tool result (e.g. a web page) from containing working markers."""
+        return text if self.tool_markers == "text" else text.replace("<|", "< |")
+
     def decode(self, tokens: list[int]) -> str:
         return self._enc.decode(tokens)
 
@@ -75,5 +100,5 @@ class NanochatTokenizer:
         return self._enc.n_vocab
 
 
-def get_tokenizer(model_dir: str) -> NanochatTokenizer:
-    return NanochatTokenizer(model_dir)
+def get_tokenizer(model_dir: str, tool_markers: str = "text") -> NanochatTokenizer:
+    return NanochatTokenizer(model_dir, tool_markers)
