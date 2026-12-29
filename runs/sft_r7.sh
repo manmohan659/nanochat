@@ -68,7 +68,7 @@ train() {
     # Step 0 prints r6's score on the same validation set.
     # shellcheck disable=SC2086
     run scripts.chat_sft \
-        --run=dummy --model-tag=d24-sft-r7-init --model-step=$R6_STEP --output-tag=d24-sft-r7 \
+        --run=dummy --model-tag=d24-sft-r7-init --model-step=$R6_STEP --output-tag=d24-sft-r7 --tool-markers=special \
         --load-optimizer=0 --max-seq-len=4096 --device-batch-size=4 --total-batch-size=131072 \
         --init-lr-frac=0.2 --warmdown-ratio=0.5 \
         --eval-every=25 --eval-tokens=2097152 --chatcore-every=-1 \

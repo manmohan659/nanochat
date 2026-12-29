@@ -51,12 +51,15 @@ r7 passes only if all of these hold:
 If the probes fail but held-out scores hold, raise `--init-lr-frac` to 0.4 or the joint weight in `runs/sft_r7.sh`.
 If held-out scores drop, lower them. Settings here are reasoned, not tuned: no r7 run has happened yet.
 
-## Before deploying r7
+## Deploying r7
 
-**`modal/serve.py` must change first.** r6 learned tool markers as plain text, and the server feeds tool results
-back that way. r7 learns the real special tokens. The server must encode the markers in tool results and in
-earlier assistant turns with `encode_special`, never in user text. It must also skip the classifier when testing r7.
-Leave production on r6 until that is done.
+r6 learned tool markers as plain text and r7 learns real special tokens. `modal/serve.py` handles both: training
+records `tool_markers` in the checkpoint's `meta_*.json`, and the server reads it. r6 has no entry, so it keeps the
+text format. To switch, point `MODEL_TAG`, `MODEL_PT` and `META_JSON` at r7 and run `modal deploy modal/serve.py`.
+The start-up log must say `Tool markers: special`.
+
+Send `"tool_classifier": false` in a request to check that r7 calls tools without the classifier. The classifier
+stays on by default, and its forced searches skip the thinking step, so turn it off for r7 only once r7 passes.
 
 ## What the data is
 
