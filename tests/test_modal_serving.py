@@ -9,6 +9,7 @@ import asyncio
 import importlib
 import json
 import pickle
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -399,3 +400,21 @@ def test_recall_eval_reads_the_reply_and_fills_the_context(tokenizer):
         assert prompt.startswith(f"<|bos|><|user_start|>{EVAL_SYSTEM}\n\nPlease remember this for later: {fact}")
         assert prompt.endswith(f"{question}<|user_end|><|assistant_start|>")
     assert prompts[10].count("<|user_start|>") > prompts[0].count("<|user_start|>") + 10
+
+
+def test_recall_eval_runs_on_a_training_checkpoint(model, tokenizer, tmp_path):
+    folder = tmp_path / "ckpt" / "tiny"
+    folder.mkdir(parents=True)
+    torch.save(model.state_dict(), folder / "model_000007.pt")
+    (folder / "meta_000007.json").write_text(json.dumps({"model_config": vars(model.config)}))
+    (tmp_path / "tokenizer.pkl").write_bytes(pickle.dumps(tokenizer._enc))
+    result = subprocess.run(
+        [sys.executable, "-m", "scripts.context_recall_eval", "--tag", "tiny", "--step", "7",
+         "--checkpoints-dir", str(tmp_path / "ckpt"), "--tokenizer-dir", str(tmp_path),
+         "--lengths", "600", "--out", str(tmp_path / "out.json")],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    out = json.loads((tmp_path / "out.json").read_text())
+    assert (out["sequence_len"], out["windows"]) == (512, [128])
+    assert out["results"][0]["total"] == 10

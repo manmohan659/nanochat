@@ -9,9 +9,11 @@ import torch
 from _model import GPT, GPTConfig
 
 
-def load_model(model_dir: str, device):
-    meta_path = os.path.join(model_dir, "meta.json")
-    model_path = os.path.join(model_dir, "model.pt")
+def load_model(model_dir: str, device, step: int | None = None):
+    """step picks a training checkpoint (model_000754.pt); without it, model.pt."""
+    suffix = "" if step is None else f"_{step:06d}"
+    meta_path = os.path.join(model_dir, f"meta{suffix}.json")
+    model_path = os.path.join(model_dir, f"model{suffix}.pt")
 
     with open(meta_path) as f:
         meta = json.load(f)

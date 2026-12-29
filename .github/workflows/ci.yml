@@ -53,6 +53,7 @@ jobs:
             modal:
               - 'modal/**'
               - 'tests/test_modal_serving.py'
+              - 'scripts/context_recall_eval.py'
               - 'services/inference/src/context_window.py'
 
   commitlint:
