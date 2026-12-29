@@ -1,6 +1,7 @@
 """Tests for the r7 (thinking + tools) data path: rendering, generator, mixer and probe scoring."""
 
 import json
+import random
 
 import pytest
 
@@ -65,6 +66,29 @@ def test_generator_rows_are_unique_held_out_and_correct(data):
     for row in data["calc"]:
         _, call, result, _ = row[1]["content"]
         assert CalculatorTool().run(call["arguments"]).output == result["output"]
+
+
+def test_long_conversations_recall_an_early_fact(tok, data):
+    short = [row for rows in data.values() for row in rows]
+    rows = gen.long_rows(random.Random(0), short, 40)
+    sizes = [sum(gen._chars(m) for m in row) for row in rows]
+    assert min(sizes) >= 6_000 and max(sizes) > 30_000
+    for row in rows:
+        mix.normalize_row(row)
+        final = row[-1]["content"].split("</think>\n")[1]
+        value = final.rstrip(".").split()[-1].lstrip("$")
+        assert value in row[0]["content"]
+        assert row[-2]["content"] not in row[0]["content"]
+
+
+def test_changing_context_length_changes_the_attention_windows():
+    from nanochat.gpt import GPT, GPTConfig
+
+    build = lambda n: GPT(GPTConfig(sequence_len=n, vocab_size=64, n_layer=4, n_head=2, n_kv_head=2, n_embd=32, window_pattern="SSSL"))
+    model = build(4096)
+    model.set_sequence_len(16384)
+    assert model.window_sizes == build(16384).window_sizes != build(4096).window_sizes
+    assert model.config.sequence_len == 16384
 
 
 def test_mixer_converts_marker_text_and_rejects_bad_rows(tok):

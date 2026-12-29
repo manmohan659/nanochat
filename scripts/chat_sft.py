@@ -125,6 +125,12 @@ for name, fallback, source in [
     else:
         print0(f"Using {name}={arg_val}")
 
+# The checkpoint is saved with sequence_len=max_seq_len, and serving derives the attention
+# windows from that, so train with those same windows and not with the loaded checkpoint's.
+if model.config.sequence_len != args.max_seq_len:
+    print0(f"Changing context length from {model.config.sequence_len} to {args.max_seq_len}; attention windows change with it")
+    model.set_sequence_len(args.max_seq_len)
+
 orig_model = model
 model = torch.compile(model, dynamic=False)
 depth = model.config.n_layer

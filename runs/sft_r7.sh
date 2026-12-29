@@ -5,7 +5,7 @@
 #   bash runs/sft_r7.sh train   # GPU
 #   bash runs/sft_r7.sh eval    # GPU: probes and held-out tasks for r6 and r7
 #
-# NPROC=8 uses eight GPUs. EXTRA="--flag=value" is appended to the training command.
+# SEQ_LEN=4096 trains at r6's context length instead of 16K. NPROC=8 uses eight GPUs. EXTRA="--flag=value" is appended to the training command.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,6 +16,7 @@ HF_REPO="${HF_REPO:-ManmohanSharma/nanochat-d24}"
 WORK="${WORK:-$NANOCHAT_BASE_DIR/r7}"
 DATASETS="$WORK/hf/datasets"
 R6_STEP=754
+SEQ_LEN="${SEQ_LEN:-16384}" # 16384 wins back the base model's context; r6 itself was trained at 4096
 mkdir -p "$WORK"
 
 run() { # run <module> <args...> on NPROC processes
@@ -27,7 +28,7 @@ run() { # run <module> <args...> on NPROC processes
 }
 
 data() {
-    $PY -m scripts.gen_joint_think_tool --train-out "$WORK/joint_train.jsonl" --val-out "$WORK/joint_val.jsonl"
+    $PY -m scripts.gen_joint_think_tool --train-out "$WORK/joint_train.jsonl" --val-out "$WORK/joint_val.jsonl" --long-out "$WORK/long_train.jsonl"
     $PY - "$HF_REPO" "$WORK/hf" "$NANOCHAT_BASE_DIR" <<'PYEOF'
 import os, shutil, sys
 from huggingface_hub import hf_hub_download
@@ -52,6 +53,7 @@ PYEOF
     # r6_train is collapsed to unique rows: it brings the identity set and the ~5k broad-chat sample
     $PY -m scripts.mix_r7_data \
         --source "$WORK/joint_train.jsonl:6" \
+        --source "$WORK/long_train.jsonl:2" \
         --source "$DATASETS/distilled/reasoning_v2.jsonl:2" \
         --source "$DATASETS/tool_use/sft_train.jsonl:2" \
         --source "$DATASETS/generated/creator_convs.jsonl:20" \
@@ -65,11 +67,11 @@ PYEOF
 
 train() {
     # The built-in SmolTalk, spelling, MMLU and GSM8K rows (~740K) are off: they would bury the r7 rows.
-    # Step 0 prints r6's score on the same validation set.
+    # Step 0 prints r6's score on the same validation set, already with the new attention windows.
     # shellcheck disable=SC2086
     run scripts.chat_sft \
         --run=dummy --model-tag=d24-sft-r7-init --model-step=$R6_STEP --output-tag=d24-sft-r7 --tool-markers=special \
-        --load-optimizer=0 --max-seq-len=4096 --device-batch-size=4 --total-batch-size=131072 \
+        --load-optimizer=0 --max-seq-len="$SEQ_LEN" --device-batch-size=$((16384 / SEQ_LEN)) --total-batch-size=131072 \
         --init-lr-frac=0.2 --warmdown-ratio=0.5 \
         --eval-every=25 --eval-tokens=2097152 --chatcore-every=-1 \
         --smoltalk-rows=0 --spelling-epochs=0 --identity-epochs=0 --mmlu-epochs=0 --gsm8k-epochs=0 --builtin-val=0 \

@@ -5,6 +5,7 @@ Generate the r7 SFT data: <think>, then an optional tool call, then the answer.
   web     think -> web_search -> answer grounded in the result
   calc    think -> calculator -> answer (values come from the real CalculatorTool)
   direct  think -> answer, no tool
+  long    many of the turns above in one chat, with a fact near the start to recall at the end
 
 Everything is built locally from templates: no API key, no network, no cost.
 Every question is unique, and train and val never share a question.
@@ -444,6 +445,61 @@ def direct_rows(rng: random.Random):
 
 
 # ---------------------------------------------------------------------------
+# long conversations
+
+# (what the user says, what they ask later, the answer)
+FACTS = [
+    ("My sister's name is {name}.", "What is my sister's name?", "Your sister's name is {name}."),
+    ("I'm allergic to {food}, by the way.", "Which food did I say I'm allergic to?", "You said you're allergic to {food}."),
+    ("I'm working on a project called {code}.", "What is my project called?", "Your project is called {code}."),
+    ("I'm moving to {city} next month.", "Which city am I moving to?", "You're moving to {city}."),
+    ("My budget for this month is ${number}.", "What did I say my budget was?", "You said your budget for this month is ${number}."),
+    ("My train leaves from platform {small}.", "Which platform does my train leave from?", "Your train leaves from platform {small}."),
+    ("My locker code is {number}.", "What's my locker code again?", "Your locker code is {number}."),
+    ("My favourite colour is {colour}.", "What's my favourite colour?", "Your favourite colour is {colour}."),
+]
+FOODS = "peanuts,shellfish,eggs,walnuts,soy,sesame,strawberries,mustard".split(",")
+COLOURS = "teal,maroon,olive,violet,amber,navy,coral,indigo".split(",")
+CODE_A, CODE_B = "Copper,Silent,Paper,Northern,Velvet,Hidden,Solar,Quiet".split(","), "Lantern,Harbor,Falcon,Orchard,Compass,Glacier,Meadow,Signal".split(",")
+
+
+def _chars(message: dict) -> int:
+    content = message["content"]
+    return len(content) if isinstance(content, str) else sum(len(json.dumps(p)) for p in content)
+
+
+def long_rows(rng: random.Random, turns: list, count: int, min_chars: int = 6_000, max_chars: int = 44_000) -> list:
+    """Chats of roughly 2K to 13K tokens, stitched from short rows in `turns`."""
+    out = []
+    for _ in range(count):
+        told, asked = [], []
+        for says, asks, answer in rng.sample(FACTS, 3):
+            values = {
+                "name": rng.choice(FIRST), "food": rng.choice(FOODS), "city": rng.choice(CITIES), "colour": rng.choice(COLOURS),
+                "code": f"{rng.choice(CODE_A)} {rng.choice(CODE_B)}", "number": rng.randint(1000, 9999), "small": rng.randint(1, 24),
+            }
+            told.append(says.format(**values))
+            asked.append((asks, answer.format(**values)))
+        # Three facts, so the model must find the right one and not just any early detail
+        chat = [
+            {"role": "user", "content": f"{SYS_JOINT}\n\nA few things to remember for later. {' '.join(told)}"},
+            {"role": "assistant", "content": "<think>\nThe user is sharing details to remember. No tool is needed.\n</think>\nGot it, I'll keep those in mind. What would you like to do first?"},
+        ]
+        budget, used = rng.randint(min_chars, max_chars), 0
+        while used < budget:
+            question, reply = rng.choice(turns)
+            chat += [{"role": "user", "content": question["content"].rsplit("\n\n", 1)[-1]}, reply]
+            used += _chars(chat[-2]) + _chars(reply)
+        asks, answer = rng.choice(asked)
+        chat += [
+            {"role": "user", "content": asks},
+            {"role": "assistant", "content": f"<think>\nThe user told me this at the start of our chat, so I don't need a tool.\n</think>\n{answer}"},
+        ]
+        out.append(chat)
+    return out
+
+
+# ---------------------------------------------------------------------------
 
 def take_unique(rows, count: int, seen: set[str], max_tries: int = 200_000) -> list:
     """First `count` rows whose question is new and not held out."""
@@ -488,13 +544,21 @@ def main():
     parser.add_argument("--val-out", default="joint_val.jsonl")
     parser.add_argument("--per-pattern", type=int, default=1000, help="training rows for each of web, calc and direct")
     parser.add_argument("--val-per-pattern", type=int, default=50)
+    parser.add_argument("--long-out", default=None, help="also write long conversations here (they get their own mixing weight)")
+    parser.add_argument("--long", type=int, default=300, help="number of long training conversations; 5%% as many go to val")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
     data = build(args.per_pattern + args.val_per_pattern, args.seed)
     val = [row for rows in data.values() for row in rows[: args.val_per_pattern]]
     train = [row for rows in data.values() for row in rows[args.val_per_pattern :]]
-    random.Random(args.seed).shuffle(train)
+    rng = random.Random(args.seed)
+    rng.shuffle(train)
+    if args.long_out:
+        # Train chats use only train turns and val chats only val turns
+        write_jsonl(args.long_out, long_rows(rng, train, args.long))
+        val += long_rows(rng, val, max(1, args.long // 20))
+        print(f"Wrote {args.long} long conversations to {args.long_out}")
     write_jsonl(args.train_out, train)
     write_jsonl(args.val_out, val)
     print(f"Wrote {len(train)} train rows to {args.train_out} and {len(val)} val rows to {args.val_out}")
