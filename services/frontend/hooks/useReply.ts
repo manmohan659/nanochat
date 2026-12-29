@@ -5,6 +5,7 @@ import { useChatStore } from '@/store/chatStore';
 import { authHeaders, onSessionClear } from '@/lib/auth-client';
 import { clientClock } from '@/lib/local-time';
 import { buildSendMessageBody } from '@/lib/chat-request';
+import { replyPhase } from '@/lib/reply';
 
 export interface ReplyOptions {
   thinking: boolean;
@@ -50,7 +51,8 @@ export function useReply() {
       let thinkingMs: number | undefined;
 
       let frame = 0;
-      const paint = () => { frame = 0; update({ content: text, thinkingMs }); };
+      let painted = '';
+      const paint = () => { frame = 0; painted = replyPhase(text); update({ content: text, thinkingMs }); };
       const trackThinking = () => {
         const open = text.lastIndexOf('<think>') > text.lastIndexOf('</think>');
         if (open && !thinkingSince) thinkingSince = performance.now();
@@ -119,7 +121,10 @@ export function useReply() {
               });
             }
           }
-          if (!frame) frame = requestAnimationFrame(paint);
+          // Batch plain tokens into one paint per frame, but show each change of phase
+          // (thinking, tool, writing) at once, so the theme art is told about every one.
+          if (replyPhase(text) !== painted) { cancelAnimationFrame(frame); paint(); }
+          else if (!frame) frame = requestAnimationFrame(paint);
         }
       } catch (err) {
         if ((err as Error).name === 'AbortError') update({ content: text, status: 'stopped' });
