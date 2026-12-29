@@ -40,3 +40,4 @@ helm/*/charts/
 
 # Local AWS cost-control state, including previous EKS nodegroup sizes.
 .aws-cost/
+progress.html

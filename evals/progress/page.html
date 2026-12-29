@@ -1,0 +1,187 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+@font-face{font-family:"Rozha One";src:url(asset:rozha.woff2) format("woff2");font-display:swap}
+#dash-root{--dash-gutter:0}
+.sc{--sc-ink:light-dark(#1b1e48,#f6ebd7);--sc-soft:light-dark(#505678,#b2b5d4);--sc-line:light-dark(#c5d6d0,#343e79);
+ --sc-ground:light-dark(#f0f6f3,#11173c);--sc-hit:light-dark(#a0163e,#e0506f);--sc-miss:light-dark(#8b90ab,#7f88bd);--sc-up:light-dark(#076b5e,#5bceae);
+ background:var(--sc-ground);color:var(--sc-ink);font-size:16px;line-height:1.55;min-height:100vh}
+.sc *{box-sizing:border-box}
+.sc-top{position:relative;background:light-dark(#bedbd4,#11173c);padding:44px 0 176px;overflow:hidden}
+.sc-dune{position:absolute;left:0;right:0;bottom:0;height:170px;background-size:max(100%,1000px) auto;background-position:50% 0;background-repeat:no-repeat}
+.sc-dune{background-image:url(asset:ridge-day.webp)}
+.sc.night .sc-dune{background-image:url(asset:ridge-night.webp)}
+.sc-wrap{width:100%;max-width:920px;margin:0 auto;padding:0 24px;position:relative}
+.sc h1{font:400 clamp(38px,6vw,64px)/1.04 "Rozha One",Georgia,serif;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sc h2{font:400 clamp(26px,3.4vw,34px)/1.15 "Rozha One",Georgia,serif;margin:0 0 8px;text-wrap:balance}
+.sc p{margin:0 0 12px;max-width:64ch}
+.sc-soft{color:var(--sc-soft)}
+.sc section{padding:36px 0 8px}
+.sc-answer p{font-size:clamp(19px,2.3vw,23px);line-height:1.45;max-width:46ch}
+.sc-answer .sc-small{font-size:16px;max-width:64ch}
+.sc-row{display:grid;grid-template-columns:104px minmax(0,1fr) 84px;gap:4px 20px;align-items:center;padding:14px 0;border-top:1px solid var(--sc-line)}
+.sc-row b{font-weight:600}
+.sc-row .sc-n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.sc-row .sc-why{grid-column:2/4;color:var(--sc-soft);font-size:15px}
+.sc-dots{display:flex;flex-wrap:wrap;gap:5px}
+.sc-dots i{width:14px;height:14px;border-radius:50%;background:var(--sc-hit);border:2px solid var(--sc-hit)}
+.sc-dots i.no{background:none;border-color:var(--sc-miss)}
+.sc-group{font-size:15px;color:var(--sc-soft);margin:22px 0 8px!important}
+.sc-key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;color:var(--sc-soft);margin-top:14px}
+.sc-key span{display:inline-flex;align-items:center;gap:8px}
+.sc-rounds{min-height:560px}
+.sc-scroll{overflow-x:auto;margin-top:14px}
+.sc table{border-collapse:collapse;width:100%;font-size:15px}
+.sc th,.sc td{text-align:left;padding:11px 16px 11px 0;border-top:1px solid var(--sc-line);vertical-align:top}
+.sc thead th{border-top:0;color:var(--sc-soft);font-weight:500;vertical-align:bottom}
+.sc td:last-child,.sc th:last-child{padding-right:0!important}
+.sc td small{display:block;color:var(--sc-soft);font-size:13px}
+.sc td.num,.sc th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc td.none{color:var(--sc-soft)}
+.sc td.up{color:var(--sc-up);font-weight:600}
+.sc ol{margin:0;padding-left:22px;max-width:64ch}.sc li{margin:0 0 10px;padding-left:4px}
+.sc footer{padding:28px 0 56px;color:var(--sc-soft);font-size:15px}
+@media(max-width:560px){.sc td.none{white-space:normal}.sc-wrap{padding:0 18px}.sc-top{padding:32px 0 150px}.sc th,.sc td{padding-right:7px}.sc table{font-size:13px}.sc-live{font-size:15px!important}.sc-row{grid-template-columns:minmax(0,1fr) auto}.sc-row .sc-dots{grid-column:1/3;grid-row:2}.sc-row .sc-why{grid-column:1/3}.sc-live thead{display:none}.sc-live tr{display:block;border-top:1px solid var(--sc-line);padding:12px 0}.sc-live td{display:block;border:0;padding:1px 0}.sc-live td:first-child{font-weight:600}.sc-live td:nth-child(2)::before{content:"Right answer: ";color:var(--sc-soft)}.sc-live td:nth-child(3)::before{content:"It said: ";color:var(--sc-soft)}}
+</style>
+<div class="sc">
+ <header class="sc-top">
+  <div class="sc-dune"></div>
+  <div class="sc-wrap"><h1 id="title">Is samosaChaat improving?</h1></div>
+ </header>
+ <main class="sc-wrap">
+  <section class="sc-answer" id="answer">
+   <p class="sc-v" data-when="none">Not proven yet. It looks better on its own small test, but the live model, round 6, has no standard test scores.</p>
+   <div class="sc-v" data-when="r6" hidden>
+    <p>Not proven yet. The live model, round 6, now has its first standard test scores, and they are low: <b data-draw="mmlu" data-source="tests" data-field="r6" data-where="test=General%20knowledge%20(MMLU)">—</b> on general knowledge, where guessing gets about 25%, and <b data-draw="gsm" data-source="tests" data-field="r6" data-where="test=School%20maths%20(GSM8K)">—</b> on school maths.</p>
+    <p class="sc-soft sc-small">This is the starting line that the next round has to beat.</p>
+   </div>
+   <div class="sc-v" data-when="next" hidden>
+    <p><span data-draw="v_round" data-source="verdict" data-field="round" data-row="0">—</span> against round 6: clearly better on <b data-draw="v_better" data-source="verdict" data-field="better" data-row="0">—</b> of <span data-draw="v_compared" data-source="verdict" data-field="compared" data-row="0">—</span> checks, clearly worse on <b data-draw="v_worse" data-source="verdict" data-field="worse" data-row="0">—</b>, and too close to call on <b data-draw="v_close" data-source="verdict" data-field="close" data-row="0">—</b>.</p>
+    <p class="sc-soft sc-small">“Clearly” means the two score ranges do not overlap, so the gap is unlikely to be luck.</p>
+   </div>
+  </section>
+
+  <section id="tests" data-embeddable>
+   <h2>Standard tests</h2>
+   <p>The first five are public tests that other models are judged on, so they are the ones worth publishing. The rest are our own. Each score is the share of questions answered correctly. On general knowledge and both science tests, guessing gets about 25%.</p>
+   <div class="sc-scroll"><table data-source="tests" data-row-key="test">
+    <thead><tr><th data-field="test">Test</th><th class="num" data-field="early">Early model,<br>March 2026</th><th class="num" data-field="r6">Round 6<br>(live)</th><th class="num" data-field="r7">Round 7</th><th class="num" data-field="r8">Round 8</th></tr></thead>
+    <tbody data-draw="tests"></tbody></table></div>
+   <p class="sc-soft" style="margin-top:14px;font-size:15px">The early model was marked in an easier way, by picking the likeliest option on multiple-choice questions. Don’t compare that column with the others. Where a score has a range under it, the true score is probably inside that range.</p>
+   <p class="sc-soft" style="font-size:15px" data-draw="left_out" data-source="left_out"></p>
+  </section>
+
+  <section id="checks" data-embeddable>
+   <h2>Checks made after training</h2>
+   <p class="sc-c" data-when="none">No results yet. The round 7 training job scores round 6 as well, so the two can be compared here.</p>
+   <div class="sc-c" data-when="some" hidden>
+    <p>All rounds in this table were scored by the same job. Answers are marked in a different way from the website tests above, so compare across a row, not between tables. Trust a gain only where the ranges do not overlap. Round 6 was built for 4,096 tokens, so the two longest searches are beyond what it was made for.</p>
+    <div class="sc-scroll"><table data-source="checks" data-row-key="check">
+     <thead><tr><th data-field="check">Check</th><th class="num" data-field="r6">Round 6<br>(live)</th><th class="num" data-field="r7">Round 7</th><th class="num" data-field="r8">Round 8</th></tr></thead>
+     <tbody data-draw="checks"></tbody></table></div>
+   </div>
+  </section>
+
+  <section id="live" data-embeddable>
+   <h2>Where it still goes wrong</h2>
+   <p>On its own small test, further down, maths looks solved. The live site says otherwise: all three maths questions tried on 29 December 2026 came back wrong. Each was asked once.</p>
+   <div class="sc-scroll"><table class="sc-live" data-source="live" data-row-key="question">
+    <thead><tr><th data-field="question">Question</th><th data-field="right_answer">Right answer</th><th data-field="it_said">It said</th><th data-field="why">What went wrong</th></tr></thead>
+    <tbody data-draw="live"></tbody></table></div>
+  </section>
+
+  <section id="rounds" data-embeddable>
+   <h2>Each round on its own small test</h2>
+   <p class="sc-soft">Every dot is one question. Rounds 1 to 6 were tested once each, on 22 April 2026.</p>
+   <p class="sc-soft">This test is easy to over-read. A gap of two questions can be luck, and two of the three reasoning questions also appear, almost word for word, in a practice file kept with the model.</p>
+   <div class="sc-key"><span class="sc-dots"><i></i>Right</span><span class="sc-dots"><i class="no"></i>Wrong</span></div>
+   <div class="sc-rounds" data-source="rounds">
+    <p class="sc-group">Rounds 1 to 4 had 14 questions.</p>
+    <div data-draw="roundsA"></div>
+    <p class="sc-group">Rounds 5 and 6 had a new set of 33, so don’t compare them with the rounds above.</p>
+    <div data-draw="roundsB"></div>
+    <p class="sc-group">Coming next</p>
+    <div data-draw="roundsC"></div>
+   </div>
+  </section>
+
+  <section id="changed" data-embeddable>
+   <h2>What changed from round 5 to round 6</h2>
+   <p>Maths and reasoning each gained one question. Everything else was already right.</p>
+   <div class="sc-scroll"><table data-source="categories" data-row-key="category">
+    <thead><tr><th data-field="category">Kind of question</th><th class="num" data-field="round5">Round 5</th><th class="num" data-field="round6">Round 6</th><th class="num" data-field="questions">Asked</th><th class="num" data-field="gain">Change</th></tr></thead>
+    <tbody data-draw="categories"></tbody></table></div>
+  </section>
+
+  <section id="next">
+   <h2>How we will know</h2>
+   <ol>
+    <li>Round 6, scored through the same code the website uses, is the starting line.</li>
+    <li>Each new round is asked exactly the same questions.</li>
+    <li>We call it an improvement only when the gain is bigger than luck. On a 200-question test, one score can be off by about 7 points either way.</li>
+   </ol>
+  </section>
+  <footer>“No score” means the test has not been run, or its result cannot be used yet. Nothing on this page is estimated.</footer>
+ </main>
+</div>
+<script>
+const ok = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
+const say = (name, id, pick) => dash.draw(name, (el) => { el.textContent = pick(ok(id) || []) ?? '—'; });
+const r6 = (test) => (rows) => { const v = rows.find((r) => r.test === test)?.r6; return v == null ? null : v + '%'; };
+say('mmlu', 'tests', r6('General knowledge (MMLU)'));
+say('gsm', 'tests', r6('School maths (GSM8K)'));
+for (const k of ['round', 'better', 'worse', 'close', 'compared']) say('v_' + k, 'verdict', (rows) => rows[0]?.[k]);
+
+const drawRounds = (keep) => (el) => {
+  const rows = ok('rounds');
+  if (!rows) { el.textContent = dash.data('rounds').status === 'error' ? 'The round scores could not be loaded.' : '—'; return; }
+  el.replaceChildren(...rows.filter(keep).map((r) => {
+    const row = document.createElement('div'); row.className = 'sc-row';
+    const name = document.createElement('b'); name.textContent = r.round;
+    const dots = document.createElement('div'); dots.className = 'sc-dots';
+    const n = document.createElement('span'); n.className = 'sc-n';
+    if (r.right == null) { n.textContent = 'No score'; n.style.fontWeight = 400; }
+    else {
+      dots.setAttribute('role', 'img'); dots.setAttribute('aria-label', `${r.right} right, ${r.total - r.right} wrong`);
+      for (let i = 0; i < r.total; i++) { const d = document.createElement('i'); if (i >= r.right) d.className = 'no'; dots.append(d); }
+      n.textContent = `${r.right} of ${r.total}`;
+    }
+    const why = document.createElement('div'); why.className = 'sc-why'; why.textContent = r.change;
+    row.append(name, dots, n, why); return row;
+  }));
+};
+dash.draw('roundsA', drawRounds((r) => r.total === 14));
+dash.draw('roundsB', drawRounds((r) => r.total != null && r.total !== 14));
+dash.draw('roundsC', drawRounds((r) => r.right == null));
+
+const table = (id, cells) => dash.draw(id, (body) => {
+  const rows = ok(id);
+  const fill = (tds) => { const tr = document.createElement('tr'); tr.append(...tds.map(([t, c, note]) => { const td = document.createElement('td'); td.textContent = t; if (c) td.className = c; if (note) { const s = document.createElement('small'); s.textContent = note; td.append(s); } return td; })); return tr; };
+  if (rows) body.replaceChildren(...rows.map((r) => fill(cells(r))));
+  else body.replaceChildren(...(dash.data(id).status === 'error' ? [fill([['This table could not be loaded.']])] : []));
+});
+table('categories', (r) => [[r.category], [r.round5, 'num'], [r.round6, 'num'], [r.questions, 'num'], r.gain ? [(r.gain > 0 ? '+' : '−') + Math.abs(r.gain), 'num up'] : ['0', 'num none']]);
+table('live', (r) => [[r.question], [r.right_answer], [r.it_said], [r.why]]);
+const pct = (v, range) => (v == null ? ['No score', 'num none'] : [v + '%', 'num', range]);
+table('checks', (r) => [[r.check], pct(r.r6, r.r6_range), pct(r.r7, r.r7_range), pct(r.r8, r.r8_range)]);
+table('tests', (r) => [[r.test], pct(r.early), pct(r.r6, r.r6_range), pct(r.r7, r.r7_range), pct(r.r8, r.r8_range)]);
+
+// the dune has a day and a night painting: follow the page's own light or dark
+const night = () => document.querySelectorAll('.sc').forEach((el) => {
+  const c = getComputedStyle(el).color.match(/[\d.]+/g).map(Number);
+  el.classList.toggle('night', c[0] > (c[0] <= 1 && c[1] <= 1 ? 0.5 : 128));
+});
+night();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', night);
+new MutationObserver(night).observe(document.documentElement, {attributes: true});
+
+dash.draw('left_out', (el) => { el.textContent = (ok('left_out') || []).map((r) => r.note).join(' '); });
+
+dash.onData(() => {
+  const checked = (ok('checks') || []).length ? 'some' : 'none';
+  document.querySelectorAll('.sc-c').forEach((p) => { p.hidden = p.dataset.when !== checked; });
+  const known = (test) => (ok('tests') || []).some((r) => r.test === test && r.r6 != null);
+  const state = (ok('verdict') || []).length ? 'next' : known('General knowledge (MMLU)') && known('School maths (GSM8K)') ? 'r6' : 'none';
+  document.querySelectorAll('.sc-v').forEach((p) => { p.hidden = p.dataset.when !== state; });
+});
+</script>
