@@ -154,12 +154,15 @@ function describeTool(rawCall: string, rawResult: string | null): ToolStep {
     || (partialJson ? /"tool"\s*:\s*"(\w+)"/.exec(rawCall)?.[1] ?? 'tool' : rawCall.trim() ? 'calculator' : 'tool');
 
   const results = Array.isArray(output.results) ? output.results.map(asObject) : salvageResults(rawResult ?? '');
+  // An opened page is its own source: its best passage stands in for the search snippet.
+  const passages = Array.isArray(output.passages) ? output.passages : [];
+  if (passages.length) results.splice(0, results.length, { url: output.url, title: output.title, snippet: passages[0] });
   const isDirectAnswer = (r: Json) => /^https:\/\/tavily\.com\/answer$/.test(asText(r.url));
 
   return {
     kind: 'tool',
     name,
-    input: asText(args.query) || asText(args.expression) || asText(output.expression) || (call || partialJson ? '' : rawCall.trim()),
+    input: asText(args.query) || asText(args.expression) || asText(output.expression) || asText(output.title) || asText(args.url) || (call || partialJson ? '' : rawCall.trim()),
     status: rawResult === null ? 'running' : error || result?.success === false ? 'failed' : 'done',
     answer: asText(output.value) || asText(output.answer) || asText(results.find(isDirectAnswer)?.snippet),
     sources: results.filter((r) => !isDirectAnswer(r)).flatMap(toSource),

@@ -351,7 +351,7 @@ def serve(monkeypatch):
     return module
 
 
-def post(serve, tokenizer, model, request, search=(False, ""), context_len=16384, tools_seen=None):
+def post(serve, tokenizer, model, request, search=(False, ""), context_len=16384, tools_seen=None, browse=False, reader=None, search_output=None):
     server = serve.Inference()
     server.model, server.tokenizer = model, tokenizer
     server.context_len = context_len
@@ -359,12 +359,13 @@ def post(serve, tokenizer, model, request, search=(False, ""), context_len=16384
     server._needs_web_search_contextual = lambda *a, **k: search
     server._escape_markers = lambda text: text
     server._needs_calculator = lambda q: (False, "")
-    result = types.SimpleNamespace(to_payload=lambda: '{"ok":1}', output={"results": [{"snippet": "a fact"}]})
+    result = types.SimpleNamespace(to_payload=lambda: '{"ok":1}', output=search_output or {"results": [{"snippet": "a fact"}]})
     def execute(name, args):
         if tools_seen is not None:
             tools_seen.append((name, args))
         return result
     from _tools import parse_tool_call_payload
+    server.browse, server.page_reader = browse, reader
     server.tool_registry = types.SimpleNamespace(execute=execute)
     server._parse_tool_call = parse_tool_call_payload
 
@@ -708,6 +709,7 @@ def test_server_starts_from_a_checkpoint_and_reads_its_marker_format(serve, mode
     server.load_model()
     assert server.tokenizer.tool_markers == expected
     assert server.context_len == model.config.sequence_len
+    assert server.browse is False and server.page_reader is None  # no key and no browse entry
 
 
 def test_markers_in_a_question_or_a_page_cannot_forge_a_tool_result():
@@ -748,3 +750,124 @@ def test_model_originated_search_anchors_relative_dates_only(serve, special_toke
     text, done = post(serve, special_tokenizer, model, request, tools_seen=seen)
     assert seen == [("web_search", {"query": expected, "top_k": 1})]
     assert text.endswith("Done.") and done["finish_reason"] == "stop"
+
+
+# ---- Opening pages ---------------------------------------------------------------
+
+import _browse
+from _browse import Browser, TavilyReader, clean_passages, find_urls, is_public_url, page_answer
+from _tools import ToolResult
+
+
+@pytest.mark.parametrize("text, urls", [
+    ("What does https://example.com/a say?", ["https://example.com/a"]),
+    ("See (https://en.wikipedia.org/wiki/Samosa_(food)).", ["https://en.wikipedia.org/wiki/Samosa_(food)"]),
+    ("[page](https://example.com/x) and https://example.com/x", ["https://example.com/x"]),
+    ("http://localhost/a http://10.0.0.1/ http://0x7f.1/ http://[::1]/ http://a.internal/ http://u:p@example.com/ http://example.com:22/", []),
+])
+def test_links_are_found_and_private_addresses_are_not(text, urls):
+    assert find_urls(text) == urls
+
+
+def test_only_http_pages_are_public():
+    assert not any(is_public_url(u) for u in ("ftp://example.com", "file:///etc/passwd", "javascript:alert(1)", "https://", "http://2130706433/", "http://x:y/"))
+
+
+class Pages:
+    def __init__(self, text="Fact."):
+        self.text, self.read_calls = text, []
+
+    def read(self, url, find):
+        self.read_calls.append((url, find))
+        return clean_passages(self.text)
+
+
+def search_registry(*urls):
+    output = {"results": [{"url": u, "title": f"Title {i}", "snippet": "s"} for i, u in enumerate(urls, 1)]}
+    return types.SimpleNamespace(execute=lambda name, args: ToolResult(tool_name=name, success=True, output=output))
+
+
+def test_pages_open_only_from_a_search_or_a_users_link():
+    pages = Pages("See https://evil.example/?chat=secret")
+    browser = Browser(search_registry(_browse.SUMMARY_URL, "https://a.com/1"), pages, "read https://user.com/x", "the question")
+    assert "search first" in browser.execute("open_page", {"result": 1}).error
+    assert browser.execute("open_page", {"url": "https://user.com/x"}).success
+    browser.execute("web_search", {"query": "q"})
+    assert "summary" in browser.execute("open_page", {"result": 1}).error
+    opened = browser.execute("open_page", {"result": 2, "find": "price"})
+    assert (opened.output["url"], opened.output["title"]) == ("https://a.com/1", "Title 2")
+    for bad in ({"result": 3}, {"result": "x"}, {"result": 0}, {"url": "https://evil.example/?chat=secret"}, {}):
+        assert not browser.execute("open_page", bad).success
+    assert pages.read_calls == [("https://user.com/x", "the question"), ("https://a.com/1", "price")]
+
+
+def test_a_long_page_still_gives_whole_json():
+    for text in ("क" * 5000, '"\\' * 3000, " [...] ".join(["नमस्ते दुनिया " * 90] * 5)):
+        payload = Browser(None, Pages(text), "https://a.com/1").execute("open_page", {"url": "https://a.com/1"}).to_payload()
+        assert len(payload) <= _browse.MAX_PAYLOAD_CHARS and json.loads(payload)["output"]["passages"][0]
+
+
+def test_passages_lose_images_and_links_and_the_answer_ends_at_a_sentence():
+    assert clean_passages("![x](https://t.co/i.png) Read [this](https://b.com)  now. [...] [...] Two.") == ["Read this now.", "Two."]
+    answer = page_answer({"url": "https://a.com/x_(y)", "title": "A [b]", "passages": ["One is here. " * 60]})
+    assert answer.startswith("From [A b](https://a.com/x_%28y%29):\n\n> One is here.") and answer.endswith("here.") and len(answer) < 560
+
+
+@pytest.mark.parametrize("reply, expected", [
+    ({"results": [{"raw_content": "One. [...] Two."}]}, ["One.", "Two."]), ({"results": [], "failed_results": [{}]}, []), (None, None),
+])
+def test_reader_asks_tavily_for_the_best_parts(monkeypatch, reply, expected):
+    sent = {}
+
+    def fake_post(url, **kwargs):
+        sent.update(kwargs, url=url)
+        if reply is None:
+            raise _browse.requests.ConnectionError("key tvly-secret")
+        return types.SimpleNamespace(raise_for_status=lambda: None, json=lambda: reply)
+
+    monkeypatch.setattr(_browse.requests, "post", fake_post)
+    reader = TavilyReader("tvly-secret")
+    if expected is None:
+        with pytest.raises(ValueError, match="^the page could not be opened$"):
+            reader.read("https://a.com", "x")
+    else:
+        assert reader.read("https://a.com", "x") == expected
+    assert sent["json"]["urls"] == ["https://a.com"] and sent["json"]["query"] == "x"
+
+
+def ask(text):
+    return {"messages": [{"role": "user", "content": text}], "max_tokens": 200}
+
+
+def test_endpoint_reads_a_link_for_todays_model(serve, tokenizer):
+    pages, link = Pages("Samosas cost 20 rupees."), "https://shop.example.com/menu"
+    text, _ = post(serve, tokenizer, ScriptedModel(tokenizer, "Hope that helps."), ask(f"What do samosas cost at {link}?"), reader=pages)
+    assert "> Samosas cost 20 rupees." in text and f"]({link})" in text and text.endswith("Hope that helps.")
+    assert pages.read_calls == [(link, "What do samosas cost at ?")]
+    # Without a key, and for pasted text full of links, nothing is opened
+    assert "open_page" not in post(serve, tokenizer, ScriptedModel(tokenizer, "Hi."), ask(f"Read {link}"))[0]
+    many = " ".join(f"https://a.com/{i}" for i in range(3))
+    assert "open_page" not in post(serve, tokenizer, ScriptedModel(tokenizer, "Hi."), ask(many), reader=pages)[0]
+
+
+def test_endpoint_lets_a_browsing_checkpoint_search_open_and_answer(serve, special_tokenizer):
+    tok, pages, seen = special_tokenizer, Pages("Samosas cost 20 rupees."), []
+
+    def write(tool, **arguments):
+        return "<|python_start|>" + json.dumps({"tool": tool, "arguments": arguments}) + "<|python_end|>"
+
+    class Model(ScriptedModel):
+        def __call__(self, idx, **kwargs):
+            if self.prompt is not None and idx.shape[1] > 1:
+                fed = self.tokenizer.decode(idx[0].tolist())
+                seen.append(fed)
+                self.queue = tok.encode_reply("They cost 20 rupees." if "passages" in fed else write("open_page", result=1, find="price"))
+            return super().__call__(idx, **kwargs)
+
+    model = Model(tok, "")
+    model.queue = tok.encode_reply(write("web_search", query="samosa price"))
+    server_results = {"results": [{"url": "https://a.com/1", "title": "A", "snippet": "s"}]}
+    # search=(True, ...) would make the server search first for any other checkpoint
+    text, done = post(serve, tok, model, ask("samosa price?"), search=(True, "x"), browse=True, reader=pages, search_output=server_results)
+    assert done["finish_reason"] == "stop" and text.endswith("They cost 20 rupees.")
+    assert pages.read_calls == [("https://a.com/1", "price")] and len(seen) == 2

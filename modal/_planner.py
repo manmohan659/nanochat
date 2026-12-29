@@ -13,8 +13,15 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable
 
+from _browse import find_urls, page_answer
+
 MAX_PLANNED_CALLS = 3
 MAX_SPLIT_CHARS = 1000
+PREFACES = {
+    "web_search": "I'll look that up for you. ",
+    "calculator": "Let me calculate that. ",
+    "open_page": "I'll read that page. ",
+}
 
 Call = dict[str, Any]  # {"tool": ..., "arguments": {...}}, the format the model writes
 
@@ -48,6 +55,19 @@ def split_parts(text: str) -> list[str]:
 
 def search_call(query: str) -> Call:
     return {"arguments": {"query": query, "top_k": 1}, "tool": "web_search"}
+
+
+def open_calls(text: str) -> list[Call]:
+    """One call for each link in a message, up to two. More links are pasted text, not a request."""
+    urls = find_urls(text)
+    if not 1 <= len(urls) <= 2:
+        return []
+    question = text
+    for url in urls:
+        question = question.replace(url, " ")
+    question = " ".join(question.split())[:300]
+    find = question if len(question.split()) > 3 else "main points"
+    return [{"arguments": {"find": find, "url": url}, "tool": "open_page"} for url in urls]
 
 
 def calculator_call(expression: str) -> Call:
@@ -95,14 +115,15 @@ def forced_reply(calls: list[Call], execute: Callable[[str, dict], Any], clean: 
     for call, result in zip(calls, results):
         failed = isinstance(result, Exception)
         payload = json.dumps({"error": str(result)[:500]}) if failed else result.to_payload()[:4096]
-        if not text:
-            text = "I'll look that up for you. " if call["tool"] == "web_search" else "Let me calculate that. "
+        text = text or PREFACES[call["tool"]]
         text += (
             "<|python_start|>" + json.dumps(call, separators=(",", ":")).replace("<|", "\\u003c|") + "<|python_end|>"
             + "<|output_start|>" + clean(payload) + "<|output_end|>\n"
         )
         findings.append(clean(_finding(call, {} if failed else getattr(result, "output", None) or {})))
 
+    if calls[0]["tool"] == "open_page":
+        return text + "\n\n".join(findings) + "\n\n"
     if len(calls) > 1:
         return text + "Here's what I found:\n\n" + "".join(f"- {finding}\n" for finding in findings) + "\n"
     return text + ("Here's what I found: " if calls[0]["tool"] == "web_search" else "") + findings[0] + "\n\n"
@@ -114,6 +135,8 @@ def _finding(call: Call, output: dict) -> str:
         snippet = ((output.get("results") or [{}])[0].get("snippet") or "").strip()[:400]
         query = call["arguments"]["query"]
         return snippet or f'no results for "{query}".'
+    if call["tool"] == "open_page":
+        return page_answer(output) if output.get("passages") else f"I couldn't open {call['arguments']['url']}."
     expression, value = call["arguments"]["expression"], output.get("value")
     if value is None:
         return f"I couldn't calculate {expression}."
