@@ -9,7 +9,6 @@ import Season from './Season';
 import { Stage } from './Art';
 import { useChatStore } from '@/store/chatStore';
 import { selectMoment, selectTheme, useLookStore } from '@/store/lookStore';
-import { useAuth } from '@/hooks/useAuth';
 import { useGlide } from '@/hooks/useGlide';
 import { stopReply, useReply, type ReplyOptions } from '@/hooks/useReply';
 import { parseSlashCommand } from '@/lib/slashCommands';
@@ -22,7 +21,6 @@ const NEAR_BOTTOM = 80;
 const barButton = 'ib flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:text-fg';
 
 export default function ChatWindow() {
-  const { user } = useAuth();
   const {
     conversations,
     currentConversationId,
@@ -169,8 +167,6 @@ export default function ChatWindow() {
     </div>
   );
 
-  const firstName = user?.name && !user.name.includes('@') ? user.name.split(' ')[0] : '';
-
   // A month lasts too long to take the theme's own words away.
   const greeting = moment?.kind === 'festival' ? moment.greeting : theme.greeting;
   const season = <Season place={isNew ? 'home' : 'bar'} onAsk={(m) => submit(m.ask, { thinking, search })} />;
@@ -195,7 +191,7 @@ export default function ChatWindow() {
       {isNew ? (
         <div className="scroll-y nice-scrollbar flex-1 overflow-y-auto">
           <div className="home">
-            <h1 className="rise">{firstName && moment?.kind === 'festival' ? `${greeting}, ${firstName}` : greeting}</h1>
+            <h1 className="rise">{greeting}</h1>
             {season}
             {composer}
             <Suggestions onPick={(prompt, options) => submit(prompt, { thinking, search, ...options })} />

@@ -93,7 +93,7 @@
 [data-dir="kashmir"] .home .composer{background:rgb(var(--page));border-color:transparent;box-shadow:0 1px 0 rgb(var(--line))}
 [data-dir="kashmir"] .home .composer:focus-within{border-color:rgb(var(--accent))}
 [data-dir="kashmir"] :is(.brand,.brand b,.reply h2,.box h3,.box header b,.calc b,.ctl b,.me i){font-weight:400}
-[data-dir="kashmir"] .brand{font-size:20px}[data-dir="kashmir"] .reply h2{font-size:25px}[data-dir="kashmir"] .box h3{font-size:22px}[data-dir="kashmir"] .box header b{font-size:18px}
+[data-dir="kashmir"] .brand{font-size:17px}[data-dir="kashmir"] .reply h2{font-size:25px}[data-dir="kashmir"] .box h3{font-size:22px}[data-dir="kashmir"] .box header b{font-size:18px}
 [data-dir="kashmir"] .user p{border-radius:24px 24px 8px 24px}
 /* small drawings */
 [data-dir="kashmir"] .k-think{overflow:visible}[data-dir="kashmir"] .k-think g{transform-box:fill-box;transform-origin:center}

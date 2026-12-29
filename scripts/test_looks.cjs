@@ -133,6 +133,8 @@ for (const slug of drawn) {
       assert.match(selector.replaceAll('"', ''), new RegExp(`\\[data-dir=${slug}\\]`), `"${selector.trim().slice(0, 80)}" would change other themes`);
     }
 
+    assert.doesNotMatch(css, /\.(?:bg|text|border|flex|grid|rounded|shadow)-/, 'a class name that Tailwind also uses');
+
     const folder = path.join(app, 'public/themes', slug);
     const size = fs.readdirSync(folder).reduce((sum, f) => sum + fs.statSync(path.join(folder, f)).size, 0);
     assert.ok(size < 950_000, `${Math.round(size / 1000)} KB of pictures`);

@@ -3,7 +3,7 @@
 
 [data-dir=dhaar] .side{--panel:237 176 28;--raised:250 203 84;--line:214 152 12;--muted:88 48 18;border-right-color:transparent}
 [data-dir=dhaar][data-mode=night] .side{--panel:31 53 176;--raised:58 82 208;--line:62 84 204;--muted:206 213 250}
-[data-dir=dhaar] .brand{font:400 21px/1 Shrikhand,serif}
+[data-dir=dhaar] .brand{font:400 17px/1 Shrikhand,serif}
 [data-dir=dhaar] .me i{font-weight:400}
 [data-dir=dhaar] :is(.reply h2,.box h3,.box header b,.calc b,.ctl b){font-weight:400}
 [data-dir=dhaar] .reply h2{font-size:24px}[data-dir=dhaar] .box h3{font-size:21px}[data-dir=dhaar] .box header b{font-size:17px}
