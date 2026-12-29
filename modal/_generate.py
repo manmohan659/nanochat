@@ -31,6 +31,19 @@ NO_CALLS_LEFT = "No tool calls left. Answer from the results above."
 REPEATED_CALL = "You already made this call. Use its result above."
 
 
+# A sentence this long, written word for word this many times, means the model is circling.
+REPEAT_CHARS, REPEAT_LIMIT = 30, 3
+
+
+def is_circling(text: str) -> bool:
+    """Whether the line that was just finished repeats earlier ones. Tables and code may repeat."""
+    lines = text.splitlines()
+    last = lines[-1].strip()
+    if len(last) < REPEAT_CHARS or last.startswith("|") or text.count("```") % 2:
+        return False
+    return sum(line.strip() == last for line in lines) >= REPEAT_LIMIT
+
+
 def call_key(payload: str) -> str:
     """The same for two calls that differ only in JSON layout."""
     try:
@@ -72,7 +85,8 @@ def generate_reply(
 
     Reasons: "stop" (the model ended its turn), "length" (answer budget spent),
     "context" (context window full), "tool_loop" (the model began to repeat tool
-    markers after a tool result). Tool results are not counted in either budget.
+    markers after a tool result, or wrote the same line three times). Circling
+    while it thinks closes the <think> block instead, so that it still answers. Tool results are not counted in either budget.
 
     earlier_calls are the payloads of calls the prompt already holds with their
     results; they count towards max_tool_calls. With max_tool_calls=1 there is no
@@ -132,7 +146,11 @@ def generate_reply(
         opened, closed = text.rfind(OPEN_THINK_TAG), text.rfind(CLOSE_THINK_TAG)
         thinking = thinking_before if opened == closed else opened > closed  # equal: neither is there
 
-        if thinking and thinking_budget and thinking_used >= thinking_budget:
+        circling = "\n" in piece and is_circling(text)
+        if circling and not thinking:
+            yield "done", "tool_loop"
+            return
+        if thinking and thinking_budget and (circling or thinking_used >= thinking_budget):
             if cache.pos + len(close_ids) > capacity:
                 yield "done", "context"
                 return
