@@ -1,7 +1,3 @@
-'use client';
-
-import { motion } from 'framer-motion';
-
 type Tile = {
   title: string;
   body: string;
@@ -95,13 +91,13 @@ const TILES: Tile[] = [
 
 export default function Features() {
   return (
-    <section id="features" className="relative px-4 py-20 md:py-28">
+    <section id="features" className="relative px-4 py-12 md:py-28">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-14">
           <p className="text-xs md:text-sm uppercase tracking-[0.18em] text-saffron font-medium">
             For the curious · the hungry · the thoughtful
           </p>
-          <h3 className="mt-3 font-display font-medium text-[clamp(2rem,4.5vw,3.25rem)] leading-tight tracking-tight text-gray-900 dark:text-ink-text">
+          <h3 className="mt-3 font-display font-medium text-[clamp(1.65rem,7vw,3.25rem)] leading-tight tracking-tight text-gray-900 dark:text-ink-text">
             Why <em className="italic text-saffron">samosaChaat</em>?
           </h3>
           <p className="mt-4 max-w-2xl mx-auto text-gray-600 dark:text-ink-text-soft">
@@ -111,18 +107,14 @@ export default function Features() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-          {TILES.map((t, i) => (
-            <motion.article
+          {TILES.map((t) => (
+            <article
               key={t.title}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, delay: i * 0.08 }}
-              className="group relative rounded-3xl bg-white dark:bg-ink-soft border border-cream-border/70 dark:border-ink-border p-3 hover:-translate-y-1 transition-transform shadow-[0_10px_40px_rgba(180,120,40,0.08)]"
+              className="group relative rounded-3xl bg-white dark:bg-ink-soft border border-cream-border/70 dark:border-ink-border p-3 motion-safe:hover:-translate-y-1 motion-safe:transition-transform shadow-[0_10px_40px_rgba(180,120,40,0.08)]"
             >
               {/* Gradient art tile */}
               <div className={`relative rounded-2xl ${t.bg} h-44 overflow-hidden flex items-center justify-center`}>
-                <div className={`absolute inset-0 mix-blend-overlay opacity-90 ${t.rotate} transition-transform group-hover:scale-105 duration-500 p-6`}>
+                <div className={`absolute inset-0 mix-blend-overlay opacity-90 ${t.rotate} motion-safe:transition-transform motion-safe:group-hover:scale-105 duration-500 p-6`}>
                   {t.glyph}
                 </div>
                 <span className="absolute top-3 left-3 text-[10px] uppercase tracking-[0.16em] text-white/85 bg-black/15 backdrop-blur px-2 py-0.5 rounded-full">
@@ -139,7 +131,7 @@ export default function Features() {
                   {t.body}
                 </p>
               </div>
-            </motion.article>
+            </article>
           ))}
         </div>
       </div>
