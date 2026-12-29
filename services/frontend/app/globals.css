@@ -11,10 +11,42 @@
   --red-chutney: #c0392b;
   --warm-grey: #d4c4a0;
   --light-cream: #fffdf5;
+
+  /* Chat screen */
+  --page: 255 255 255;
+  --panel: 249 248 246;
+  --raised: 240 238 234;
+  --line: 226 223 217;
+  --fg: 24 23 22;
+  --muted: 104 100 95;
+  --accent: 178 88 8;
+
+  /* Chart series, in fixed order. Checked for colour-blind separation on each surface. */
+  --series-1: #f47230;
+  --series-2: #257de0;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #6a4ce2;
+  --series-6: #ee7fac;
 }
 
 .dark {
   color-scheme: dark;
+
+  --page: 0 0 0;
+  --panel: 13 13 13;
+  --raised: 29 29 29;
+  --line: 44 44 44;
+  --fg: 236 236 236;
+  --muted: 158 158 158;
+  --accent: 255 153 51;
+
+  --series-1: #e76624;
+  --series-2: #338ced;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #9887ef;
+  --series-6: #e24d8b;
 }
 
 html, body { height: 100%; }
@@ -29,31 +61,42 @@ body {
   @apply bg-ink text-ink-text;
 }
 
-/* Markdown prose tweaks inside message bubbles */
-.markdown-body > *:first-child { margin-top: 0 !important; }
-.markdown-body > *:last-child { margin-bottom: 0 !important; }
-.markdown-body pre {
-  @apply bg-slate-900 text-slate-50 rounded-lg p-4 overflow-x-auto my-2 text-sm;
+/* Markdown inside replies */
+.markdown-body { @apply text-base leading-7 text-fg [overflow-wrap:anywhere]; }
+.markdown-body > *:first-child { margin-top: 0; }
+.markdown-body > *:last-child { margin-bottom: 0; }
+.markdown-body p { @apply my-4; }
+.markdown-body ul { @apply list-disc pl-6 my-4 space-y-1.5 marker:text-muted; }
+.markdown-body ol { @apply list-decimal pl-6 my-4 space-y-1.5 marker:text-muted; }
+.markdown-body li > p { @apply my-1.5; }
+.markdown-body li > ul, .markdown-body li > ol { @apply my-1.5; }
+.markdown-body h1 { @apply text-2xl font-semibold mt-8 mb-3; }
+.markdown-body h2 { @apply text-xl font-semibold mt-7 mb-3; }
+.markdown-body h3 { @apply text-lg font-semibold mt-6 mb-2; }
+.markdown-body h4 { @apply font-semibold mt-5 mb-2; }
+.markdown-body hr { @apply my-8 border-line; }
+.markdown-body blockquote { @apply border-l-2 border-line pl-4 my-4 text-muted; }
+.markdown-body a:not([class]) { @apply underline decoration-muted underline-offset-4 hover:decoration-fg; }
+.markdown-body code:not(pre code) { @apply px-1.5 py-0.5 rounded-md bg-raised font-mono text-[0.875em]; }
+
+/* New words fade in while a reply is being written */
+.word { animation: wordIn 0.4s ease-out both; }
+@keyframes wordIn { from { opacity: 0; } }
+
+/* Label of a step that is still running */
+.shimmer {
+  background: linear-gradient(90deg, rgb(var(--muted)) 35%, rgb(var(--fg)) 50%, rgb(var(--muted)) 65%) 100% 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.8s linear infinite;
 }
-.markdown-body code:not(pre code) {
-  @apply px-1 py-0.5 rounded bg-cream-light border border-cream-border text-brown text-[0.9em];
+@keyframes shimmer { to { background-position: -50% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .word { animation: none; }
+  .shimmer { animation: none; background: none; color: rgb(var(--muted)); }
 }
-.dark .markdown-body code:not(pre code) {
-  @apply bg-ink-elev border-ink-border text-saffron-soft;
-}
-.markdown-body p { @apply my-2 leading-relaxed; }
-.markdown-body ul { @apply list-disc pl-6 my-2; }
-.markdown-body ol { @apply list-decimal pl-6 my-2; }
-.markdown-body h1 { @apply text-xl font-bold mt-4 mb-2; }
-.markdown-body h2 { @apply text-lg font-bold mt-3 mb-2; }
-.markdown-body h3 { @apply text-base font-bold mt-2 mb-1; }
-.markdown-body blockquote {
-  @apply border-l-4 border-cream-border pl-4 italic text-brown-light my-2;
-}
-.dark .markdown-body blockquote {
-  @apply border-ink-border text-ink-text-soft;
-}
-.markdown-body a { @apply text-chutney-green underline hover:text-gold; }
 
 /* Scrollbar tuning */
 .nice-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -63,7 +106,7 @@ body {
 .dark .nice-scrollbar::-webkit-scrollbar-thumb:hover { background: #3a3a40; }
 
 /* Highlight.js minimal tweaks */
-.hljs { background: transparent; }
+.markdown-body pre code.hljs { background: transparent; padding: 0; }
 
 /* Soft serif optical sizing for display headlines */
 .font-display {

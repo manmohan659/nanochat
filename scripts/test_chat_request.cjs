@@ -10,8 +10,8 @@ test('the message body leaves the reply length to chat-api', () => {
   });
 });
 
-test('the chat window has no reply length of its own', () => {
-  const source = readFileSync(join(__dirname, '../services/frontend/components/chat/ChatWindow.tsx'), 'utf8');
+test('the code that sends messages has no reply length of its own', () => {
+  const source = readFileSync(join(__dirname, '../services/frontend/hooks/useReply.ts'), 'utf8');
   assert.match(source, /buildSendMessageBody\(/);
   assert.doesNotMatch(source, /max_tokens/);
 });
