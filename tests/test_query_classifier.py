@@ -72,3 +72,30 @@ def test_independent_news_question_after_greeting_and_identity_followup():
     assert ask("Hi", "News this week?") == (True, "News this week 2026")
     assert ask("Who made you?", "Tell me more about him") == (False, "")
     assert ask("Who made you?", "What time is it in Seoul?")[0]
+
+
+@pytest.mark.parametrize("text", [
+    "What does the idiom ‘here today, gone tomorrow’ mean?",
+    "Explain the expression \"the time is now\".",
+    "What does 'the present' mean?",
+    "What’s the meaning of the phrase “yesterday’s news”?",
+    "In English grammar, how do the simple past and present perfect differ?",
+    "Explain the present continuous tense.",
+    "Write a four-line poem about the queen of the bees.",
+    "Write me a short story about tomorrow.",
+])
+def test_language_and_creative_requests_stay_local(text):
+    assert not needs_web_search_contextual([{"role": "user", "content": text}])[0]
+
+
+@pytest.mark.parametrize("text", [
+    "What does the current president of India do?",
+    "What is the weather in Delhi today?",
+    "What does the new forecast mean for Mumbai tomorrow?",
+    "What does 'yesterday' mean? What is today's gold price?",
+    "Search online for the phrase 'now or never'.",
+    "Who is the present prime minister of India?",
+    "What is the latest release of the book 'Tomorrow'?",
+])
+def test_language_disambiguation_preserves_live_questions(text):
+    assert needs_web_search(text)[0]

@@ -11,8 +11,8 @@ Two outputs:
     needs_web_search(text) -> (bool, rewritten_query)
     needs_calculator(text) -> (bool, expression)
 
-Keep the rules simple and fast. False positives are cheap (we pay a Tavily
-call); false negatives are the real cost (user gets stale training-data).
+Limit automatic lookups to questions that need external facts. An unnecessary
+lookup adds latency and can steer the reply away from what the user asked.
 """
 from __future__ import annotations
 
@@ -91,6 +91,16 @@ _KEYWORD_GATE = re.compile(
 
 _CATEGORY_REGEXES = [re.compile(p, re.IGNORECASE) for p in _CATEGORY_PATTERNS]
 
+# "Present" can name a tense. Ignore quoted terms in definitions while checking
+# the rest of the message for a separate request for live information.
+_GRAMMAR_PRESENT = re.compile(r"\bpresent(?=\s+(?:tense|perfect|continuous|progressive|simple|participle)\b)", re.I)
+_DEFINITION = re.compile(
+    r"""\b(?:what\s+does|explain|define|meaning\s+of)\s+(?:the\s+)?"""
+    r"""(?:(?:phrase|idiom|expression|word|saying|term)\s+)?"""
+    r"""["'“‘][^!?\n]{1,160}?["'”’](?=\s+mean\b|[?.!,;]|\s*$)""",
+    re.I,
+)
+
 # ---------------------------------------------------------------------------
 # Negative veto — queries about the model itself or its creator should NOT
 # trigger a web search. The model's SFT training has the correct grounded
@@ -153,7 +163,8 @@ _IDENTITY_VETO_PATTERNS = [
     # general small talk / thanks
     r"^\s*(?:thanks?|thank\s+you|thx|ty|ok|okay|cool|nice|great|awesome|bye|goodbye)\s*[!.?]*\s*$",
     # writing / reasoning / coding tasks (answered by the model, not the web)
-    r"\bwrite\s+(?:a|an|me)\s+(?:poem|haiku|limerick|story|essay|letter|email|code|function|script|query|sql|song|joke)\b",
+    r"\bwrite\s+(?:me\s+)?(?:an?\s+)?(?:short\s+|(?:\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[ -]line\s+)?"
+    r"(?:poem|haiku|limerick|story|essay|letter|email|code|function|script|query|sql|song|joke)\b",
     r"\bexplain\s+(?:what|how|why)\s+(?:is\s+)?(?:recursion|gradient\s+descent|backprop|attention|a\s+transformer|machine\s+learning|neural\s+network|rope|softmax)\b",
     r"\bsolve\b.*=",  # math equations
 ]
@@ -219,13 +230,14 @@ def needs_web_search(text: str, *, today: date | None = None) -> Tuple[bool, str
     if brings_own_data(stripped):
         return False, ""
 
+    triggers = _GRAMMAR_PRESENT.sub("", _DEFINITION.sub("", stripped))
     # Any category pattern hit
     for rx in _CATEGORY_REGEXES:
-        if rx.search(stripped):
+        if rx.search(triggers):
             return True, _rewrite_query(stripped, today)
 
     # Keyword gate (time words or position + specifier)
-    if _KEYWORD_GATE.search(stripped):
+    if _KEYWORD_GATE.search(triggers):
         return True, _rewrite_query(stripped, today)
 
     return False, ""
