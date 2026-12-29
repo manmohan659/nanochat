@@ -75,3 +75,6 @@
 .season-card ul { margin: 12px 0 16px; display: grid; gap: 8px; line-height: 1.55; }
 .season-card a { display: inline-block; padding: 4px; margin: -4px 0; color: rgb(var(--muted)); vertical-align: -1px; }
 .season-ask { width: 100%; min-height: 44px; padding: 8px 16px; border-radius: 22px; background: rgb(var(--accent)); color: rgb(var(--on-accent)); font-weight: 500; }
+
+/* a phone on its side: no room for both the greeting and the art, so the greeting is left to screen readers */
+@media (max-height:480px){.home h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
