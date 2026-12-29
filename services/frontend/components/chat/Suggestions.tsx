@@ -5,11 +5,12 @@ import { Drawing } from './Art';
 import { useLookStore } from '@/store/lookStore';
 import type { ReplyOptions } from '@/hooks/useReply';
 
-/** Themes draw one picture for each of these, in this order: a recipe, a comparison, code. */
+/** Themes draw one picture for each of these, in this order: a recipe, the weather, code.
+ *  Each was tried on the live model first: only suggest what it answers well. */
 const SUGGESTIONS: { icon: typeof Code2; prompt: string; options?: Partial<ReplyOptions> }[] = [
-  { icon: CookingPot, prompt: 'Make masala chai for six people' },
-  { icon: CloudRain, prompt: 'Compare the monsoon in Delhi and Mumbai in a table', options: { search: true } },
-  { icon: Code2, prompt: 'Write Python that counts the words in a file' },
+  { icon: CookingPot, prompt: 'How do I make masala chai for six?', options: { search: true } },
+  { icon: CloudRain, prompt: 'What is the weather in Mumbai today?' },
+  { icon: Code2, prompt: 'Write Python that prints 10 Fibonacci numbers' },
 ];
 
 export default function Suggestions({ onPick }: { onPick: (prompt: string, options?: Partial<ReplyOptions>) => void }) {

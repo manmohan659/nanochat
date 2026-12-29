@@ -664,6 +664,14 @@ def test_each_part_of_a_question_gets_its_tool(text, tools):
     assert [c["tool"] for c in plan_calls(text, classify)] == tools
 
 
+def test_a_long_search_answer_is_cut_after_a_sentence():
+    from _planner import shorten
+    text = "Rain starts in June. " * 60
+    assert shorten(text).endswith("June.") and 500 < len(shorten(text)) <= 600
+    assert shorten("Short.") == "Short."
+    assert shorten("word " * 300).endswith("word…")
+
+
 def test_findings_state_the_exact_result_and_say_when_nothing_was_found():
     registry = build_default_tool_registry(search_backend=MockSearchBackend({"who": [{"url": "u", "snippet": "A fact."}]}))
     reply = lambda *calls: forced_reply(list(calls), registry.execute, str).rsplit("<|output_end|>\n", 1)[-1]

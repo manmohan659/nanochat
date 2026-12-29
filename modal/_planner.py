@@ -108,10 +108,19 @@ def forced_reply(calls: list[Call], execute: Callable[[str, dict], Any], clean: 
     return text + ("Here's what I found: " if calls[0]["tool"] == "web_search" else "") + findings[0] + "\n\n"
 
 
+def shorten(text: str, limit: int = 600) -> str:
+    """At most limit characters, cut after a whole sentence, or else after a whole word."""
+    text = text.strip()
+    if len(text) <= limit:
+        return text
+    ends = [m.end() for m in re.finditer(r"[.!?।](?=\s)", text[:limit + 1]) if m.end() >= limit // 3]
+    return text[:ends[-1]] if ends else text[:limit].rsplit(None, 1)[0] + "…"
+
+
 def _finding(call: Call, output: dict) -> str:
     """What a result says, in words. A tool that failed says so, or the model makes up an answer."""
     if call["tool"] == "web_search":
-        snippet = ((output.get("results") or [{}])[0].get("snippet") or "").strip()[:400]
+        snippet = shorten((output.get("results") or [{}])[0].get("snippet") or "")
         query = call["arguments"]["query"]
         return snippet or f'no results for "{query}".'
     expression, value = call["arguments"]["expression"], output.get("value")
