@@ -33,6 +33,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       method: 'POST',
       headers: upstreamHeaders(req, traceId),
       body: JSON.stringify(body),
+      signal: req.signal,
     });
 
     if (!res.ok || !res.body) {
@@ -57,6 +58,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       headers: {
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
+        'X-Accel-Buffering': 'no',
         Connection: 'keep-alive',
         'x-trace-id': res.headers.get('x-trace-id') || traceId,
         ...(sessionTraceId ? { 'x-session-trace-id': sessionTraceId } : {}),

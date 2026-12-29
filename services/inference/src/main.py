@@ -58,6 +58,7 @@ class GenerateRequest(BaseModel):
     system_prompt: str | None = None
     # False stops the model server from forcing a web search or a calculation
     tool_classifier: bool | None = None
+    local_date: str | None = None
 
 
 class SwapModelRequest(BaseModel):

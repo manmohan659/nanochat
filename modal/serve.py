@@ -204,6 +204,7 @@ class Inference:
           max_tool_calls       most tool calls the reply may use, 1 to 4 (default 4).
                                Always 1 for checkpoints with text markers (r6)
           tool_classifier      false leaves every tool call to the model (default true)
+          local_date           optional ISO date resolved by chat-api for relative searches.
           system_prompt        kept when old messages are dropped to fit the context.
                                The first user message may also start with it.
         Output: SSE stream of data: {"token": "...", "gpu": 0} then
@@ -213,7 +214,13 @@ class Inference:
         from _context import encode_prompt, grow_reply, plan_reply
         from _generate import CLOSE_THINK, generate_reply
         from _planner import calculator_call, forced_reply, plan_calls, search_call
-        from _query_classifier import _is_identity_or_meta
+        from datetime import date
+        from _query_classifier import _is_identity_or_meta, anchor_query
+
+        try:
+            local_date = date.fromisoformat(request.get("local_date", ""))
+        except (TypeError, ValueError):
+            local_date = None
 
         messages = request.get("messages", [])
         temperature = min(max(request.get("temperature", 0.8), 0.0), 2.0)
@@ -236,27 +243,23 @@ class Inference:
         # tool call + Tavily result. The model then just writes the final
         # grounded answer instead of hallucinating from stale memory.
         forced_prefix_text = ""
-        last_user = ""
-        for msg in reversed(messages):
-            if msg.get("role") == "user":
-                last_user = msg.get("content", "")
-                break
-        # chat-api inlines the system prompt into the first user message as
-        # "{SYS_PROMPT}\n\n{actual_user_question}". Strip the sys prefix for
-        # the classifier so Tavily gets a clean query.
-        query_for_classify = last_user
-        if "\n\n" in query_for_classify:
-            query_for_classify = query_for_classify.rsplit("\n\n", 1)[-1].strip()
-        # Also strip prefixes from prior user turns so context-entity extraction
-        # doesn't pick up "samosaChaat" from the SYS_PROMPT text.
+        # Strip only injected context. User paragraphs can contain a location
+        # or a date that materially changes the meaning of the final line.
         messages_clean = []
+        first_user = True
+        query_for_classify = ""
         for m in messages:
-            if not m or not isinstance(m, dict):
+            if not isinstance(m, dict):
                 continue
             role = m.get("role")
-            content = m.get("content", "") or ""
-            if role == "user" and "\n\n" in content:
-                content = content.rsplit("\n\n", 1)[-1].strip()
+            content = m.get("content") or ""
+            if role == "user":
+                if first_user and system_prompt:
+                    content = content.removeprefix(system_prompt + "\n\n")
+                first_user = False
+                if content.startswith("Facts to use in your answer. Today is ") and "\n\n" in content:
+                    content = content.split("\n\n", 1)[1]
+                query_for_classify = content.strip()
             messages_clean.append({"role": role, "content": content})
 
         def classify(text: str) -> dict | None:
@@ -266,7 +269,7 @@ class Inference:
                 # "tell me more about him" after Narendra Modi becomes a search
                 # for "tell me more about Narendra Modi 2026".
                 needs_search, rewritten = self._needs_web_search_contextual(
-                    messages_clean, last_user_override=text,
+                    messages_clean, last_user_override=text, today=local_date,
                 )
                 if needs_search and rewritten:
                     return search_call(rewritten)
@@ -291,7 +294,7 @@ class Inference:
             # irrelevant junk (Tyler the Creator, personality quiz results, etc).
             if force_web_search and query_for_classify and not identity:
                 if not any(call["tool"] == "web_search" for call in planned):
-                    planned = [search_call(query_for_classify.strip().rstrip("?.!") + f" {time.localtime().tm_year}")]
+                    planned = [search_call(anchor_query(query_for_classify.strip().rstrip("?.!"), local_date))]
         if planned:
             forced_prefix_text = forced_reply(
                 planned, self.tool_registry.execute, lambda text: self._escape_markers(self.tokenizer.clean_result(text))
@@ -327,7 +330,10 @@ class Inference:
         def run_tool(payload_text: str) -> str:
             try:
                 invocation = self._parse_tool_call(payload_text)
-                result = self.tool_registry.execute(invocation.tool_name, invocation.arguments)
+                arguments = invocation.arguments
+                if invocation.tool_name == "web_search" and isinstance(arguments.get("query"), str):
+                    arguments = {**arguments, "query": anchor_query(arguments["query"], local_date, relative_only=True)}
+                result = self.tool_registry.execute(invocation.tool_name, arguments)
                 return self.tokenizer.clean_result(result.to_payload()[:4096])
             except Exception as exc:
                 return json.dumps({"error": str(exc)[:500]})

@@ -55,6 +55,7 @@ async def proxy_inference_stream(
     buffer: list[str] = []
     token_count = 0
     completed = False
+    failed = False
 
     if response.status_code >= 400:
         body = await response.aread()
@@ -90,8 +91,9 @@ async def proxy_inference_stream(
             if parsed is None:
                 continue
 
+            failed |= bool(parsed.get("error")) or parsed.get("finish_reason") in ("interrupted", "error")
             if parsed.get("done"):
-                completed = True
+                completed = not failed
                 yield {"data": json.dumps(parsed)}
                 break
 

@@ -1,5 +1,9 @@
 import { withSessionLock, sessionJSON } from './session-request';
 let generation = 0;
+const clearListeners = new Set<() => void>();
+export function onSessionClear(listener: () => void) {
+  clearListeners.add(listener);
+}
 const sessionChannel = typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('samosachaat-session') : null;
 if (sessionChannel) sessionChannel.onmessage = event => {
   if (event.data === 'logout') {
@@ -53,6 +57,7 @@ export function setToken(token: string): void {
 
 export function clearToken(): void {
   generation += 1;
+  for (const clear of clearListeners) clear();
   memoryToken = null; memoryUser = null;
   if (refreshTimer) clearTimeout(refreshTimer);
   refreshTimer = null;

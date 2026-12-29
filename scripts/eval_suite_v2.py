@@ -407,6 +407,9 @@ def main():
     all_rows = [row for rows in by_cat.values() for row in rows]
     print0(f"Overall mean reward: {mean:.4f}")
     print0(f"Fully passed: {sum(r == 1.0 for _, r in all_rows)}/{len(all_rows)}")
+    if path := os.getenv("R7_METRICS"):
+        with open(path, "w") as f:
+            json.dump({"passed": sum(r == 1.0 for _, r in all_rows), "total": len(all_rows)}, f)
     for cat, rows in sorted(by_cat.items()):
         m = sum(r for _, r in rows) / len(rows)
         print0(f"  {cat}: {m:.4f} ({len(rows)} probes)")

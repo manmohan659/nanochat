@@ -17,7 +17,7 @@ export function useSmoothText(text: string, live: boolean): { shown: string; typ
   useEffect(() => {
     target.current = text;
   }, [text]);
-  const typing = !reducedMotion && (live || length < text.length);
+  const typing = !reducedMotion && live;
 
   useEffect(() => {
     if (!typing) return;

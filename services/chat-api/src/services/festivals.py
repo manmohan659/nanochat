@@ -45,7 +45,18 @@ _ASKS_DATE = re.compile(
     r"(?:\W+(?:this|next|year|in|on|be|india|celebrated|observed|held|start|begin|fall|today|now|festival|20\d\d))*\W*$",
     re.IGNORECASE,
 )
-_YEAR = re.compile(r"\b(?:19|20)\d\d\b")
+_YEAR = re.compile(r"\b(?:1\d{3}|20\d\d|21\d\d)\b")
+# A broad "today" question may refer to somewhere other than India or
+# include a second question. Only a simple calendar request can skip search.
+_CALENDAR_WORDS = frozenset(
+    "what which is are the a an any about there festival festivals do we people indians "
+    "india indian in across hindu regional big major other being celebrate celebrating celebrated "
+    "today tonight now currently current this week month these days coming up upcoming next "
+    "please tell me happening on it right s".split()
+)
+_OTHER_PLACE = re.compile(
+    r"\b(?:in|across|near|outside|around|from)\s+(?!(?:india|this|next|the\s+year|\d{4})\b)\w+", re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -160,7 +171,12 @@ def festival_note(message: str, today: date | None = None) -> FestivalNote | Non
     today = today or today_in_india()
     moments = load_moments()
     named = [m for m in moments if any(_mentions(message, name) for name in _names(m))]
-    asks_now = _ASKS_NOW.search(message) is not None
+    if named and _OTHER_PLACE.search(message):
+        # A celebration in another place may observe a different date.
+        return None
+    asks_now = (not named and len(message) <= 200
+                and all(word in _CALENDAR_WORDS for word in re.findall(r"\w+", message.lower()))
+                and _ASKS_NOW.search(message) is not None)
     if not named and not asks_now:
         return None
 
@@ -197,7 +213,7 @@ def festival_note(message: str, today: date | None = None) -> FestivalNote | Non
     if not lines:
         return None
 
-    # One paragraph: the model server reads the question from after the last blank line
+    # Keep this prefix and its single-paragraph form in sync with modal/serve.py.
     text = f"Facts to use in your answer. Today is {today:%A}, {_day(today)} in India. " + " ".join(lines)
     return FestivalNote(text=text, answers_date=answers_date)
 

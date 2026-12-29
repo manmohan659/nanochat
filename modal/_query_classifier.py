@@ -11,14 +11,14 @@ Two outputs:
     needs_web_search(text) -> (bool, rewritten_query)
     needs_calculator(text) -> (bool, expression)
 
-Keep the rules simple and fast. False positives are cheap (we pay a Tavily
-call); false negatives are the real cost (user gets stale training-data).
+Limit automatic lookups to questions that need external facts. An unnecessary
+lookup adds latency and can steer the reply away from what the user asked.
 """
 from __future__ import annotations
 
 import ast
 import re
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from typing import Tuple
 
 # Some patterns take quadratic time, so a long message could stall the GPU worker.
@@ -91,6 +91,16 @@ _KEYWORD_GATE = re.compile(
 
 _CATEGORY_REGEXES = [re.compile(p, re.IGNORECASE) for p in _CATEGORY_PATTERNS]
 
+# "Present" can name a tense. Ignore quoted terms in definitions while checking
+# the rest of the message for a separate request for live information.
+_GRAMMAR_PRESENT = re.compile(r"\bpresent(?=\s+(?:tense|perfect|continuous|progressive|simple|participle)\b)", re.I)
+_DEFINITION = re.compile(
+    r"""\b(?:what\s+does|explain|define|meaning\s+of)\s+(?:the\s+)?"""
+    r"""(?:(?:phrase|idiom|expression|word|saying|term)\s+)?"""
+    r"""["'“‘][^!?\n]{1,160}?["'”’](?=\s+mean\b|[?.!,;]|\s*$)""",
+    re.I,
+)
+
 # ---------------------------------------------------------------------------
 # Negative veto — queries about the model itself or its creator should NOT
 # trigger a web search. The model's SFT training has the correct grounded
@@ -153,7 +163,8 @@ _IDENTITY_VETO_PATTERNS = [
     # general small talk / thanks
     r"^\s*(?:thanks?|thank\s+you|thx|ty|ok|okay|cool|nice|great|awesome|bye|goodbye)\s*[!.?]*\s*$",
     # writing / reasoning / coding tasks (answered by the model, not the web)
-    r"\bwrite\s+(?:a|an|me)\s+(?:poem|haiku|limerick|story|essay|letter|email|code|function|script|query|sql|song|joke)\b",
+    r"\bwrite\s+(?:me\s+)?(?:an?\s+)?(?:short\s+|(?:\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[ -]line\s+)?"
+    r"(?:poem|haiku|limerick|story|essay|letter|email|code|function|script|query|sql|song|joke)\b",
     r"\bexplain\s+(?:what|how|why)\s+(?:is\s+)?(?:recursion|gradient\s+descent|backprop|attention|a\s+transformer|machine\s+learning|neural\s+network|rope|softmax)\b",
     r"\bsolve\b.*=",  # math equations
 ]
@@ -194,7 +205,7 @@ def brings_own_data(text: str) -> bool:
     return bool(rework) and len(text[rework.end():].split()) >= 10
 
 
-def needs_web_search(text: str) -> Tuple[bool, str]:
+def needs_web_search(text: str, *, today: date | None = None) -> Tuple[bool, str]:
     """Classify whether a user query likely needs a live web search.
 
     Returns (needs, rewritten_query). The rewritten_query strips filler and
@@ -219,14 +230,15 @@ def needs_web_search(text: str) -> Tuple[bool, str]:
     if brings_own_data(stripped):
         return False, ""
 
+    triggers = _GRAMMAR_PRESENT.sub("", _DEFINITION.sub("", stripped))
     # Any category pattern hit
     for rx in _CATEGORY_REGEXES:
-        if rx.search(stripped):
-            return True, _rewrite_query(stripped)
+        if rx.search(triggers):
+            return True, _rewrite_query(stripped, today)
 
     # Keyword gate (time words or position + specifier)
-    if _KEYWORD_GATE.search(stripped):
-        return True, _rewrite_query(stripped)
+    if _KEYWORD_GATE.search(triggers):
+        return True, _rewrite_query(stripped, today)
 
     return False, ""
 
@@ -255,7 +267,11 @@ _FOLLOWUP_PATTERNS = re.compile(
     re.IGNORECASE | re.VERBOSE,
 )
 
-_PRONOUN_RX = re.compile(r"\b(him|her|it|them|this|that|he|she|they|his|hers|their|its)\b", re.IGNORECASE)
+# Time phrases ("this week", "what time is it in ...") are not references to an earlier subject.
+_PRONOUN_RX = re.compile(
+    r"\b(him|her|it(?!\s+(?:in|at|today|now)\b)|them|this(?!\s+(?:week|month|year|morning|afternoon|evening|weekend)\b)"
+    r"|that|he|she|they|his|hers|their|its)\b", re.IGNORECASE,
+)
 
 # Extract proper-noun phrases (one-or-more Capitalized tokens in a row)
 _PROPER_NOUN_RX = re.compile(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,3})\b")
@@ -349,6 +365,7 @@ def _resolve_pronouns(query: str, entity: str) -> str:
 def needs_web_search_contextual(
     messages: list[dict],
     last_user_override: str | None = None,
+    today: date | None = None,
 ) -> Tuple[bool, str]:
     """Context-aware classifier. Takes the full `messages` list (last entry is
     the current user turn), resolves pronouns against prior turns, then runs
@@ -378,11 +395,15 @@ def needs_web_search_contextual(
     # Skip the current turn for subject extraction
     prior = messages[:-1] if messages and messages[-1].get("role") == "user" else messages
 
-    # Also veto if the PRIOR conversation was about identity / the model itself
-    # — even a pronoun follow-up shouldn't hit Tavily in that case.
-    for m in prior[-3:]:
-        if m.get("role") == "user" and _is_identity_or_meta(m.get("content", "").strip()[:MAX_CLASSIFIED_CHARS]):
-            return False, ""
+    # A previous "who made you?" must protect "tell me more about him",
+    # but an unrelated greeting must not veto a new weather or news question.
+    if not _PRONOUN_RX.search(last_user):
+        return needs_web_search(last_user, today=today)
+    for m in reversed(prior[-3:]):
+        if m.get("role") == "user":
+            if _is_identity_or_meta(m.get("content", "").strip()[:MAX_CLASSIFIED_CHARS]):
+                return False, ""
+            break
 
     entity = _pick_subject_from_history(prior[-6:])  # last 6 turns window
     resolved = _resolve_pronouns(last_user, entity)
@@ -391,13 +412,13 @@ def needs_web_search_contextual(
     # on the resolved query only if we actually substituted an entity.
     is_followup = _FOLLOWUP_PATTERNS.search(last_user) is not None
     if is_followup and resolved != last_user:
-        return True, _rewrite_query(resolved)
+        return True, _rewrite_query(resolved, today)
 
     # Otherwise run the normal classifier on the (possibly resolved) query.
-    return needs_web_search(resolved)
+    return needs_web_search(resolved, today=today)
 
 
-def _rewrite_query(text: str) -> str:
+def _rewrite_query(text: str, today: date | None = None) -> str:
     """Clean up the query for Tavily — expand contractions, normalize 'present'->'current',
     strip filler, add a year anchor."""
     q = text.strip().rstrip("?.!")
@@ -413,10 +434,43 @@ def _rewrite_query(text: str) -> str:
     q = re.sub(r"\bpresent\b", "current", q, flags=re.IGNORECASE)
     # collapse whitespace
     q = re.sub(r"\s+", " ", q).strip()
-    # anchor to the current year if no year is already present
-    if not re.search(r"\b20\d{2}\b", q):
-        q = f"{q} {date.today().year}"
-    return q
+    return anchor_query(q, today)
+
+
+_DAY_WORD = re.compile(r"\b(today|yesterday|tomorrow|tonight)\b", re.I)
+_EXPLICIT_DATE = re.compile(
+    r"\b(?:\d{4}|\d{1,2}[-/]\d{1,2}|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may\s+\d{1,2}|"
+    r"jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b"
+    r"|\b\d{1,2}\s+may\b", re.I,
+)
+# Keep another location's relative words for the search provider instead of
+# guessing that a reader in California shares a date with Mumbai or Tokyo.
+_PLACE = re.compile(
+    r"\b(?:in|at|for|near|from|across|around)\s+(?!(?:today|yesterday|tomorrow|tonight|me)\b)\w+"
+    r"|\b(?!the\b|local\b|my\b|latest\b|current\b|today\b|yesterday\b|tomorrow\b|tonight\b)"
+    r"\w+\s+(?:weather|temperature|forecast|time|headlines)\b"
+    r"|\b(?:weather|forecast|temperature)\s+(?!(?:today|yesterday|tomorrow|tonight|here|now|for)\b)\w+",
+    re.I,
+)
+
+
+def anchor_query(q: str, today: date | None, *, relative_only: bool = False) -> str:
+    """Use a trusted local calendar day without sharing a device zone or locale."""
+    if _EXPLICIT_DATE.search(q):
+        return q
+    if _DAY_WORD.search(q):
+        if not today or _PLACE.search(q):
+            return q
+        def replace(match):
+            delta = {"yesterday": -1, "tomorrow": 1}.get(match[0].lower(), 0)
+            return f"{match[0]} ({today + timedelta(days=delta)})"
+        try:
+            return _DAY_WORD.sub(replace, q)
+        except OverflowError:
+            return q
+    if relative_only or re.search(r"\b(?:last|next)\s+year\b", q, re.I):
+        return q
+    return f"{q} {(today or datetime.now(timezone.utc).date()).year}"
 
 
 # ---------------------------------------------------------------------------
@@ -425,7 +479,7 @@ def _rewrite_query(text: str) -> str:
 
 _NUMBER = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+"
 _PERCENT_RX = re.compile(
-    rf"({_NUMBER})\s*(?:%|percent)\s+(?:of|tip|tax|discount|off)\s+(?:(?:on|of)\s+)?(?:(?:a|an|the)\s+)?({_NUMBER})",
+    rf"(?<![\d.,])({_NUMBER})\s*(?:%|percent)\s+(?:of|tip|tax|discount|off)\s+(?:(?:on|of)\s+)?(?:(?:a|an|the)\s+)?({_NUMBER})",
     re.IGNORECASE,
 )
 _WORD_OP_RX = re.compile(
@@ -464,7 +518,8 @@ def needs_calculator(text: str) -> Tuple[bool, str]:
         return False, ""
     text = text[:MAX_CLASSIFIED_CHARS]
     text = re.sub(r"[$€£₹](?=\s*[\d.])", "", text).replace("×", "*").replace("÷", "/").replace("−", "-")
-    m = _PERCENT_RX.search(text)
+    # Do not retry a percent pattern at every digit of a long pasted number.
+    m = _PERCENT_RX.search(text) if "%" in text or "percent" in text.lower() else None
     if m:
         rate, base = (m.group(i).replace(",", "") for i in (1, 2))
         return True, f"percent({base},{rate})"
