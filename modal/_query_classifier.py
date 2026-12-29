@@ -16,7 +16,9 @@ call); false negatives are the real cost (user gets stale training-data).
 """
 from __future__ import annotations
 
+import ast
 import re
+from datetime import date
 from typing import Tuple
 
 # Some patterns take quadratic time, so a long message could stall the GPU worker.
@@ -382,7 +384,7 @@ def _rewrite_query(text: str) -> str:
     q = re.sub(r"\s+", " ", q).strip()
     # anchor to the current year if no year is already present
     if not re.search(r"\b20\d{2}\b", q):
-        q = q + " 2026"
+        q = f"{q} {date.today().year}"
     return q
 
 
@@ -390,50 +392,67 @@ def _rewrite_query(text: str) -> str:
 # Calculator triggers (cheap, local)
 # ---------------------------------------------------------------------------
 
-_BARE_EXPR_RX = re.compile(
-    r"(-?\d[\d,\.]*\s*[+\-*/×÷]\s*-?\d[\d,\.]*(?:\s*[+\-*/×÷]\s*-?\d[\d,\.]*)*)"
-)
+_NUMBER = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+"
 _PERCENT_RX = re.compile(
-    r"(\d+(?:\.\d+)?)\s*(?:%|percent)\s+(?:of|tip|tax|discount|off)\s+(?:on\s+)?\$?(\d+(?:\.\d+)?)",
+    rf"({_NUMBER})\s*(?:%|percent)\s+(?:of|tip|tax|discount|off)\s+(?:(?:on|of)\s+)?(?:(?:a|an|the)\s+)?({_NUMBER})",
     re.IGNORECASE,
 )
-_VERBAL_RX = re.compile(
-    r"(\d+(?:\.\d+)?)\s+(plus|minus|times|divided\s+by|multiplied\s+by|over)\s+(\d+(?:\.\d+)?)",
-    re.IGNORECASE,
+_WORD_OP_RX = re.compile(
+    r"(?<=[\d)])\s+(plus|minus|times|divided\s+by|multiplied\s+by|over|x)\s+(?=[\d(.])", re.IGNORECASE
 )
 _WORD_OP = {
-    "plus": "+", "minus": "-", "times": "*",
+    "plus": "+", "minus": "-", "times": "*", "x": "*",
     "multiplied by": "*", "divided by": "/", "over": "/",
 }
+_EXPR_RX = re.compile(rf"(?:{_NUMBER}|[-+*/() \t])+")
+_DATE_RX = re.compile(r"\d{1,4}([-/])\d{1,2}\1\d{1,4}")
+_ASKS_RX = re.compile(r"(?:^|\b(?:is|are|calculate|compute|solve|evaluate|what's|whats)|[:=])\s*$", re.IGNORECASE)
+_ENDS_RX = re.compile(r"\s*(?:$|[?.!,;=]|(?:and|then|equals?|is)\b)", re.IGNORECASE)
 
 
-def _normalize_expr(expr: str) -> str:
-    e = expr.replace(",", "").replace("×", "*").replace("÷", "/")
-    e = re.sub(r"\s+", "", e)  # strip all internal whitespace
-    return e
+def _is_sum(expression: str) -> bool:
+    """True for valid arithmetic with at least one operation."""
+    try:
+        nodes = list(ast.walk(ast.parse(expression, mode="eval")))
+    except (SyntaxError, ValueError):
+        return False
+    return any(isinstance(n, ast.BinOp) for n in nodes) and not any(
+        isinstance(n, (ast.Call, ast.Tuple, ast.Pow, ast.FloorDiv)) for n in nodes
+    )
 
 
 def needs_calculator(text: str) -> Tuple[bool, str]:
     """Return (True, expression) if the text contains arithmetic that the
     calculator tool should execute. `expression` is passed as-is to the
     sandboxed evaluator (accepts +-*/ on numbers, plus helpers like
-    percent(base,rate), emi(p,r,n), cagr(s,e,y))."""
+    percent(base,rate), emi(p,r,n), cagr(s,e,y)).
+
+    The server states the result as fact, so the whole sum has to be read or none
+    of it: "2-3 hours", dates, times and algebra give (False, "")."""
     if not text:
         return False, ""
     text = text[:MAX_CLASSIFIED_CHARS]
-    # 1. percentage phrasing
+    text = re.sub(r"[$€£₹](?=\s*[\d.])", "", text).replace("×", "*").replace("÷", "/").replace("−", "-")
     m = _PERCENT_RX.search(text)
     if m:
-        return True, f"percent({m.group(2)},{m.group(1)})"
-    # 2. verbal arithmetic
-    m = _VERBAL_RX.search(text)
-    if m:
-        op = _WORD_OP[m.group(2).lower().replace("  ", " ").strip()]
-        return True, f"{m.group(1)}{op}{m.group(3)}"
-    # 3. bare arithmetic expression
-    m = _BARE_EXPR_RX.search(text)
-    if m:
-        return True, _normalize_expr(m.group(1))
+        rate, base = (m.group(i).replace(",", "") for i in (1, 2))
+        return True, f"percent({base},{rate})"
+    text = _WORD_OP_RX.sub(lambda m: f" {_WORD_OP[' '.join(m.group(1).lower().split())]} ", text)
+    for m in _EXPR_RX.finditer(text):
+        raw = m.group().strip()
+        start = m.start() + len(m.group()) - len(m.group().lstrip())
+        raw = re.sub(r"^-\s+", "", raw)  # a list bullet or a dash
+        expression = re.sub(r"[,\s]", "", raw)
+        if not _is_sum(expression) or _DATE_RX.search(raw):
+            continue
+        before, after = text[:start], text[start + len(m.group().strip()):]
+        if re.search(r"[\w.^%:]$", before) or re.match(r"[\w^%:]", after):
+            continue  # part of a word, a time, a power or algebra
+        if not re.search(r"[+*]", expression):
+            # "-" and "/" are also ranges, dates and names: 2-3 hours, 24/7, 555-1234
+            # and on several lines a list: "Week 2 - 500"
+            spaced = re.search(r"\s[-/]\s", raw) and "\n" not in text.strip()
+            if not _ENDS_RX.match(after) or not (spaced or _ASKS_RX.search(before)):
+                continue
+        return True, expression
     return False, ""
-
-

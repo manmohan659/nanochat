@@ -29,7 +29,7 @@ Upload the result (`~/.cache/nanochat/chatsft_checkpoints/d24-sft-r7`) before yo
 
 | | |
 |---|---|
-| Training data | about 18M tokens, about 140 updates of 131,072 tokens |
+| Training data | about 21M tokens (3M of them multi-step rows), about 160 updates of 131,072 tokens |
 | Training on 1 H100 | about 5 to 10 minutes, scaled from the base model's 16K extension: 1,200 updates of 131,072 tokens in 4.82 minutes on 8 H100s, 33.8 GB per GPU |
 | Setup, downloads and evals | 1.5 to 3 hours; evals are most of it |
 | **Total** | **2 to 3.5 GPU-hours, about $8 to $22** at $3.83 (H100 median, week of 28 Dec 2026) to $6.16 per GPU-hour |
@@ -42,7 +42,7 @@ The token count assumes about 10,000 unique rows in `r6_train.jsonl`; the `data`
 
 r7 passes only if all of these hold:
 
-1. `eval_suite_v2` fully passes 7/7 for r7. Its engine has no query classifier, so every tool call is the model's own.
+1. `eval_suite_v2` fully passes 10/10 for r7. Its engine has no query classifier, so every tool call is the model's own.
 2. ARC, MMLU and GSM8K in `heldout_d24-sft-r7.log` are no worse than in `heldout_d24-sft-r6.log`. With 400
    questions per task, a gap under about 5 points is noise.
 3. The 33-probe suite on Hugging Face stays at 32/33 or better. That suite is not in this repository.
@@ -60,6 +60,17 @@ conversations over 4,096 tokens. Never raise `sequence_len` in r6's own metadata
 If the probes fail but held-out scores hold, raise `--init-lr-frac` to 0.4 or the joint weight in `runs/sft_r7.sh`.
 If held-out scores drop, lower them. Settings here are reasoned, not tuned: no r7 run has happened yet.
 
+## Multi-step tool use
+
+`scripts/eval_agent.py` runs 100 tasks with wordings, cities and companies that training never sees, against a
+simulated search, and checks the exact answer. `sft_r7.sh eval` runs it for r6 and r7. No checkpoint has a score yet.
+The tasks come from the same templates as the training rows, so a good score shows the skill was learned, not that
+it works on every real question.
+
+The server (`modal/_generate.py`) lets a checkpoint with special-token markers make up to four tool calls in one reply.
+It refuses a repeated call, and ends the reply if the model keeps calling after a refusal. Checkpoints with text
+markers (r6) stay at one call of their own. For those, `modal/_planner.py` runs a tool for each part of a question first.
+
 ## Deploying r7
 
 r6 learned tool markers as plain text and r7 learns real special tokens. `modal/serve.py` handles both: training
@@ -72,6 +83,9 @@ stays on by default, and its forced searches skip the thinking step, so turn it 
 
 ## What the data is
 
+- **Multi-step rows** (`scripts/gen_agent_steps.py`): 2,000 unique questions that need two or three tool calls:
+  look up then calculate, compare two searches, search again after an empty result, weigh two offers. A third of
+  them have no think block, like the normal chat mode. Search results are invented here too.
 - **Joint rows** (`scripts/gen_joint_think_tool.py`): 3,000 unique questions, 1,000 each for web search,
   calculator and no tool. Calculator values come from the real tool. **Search results are invented**, so the model
   learns to copy the result, not to remember it. Never reuse them as facts.

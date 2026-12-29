@@ -83,7 +83,7 @@ def measure(model, tokenizer, lengths, *, facts=FACTS, answer_tokens: int = 60) 
                 context_len=len(tokens) + answer_tokens + 50,
                 answer_budget=answer_tokens, answer_reserve=answer_tokens, thinking_budget=0, tool_budget=0,
                 temperature=0.0, top_k=0, stop_ids=stop_ids,
-                run_tool=lambda payload: "{}", tool_used=True,
+                run_tool=lambda payload: "{}", max_tool_calls=0,
             )
             reply = "".join(value for kind, value in events if kind == "text")
             if not any(word in reply.lower() for word in expected):

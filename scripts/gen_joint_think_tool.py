@@ -52,6 +52,9 @@ HELD_OUT_QUESTIONS = [
     "what's the weather in Seoul",
     "calculate a 17% tip on $45",
     "how do airplanes fly",
+    "Is it warmer in Rio de Janeiro or Ottawa today?",
+    "What would 7 ounces of palladium cost at today's price?",
+    "Which is cheaper per egg: 12 for $4.20 or 30 for $9.30?",
 ]
 
 

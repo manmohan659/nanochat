@@ -73,6 +73,13 @@ def probe_reward(checks: dict, assistant_response: str, finished: bool = True) -
         total += 1.0
         passed += float(must_call in tool_calls)
 
+    # Several steps: at least these calls, in this order
+    steps = checks.get("must_call_in_order")
+    if steps:
+        total += 1.0
+        remaining = iter(tool_calls)
+        passed += float(all(step in remaining for step in steps))
+
     for tool_name in checks.get("must_not_call", []):
         total += 1.0
         passed += float(tool_name not in tool_calls)
@@ -236,6 +243,31 @@ def default_probes() -> list[dict]:
                 "must_close_think": True,
                 "min_chars_after_think": 60,
             },
+        },
+        # Several tool steps in one reply. scripts/eval_agent.py checks the answers of such tasks.
+        {
+            "name": "agent_two_searches",
+            "category": "agent_steps",
+            "conversation": {
+                "messages": [{"role": "user", "content": SYS_THINK + "\n\nIs it warmer in Rio de Janeiro or Ottawa today?"}]
+            },
+            "checks": {"must_call_in_order": ["web_search", "web_search"], "think_before_tool": True, "min_chars_after_think": 20},
+        },
+        {
+            "name": "agent_search_then_calculate",
+            "category": "agent_steps",
+            "conversation": {
+                "messages": [{"role": "user", "content": SYS_THINK + "\n\nWhat would 7 ounces of palladium cost at today's price?"}]
+            },
+            "checks": {"must_call_in_order": ["web_search", "calculator"], "think_before_tool": True, "min_chars_after_think": 20},
+        },
+        {
+            "name": "agent_two_sums",
+            "category": "agent_steps",
+            "conversation": {
+                "messages": [{"role": "user", "content": SYS_THINK + "\n\nWhich is cheaper per egg: 12 for $4.20 or 30 for $9.30?"}]
+            },
+            "checks": {"must_call": "calculator", "think_before_tool": True, "answer_regex": r"0\.31"},
         },
     ]
 
