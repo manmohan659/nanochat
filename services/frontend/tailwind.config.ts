@@ -39,11 +39,11 @@ const config: Config = {
         accent: 'rgb(var(--accent) / <alpha-value>)',
       },
       fontFamily: {
-        display: ['var(--font-fraunces)', 'Fraunces', 'ui-serif', 'Georgia', 'serif'],
-        baloo: ['var(--font-baloo)', 'Baloo 2', 'cursive'],
-        vibes: ['var(--font-vibes)', 'Great Vibes', 'cursive'],
-        caveat: ['var(--font-caveat)', 'Caveat', 'cursive'],
-        sans: ['var(--font-inter)', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Fraunces Variable', 'ui-serif', 'Georgia', 'serif'],
+        baloo: ['"Baloo 2 Variable"', 'cursive'],
+        vibes: ['Great Vibes', 'cursive'],
+        caveat: ['Caveat Variable', 'cursive'],
+        sans: ['Inter Variable', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['Monaco', 'Menlo', 'Consolas', 'monospace'],
       },
       backgroundImage: {

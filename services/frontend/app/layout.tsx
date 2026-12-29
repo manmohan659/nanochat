@@ -1,40 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Baloo_2, Great_Vibes, Caveat, Inter, Fraunces } from 'next/font/google';
+// Fonts come from npm packages, so neither the build nor the reader's browser contacts Google.
+import '@fontsource-variable/inter';
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/baloo-2';
+import '@fontsource-variable/caveat';
+import '@fontsource/great-vibes';
 import './globals.css';
-
-const baloo = Baloo_2({
-  subsets: ['latin', 'devanagari'],
-  weight: ['400', '600', '700', '800'],
-  variable: '--font-baloo',
-  display: 'swap',
-});
-
-const vibes = Great_Vibes({
-  subsets: ['latin'],
-  weight: ['400'],
-  variable: '--font-vibes',
-  display: 'swap',
-});
-
-const caveat = Caveat({
-  subsets: ['latin'],
-  weight: ['400', '600', '700'],
-  variable: '--font-caveat',
-  display: 'swap',
-});
-
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-});
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-fraunces',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: 'समोसाचाट — samosaChaat',
@@ -61,10 +32,7 @@ const themeInitScript = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${baloo.variable} ${vibes.variable} ${caveat.variable} ${inter.variable} ${fraunces.variable}`}
-    >
+    <html lang="en">
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

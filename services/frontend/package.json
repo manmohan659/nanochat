@@ -13,6 +13,11 @@
     "test": "npm run test:session && npm run test:reply"
   },
   "dependencies": {
+    "@fontsource-variable/baloo-2": "^6.0.1",
+    "@fontsource-variable/caveat": "^6.0.1",
+    "@fontsource-variable/fraunces": "^6.0.2",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource/great-vibes": "^6.0.2",
     "clsx": "^2.1.1",
     "framer-motion": "^11.11.8",
     "highlight.js": "^11.10.0",
