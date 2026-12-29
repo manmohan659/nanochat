@@ -166,6 +166,30 @@ def probe_reward(checks: dict, assistant_response: str, finished: bool = True) -
     return passed / total
 
 
+SYS_PLAIN = (  # chat-api's normal mode, without thinking
+    "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. "
+    "You have access to tools: use web_search for facts that may change over time or "
+    "require current information, and use calculator for arithmetic. Otherwise answer directly and concisely."
+)
+
+
+def next_round_probes() -> list[dict]:
+    """Failures seen on live r6 on 29 Dec 2026. EVAL_SUITE_SET=next runs only these."""
+    no_search = {"must_not_call": ["web_search"]}
+    return [
+        {"name": "think_closes_then_answers", "category": "next_gate", "search": [],
+         "conversation": {"messages": [{"role": "user", "content": SYS_THINK + "\n\nWhy is the sky blue? Answer in two sentences."}]},
+         "checks": {**no_search, "must_close_think": True, "min_chars_after_think": 60,
+                    "answer_after_think_contains": ["light"]}},
+        {"name": "word_problem_apples", "category": "next_gate", "search": [],
+         "conversation": {"messages": [{"role": "user", "content": SYS_PLAIN + "\n\nRavi has 12 apples. He gives away 5 and then buys 8 more. How many apples does he have now?"}]},
+         "checks": {**no_search, "answer_regex": r"\b15\b"}},
+        {"name": "word_problem_think", "category": "next_gate", "search": [],
+         "conversation": {"messages": [{"role": "user", "content": SYS_THINK + "\n\nA shop has 30 mangoes. It sells 12 and then gets 9 more. How many mangoes does it have now?"}]},
+         "checks": {**no_search, "must_close_think": True, "answer_regex": r"\b27\b"}},
+    ]
+
+
 def default_probes() -> list[dict]:
     return [
         {
@@ -381,7 +405,7 @@ def main():
     step = int(step_s)
     with_tools = os.environ.get("WITH_TOOLS", "1") not in ("0", "false", "False")
 
-    probes = default_probes()
+    probes = next_round_probes() if os.environ.get("EVAL_SUITE_SET") == "next" else default_probes()
     extra_path = os.environ.get("EVAL_SUITE_EXTRA_JSONL", "")
     if extra_path and os.path.exists(extra_path):
         with open(extra_path, encoding="utf-8") as f:

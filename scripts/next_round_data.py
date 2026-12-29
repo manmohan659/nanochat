@@ -163,6 +163,18 @@ def build(work, seq_len, smoltalk, gsm8k_epochs, workers, max_steps, mmlu=40000,
     sources = {"ours": [json.loads(l) for l in open(f"{work}/ours_train.jsonl", encoding="utf-8") if l.strip()],
                "smoltalk": list(smoltalk_rows(smoltalk)), "mmlu_auxiliary_train": list(mmlu_rows(mmlu)),
                "gsm8k_train": list(gsm8k_rows()) * gsm8k_epochs}
+    # The same checks as our rows got in mix_r7_data: a closed think block, an answer after it,
+    # tool calls and results that alternate. Public rows are dropped when they fail.
+    from scripts.mix_r7_data import Rejected, normalize_row
+    rejected = collections.Counter()
+    for name in ("smoltalk", "mmlu_auxiliary_train", "gsm8k_train"):
+        kept = []
+        for row in sources[name]:
+            try:
+                kept.append(normalize_row(row))
+            except Rejected as exc:
+                rejected[f"{name}: {exc}"] += 1
+        sources[name] = kept
     rows = [row for part in sources.values() for row in part]
     owner = [name for name, part in sources.items() for _ in part]
     removed, overlap = decontaminate(rows, workers)
@@ -171,7 +183,7 @@ def build(work, seq_len, smoltalk, gsm8k_epochs, workers, max_steps, mmlu=40000,
     for i, row in enumerate(rows):
         if i not in removed:
             clean[owner[i]].append(row)
-    report = {"seq_len": seq_len, "hf_revision": HF_REVISION, "overlap": overlap, "sources": {}}
+    report = {"seq_len": seq_len, "hf_revision": HF_REVISION, "overlap": overlap, "rejected": dict(rejected), "sources": {}}
     train = []
     for name, part in clean.items():
         kept, tokens = count_tokens(part, seq_len)

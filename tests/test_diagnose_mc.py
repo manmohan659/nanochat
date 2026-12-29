@@ -65,7 +65,7 @@ def test_gate_needs_a_paired_gain_and_never_passes_missing_scores():
     old = [0] * 300 + [1] * 100
     better = [1] * 160 + [0] * 140 + [1] * 100
     same = list(old)
-    skills = {"probes": 9, "agent": 50, "recall_2000": 4}
+    skills = {"probes": 9, "agent": 50, "recall_2000": 4, "extra_probes": {"passed": 3, "total": 3}}
     gsm = {"outcomes": [1] * 50 + [0] * 350}
     result = g.decide(mc(better), mc(old), gsm, gsm, skills)
     assert result["decision"] == "passed" and result["detail"]["MMLU"]["low"] > 0
@@ -97,3 +97,27 @@ def test_next_round_data_balances_letters_and_removes_test_questions(monkeypatch
     dirty = [[{"role": "user", "content": "Solve: " + question}, {"role": "assistant", "content": "180 miles"}]]
     removed, report = nd.decontaminate(rows[:5] + dirty, workers=1)
     assert removed == {5} and report["test_questions_found"]["MMLU"] == 1
+
+
+def test_public_rows_with_an_unclosed_think_block_are_dropped():
+    from scripts.mix_r7_data import Rejected, normalize_row
+    import pytest
+    for bad in ("<think>All of it in here", "<think>done</think>   ", ""):
+        with pytest.raises(Rejected):
+            normalize_row([{"role": "user", "content": "q"}, {"role": "assistant", "content": bad}])
+    gsm = [{"role": "user", "content": "2+3?"}, {"role": "assistant", "content": [
+        {"type": "text", "text": "2+3="}, {"type": "python", "text": '{"arguments":{"expression":"2+3"},"tool":"calculator"}'},
+        {"type": "python_output", "text": "5"}, {"type": "text", "text": "5\n#### 5"}]}]
+    assert normalize_row(gsm)[1]["content"][-1]["text"].endswith("#### 5")
+
+
+def test_next_round_probes_and_gate():
+    from scripts import eval_suite_v2 as ev, next_round_gate as g
+    probes = ev.next_round_probes()
+    assert [p["name"] for p in probes] == ["think_closes_then_answers", "word_problem_apples", "word_problem_think"]
+    good = "<think>\nRayleigh scattering.\n</think>\nSunlight scatters off air molecules, and blue light scatters most."
+    assert ev.probe_reward(probes[0]["checks"], good, True) == 1.0
+    assert ev.probe_reward(probes[0]["checks"], "<think>Sunlight scatters and blue light", True) < 1.0
+    assert ev.probe_reward(probes[1]["checks"], "12 - 5 - 8 = 1", True) < 1.0
+    result = g.decide(None, None, None, None, {"probes": 9, "agent": 50, "recall_2000": 4, "extra_probes": {"passed": 2, "total": 3}})
+    assert result["checks"]["extra_probes"] is False and result["decision"] == "failed"

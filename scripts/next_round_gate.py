@@ -49,6 +49,9 @@ def decide(new_mc, r6_mc, new_gsm8k, r6_gsm8k, skills):
         value = (skills or {}).get(name)
         detail[name] = {"value": value, "at_least": floor}
         checks[name] = None if value is None else value >= floor
+    extra = (skills or {}).get("extra_probes")  # {"passed", "total"} from EVAL_SUITE_SET=next
+    detail["extra_probes"] = extra
+    checks["extra_probes"] = None if not extra else extra["passed"] == extra["total"]
     if False in checks.values():
         decision = "failed"
     elif None in checks.values():
@@ -57,4 +60,5 @@ def decide(new_mc, r6_mc, new_gsm8k, r6_gsm8k, skills):
         decision = "passed"
     return {"decision": decision, "checks": checks, "detail": detail,
             "rules": "MMLU and ARC: paired gain over r6 with the 95% interval above zero. GSM8K: not clearly worse "
-                     "than r6. Probes, agent and recall at 2,000 tokens: at least r7's scores."}
+                     "than r6. Probes, agent and recall at 2,000 tokens: at least r7's scores. "
+                     "Live-r6 failure probes (close the think tag then answer, two word problems): all must pass."}

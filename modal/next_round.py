@@ -205,6 +205,8 @@ def evaluate(run: str, model: str, step: int, jobs: list, deadline: float):
                 execute([PY, "-m", "scripts.eval_gsm8k_items", "--tag", tag, "--step", str(step), "--out", str(out)], evals / f"{model}_gsm8k.log")
             elif job == "probes":
                 execute([PY, "-m", "scripts.eval_suite_v2"], evals / f"{model}_probes.log", dict(env, R7_METRICS=str(out)))
+            elif job == "extra":
+                execute([PY, "-m", "scripts.eval_suite_v2"], evals / f"{model}_extra.log", dict(env, R7_METRICS=str(out), EVAL_SUITE_SET="next"))
             elif job == "agent":
                 execute([PY, "-m", "scripts.eval_agent", "--tag", tag, "--step", str(step), "--tasks", str(root / "data" / "agent_eval.jsonl")],
                         evals / f"{model}_agent.log", dict(env, R7_METRICS=str(out)))
@@ -228,6 +230,7 @@ def gate(root):
     recall = read(e / "new_recall.json")
     skills = {"probes": (read(e / "new_probes.json") or {}).get("passed"),
               "agent": (read(e / "new_agent.json") or {}).get("agent_joint"),
+              "extra_probes": read(e / "new_extra.json"),
               "recall_2000": next((r["correct"] for r in (recall or {}).get("results", []) if r["length"] == 2000), None)}
     result = decide(read(e / "new_mc.json"), read(e / "r6_mc.json"), read(e / "new_gsm8k.json"), read(e / "r6_gsm8k.json"), skills)
     (root / "gate.json").write_text(json.dumps(result, indent=1))
@@ -246,7 +249,7 @@ def conduct(run: str, start: str, deadline: float):
         report = data.remote(run, start, min(deadline, time.time() + DATA_SECONDS))
         step = train.remote(run, start, min(deadline, time.time() + TRAIN_SECONDS), report["num_iterations"])
         eval_deadline = min(deadline, time.time() + EVAL_SECONDS)
-        calls = [evaluate.spawn(run, "new", step, ["mc", "probes", "agent", "recall"], eval_deadline),
+        calls = [evaluate.spawn(run, "new", step, ["mc", "probes", "extra", "agent", "recall"], eval_deadline),
                  evaluate.spawn(run, "new", step, ["gsm8k"], eval_deadline),
                  evaluate.spawn(run, "r6", 754, ["mc", "gsm8k"], eval_deadline)]
         outcomes = []
