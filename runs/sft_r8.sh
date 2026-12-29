@@ -82,11 +82,15 @@ evaluate() {
         [ -n "$s" ] || { echo "== intent_$tag: no checkpoint, skipped" >&2; FAILED+=("intent_$tag"); continue; }
         check "intent_$tag" env TAG="$tag" STEP="$s" OUT="$WORK/intent_$tag.json" "$PY" -m scripts.eval_answer_formats
     done
-    # Did the format rows cost any tool use, knowledge or recall? Compare with r7's logs from runs/sft_r7.sh eval
-    check probes_d24-sft-r8 env TAG=d24-sft-r8 STEP="$r8" SOURCE=sft WITH_TOOLS=1 "$PY" -m scripts.eval_suite_v2
-    check agent_d24-sft-r8 "$PY" -m scripts.eval_agent --tag d24-sft-r8 --step "$r8" --tasks "$R7/agent_eval.jsonl"
+    # Did the format rows cost any tool use, knowledge or recall? Compare with r7's scores
+    R7_METRICS="$WORK/probes_d24-sft-r8.json" TAG=d24-sft-r8 STEP="$r8" SOURCE=sft WITH_TOOLS=1 check probes_d24-sft-r8 "$PY" -m scripts.eval_suite_v2
+    R7_METRICS="$WORK/agent_d24-sft-r8.json" check agent_d24-sft-r8 "$PY" -m scripts.eval_agent --tag d24-sft-r8 --step "$r8" --tasks "$R7/agent_eval.jsonl"
     check recall_d24-sft-r8 "$PY" -m scripts.context_recall_eval --tag d24-sft-r8 --step "$r8" --lengths 2000 4000 8000 14000 --out "$WORK/recall_d24-sft-r8.json"
-    check heldout_d24-sft-r8 run scripts.chat_eval -i sft -g d24-sft-r8 -s "$r8" -a "ARC-Easy|ARC-Challenge|MMLU|GSM8K" -x "${MAX_PROBLEMS:-400}"
+    # GSM8K is the slowest, so it goes last and can pick up where it stopped
+    for task in ARC-Easy ARC-Challenge MMLU GSM8K; do
+        R7_METRICS="$WORK/${task}_d24-sft-r8.json" R7_PROGRESS="$WORK/${task}_progress.json" \
+            check "${task}_d24-sft-r8" run scripts.chat_eval -i sft -g d24-sft-r8 -s "$r8" -a "$task" -x "${MAX_PROBLEMS:-400}"
+    done
     if [ "${#FAILED[@]}" -gt 0 ]; then
         echo "Not finished: ${FAILED[*]}. Run eval again to retry only these." >&2
         exit 1

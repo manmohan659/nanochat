@@ -248,7 +248,7 @@ jobs:
           python-version: '3.12'
       - run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
       - run: pip install pytest numpy tiktoken fastapi requests
-      - run: python -m pytest tests/test_modal_serving.py tests/test_query_classifier.py -q
+      - run: python -m pytest tests/test_modal_serving.py tests/test_query_classifier.py tests/test_r8_run.py -q
 
   terraform-validate:
     name: Terraform — validate
