@@ -29,6 +29,7 @@ run() { # run <module> <args...> on NPROC processes
 
 data() {
     $PY -m scripts.gen_joint_think_tool --train-out "$WORK/joint_train.jsonl" --val-out "$WORK/joint_val.jsonl" --long-out "$WORK/long_train.jsonl"
+    $PY -m scripts.gen_agent_steps --train-out "$WORK/agent_train.jsonl" --val-out "$WORK/agent_val.jsonl" --eval-out "$WORK/agent_eval.jsonl"
     $PY - "$HF_REPO" "$WORK/hf" "$NANOCHAT_BASE_DIR" <<'PYEOF'
 import os, shutil, sys
 from huggingface_hub import hf_hub_download
@@ -53,6 +54,7 @@ PYEOF
     # r6_train is collapsed to unique rows: it brings the identity set and the ~5k broad-chat sample
     $PY -m scripts.mix_r7_data \
         --source "$WORK/joint_train.jsonl:6" \
+        --source "$WORK/agent_train.jsonl:4" \
         --source "$WORK/long_train.jsonl:2" \
         --source "$DATASETS/distilled/reasoning_v2.jsonl:2" \
         --source "$DATASETS/tool_use/sft_train.jsonl:2" \
@@ -61,6 +63,7 @@ PYEOF
         --source "$DATASETS/desserts/sft_train.jsonl:2" \
         --source "$DATASETS/generated/r6_train.jsonl:1" \
         --val-source "$WORK/joint_val.jsonl" \
+        --val-source "$WORK/agent_val.jsonl" \
         --val-source "$DATASETS/generated/r6_val.jsonl" \
         --train-out "$WORK/r7_joint_train.jsonl" --val-out "$WORK/r7_joint_val.jsonl"
 }
@@ -86,6 +89,7 @@ evaluate() {
         read -r tag s <<<"$spec"
         # The engine here has no query classifier: every tool call is the model's own choice
         TAG=$tag STEP=$s SOURCE=sft WITH_TOOLS=1 $PY -m scripts.eval_suite_v2 | tee "$WORK/probes_$tag.log"
+        $PY -m scripts.eval_agent --tag "$tag" --step "$s" --tasks "$WORK/agent_eval.jsonl" | tee "$WORK/agent_$tag.log"
         run scripts.chat_eval -i sft -g "$tag" -s "$s" -a "ARC-Easy|ARC-Challenge|MMLU|GSM8K" -x "${MAX_PROBLEMS:-400}" | tee "$WORK/heldout_$tag.log"
         # Does it still use a fact from the first message as the chat grows?
         $PY -m scripts.context_recall_eval --tag "$tag" --step "$s" --lengths 2000 4000 8000 14000 --out "$WORK/recall_$tag.json"

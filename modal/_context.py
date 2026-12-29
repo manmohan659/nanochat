@@ -15,7 +15,7 @@ class ReplyPlan:
     prompt: int    # most tokens the conversation may use
     answer: int    # tokens kept free for the answer
     thinking: int  # tokens for <think>...</think>; 0 means it shares the answer's
-    tool: int      # tokens for the result of a tool the model calls
+    tool: int      # tokens for the results of the tools the model calls
 
 
 def _share(room: int, answer: int, thinking: int) -> tuple[int, int]:
@@ -30,15 +30,17 @@ def _share(room: int, answer: int, thinking: int) -> tuple[int, int]:
 
 
 def plan_reply(
-    context_len: int, *, answer: int, thinking: int = 0, overhead: int = 0, uses_tool: bool = True
+    context_len: int, *, answer: int, thinking: int = 0, overhead: int = 0, tool_calls: int = 1
 ) -> ReplyPlan:
     """Decide how much of the context a long conversation may fill.
 
     In a small context the reply is promised a quarter of it, or half in thinking
     mode. grow_reply then hands it whatever the conversation leaves unused.
+    tool_calls is how many calls the model may make itself; their results share at
+    most a quarter.
     """
     answer, thinking = _share(context_len // (2 if thinking else 4), answer, thinking)
-    tool = min(1024, context_len // 8) if uses_tool else 0
+    tool = min(1024 * tool_calls, context_len * min(tool_calls, 2) // 8)
     prompt = max(1, context_len - answer - thinking - tool - overhead)
     return ReplyPlan(prompt=prompt, answer=answer, thinking=thinking, tool=tool)
 

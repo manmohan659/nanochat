@@ -3,10 +3,15 @@ Generate one assistant reply with a KV cache.
 
 Thinking and the answer have separate budgets. When the thinking budget runs out,
 the <think> block is closed for the model so that it still writes its answer.
+
+The model can work in steps: call a tool, read the result, call another, then answer.
+max_tool_calls limits the steps, and a call it already made is refused, so it cannot
+circle. After a refusal it gets one chance to answer from what it has.
 """
 from __future__ import annotations
 
-from typing import Callable, Iterator
+import json
+from typing import Callable, Iterable, Iterator
 
 import torch
 
@@ -21,6 +26,17 @@ CLOSE_THINK = "\n" + CLOSE_THINK_TAG + "\n\n"
 # That also finds the special tokens newer checkpoints use, which decode to the same text.
 TOOL_START, TOOL_END = "<|python_start|>", "<|python_end|>"
 RESULT_START, RESULT_END = "<|output_start|>", "<|output_end|>"
+
+NO_CALLS_LEFT = "No tool calls left. Answer from the results above."
+REPEATED_CALL = "You already made this call. Use its result above."
+
+
+def call_key(payload: str) -> str:
+    """The same for two calls that differ only in JSON layout."""
+    try:
+        return json.dumps(json.loads(payload), sort_keys=True)
+    except ValueError:
+        return payload.strip()
 
 
 def sample(logits, temperature: float, top_k: int) -> int:
@@ -49,7 +65,8 @@ def generate_reply(
     top_k: int,
     stop_ids: set[int],
     run_tool: Callable[[str], str],
-    tool_used: bool = False,
+    max_tool_calls: int = 1,
+    earlier_calls: Iterable[str] = (),
 ) -> Iterator[tuple[str, str]]:
     """Yield ("text", piece) as the reply grows, then one ("done", reason).
 
@@ -57,8 +74,12 @@ def generate_reply(
     "context" (context window full), "tool_loop" (the model began to repeat tool
     markers after a tool result). Tool results are not counted in either budget.
 
+    earlier_calls are the payloads of calls the prompt already holds with their
+    results; they count towards max_tool_calls. With max_tool_calls=1 there is no
+    second step, for checkpoints that never saw one in training; 0 allows no tools.
+
     answer_budget is the most the answer may use. answer_reserve is the part that
-    a long tool result must leave free; the answer also gets what is left over.
+    long tool results must leave free; the answer also gets what is left over.
     """
     device = next(model.parameters()).device
     close_ids = tokenizer.encode(CLOSE_THINK)
@@ -77,11 +98,13 @@ def generate_reply(
             return ""
 
     logits = feed(tokens)
-    text = ""              # the reply so far
+    calls = [call_key(payload) for payload in earlier_calls]
+    text = ""              # the reply since the last tool result
     thinking = False       # inside an open <think> block
+    thinking_before = False  # the same, at the last tool result
+    refused = False        # a call was refused, so the next one ends the reply
     answer_used = thinking_used = 0
     closed_for_model = False
-    scan_from = 0          # where in text to look for repeated tool markers
     since_tool = 0         # tokens sampled since the tool result
 
     while True:
@@ -106,7 +129,8 @@ def generate_reply(
         if piece:
             yield "text", piece
         logits = feed([token])
-        thinking = text.rfind(OPEN_THINK_TAG) > text.rfind(CLOSE_THINK_TAG)
+        opened, closed = text.rfind(OPEN_THINK_TAG), text.rfind(CLOSE_THINK_TAG)
+        thinking = thinking_before if opened == closed else opened > closed  # equal: neither is there
 
         if thinking and thinking_budget and thinking_used >= thinking_budget:
             if cache.pos + len(close_ids) > capacity:
@@ -120,32 +144,41 @@ def generate_reply(
             thinking = False
             yield "text", CLOSE_THINK
 
-        if not tool_used:
-            start = text.rfind(TOOL_START)
-            end = text.find(TOOL_END, start + len(TOOL_START)) if start >= 0 else -1
-            if end < 0:
-                continue
-            tool_used = True
-            result = run_tool(text[start + len(TOOL_START):end])
-            # Keep the rest of the reply's budget free: shorten a result that is too long
-            opening, closing = tokenizer.encode_reply(RESULT_START), tokenizer.encode_reply(RESULT_END)
-            remaining = max(0, reserve - answer_used - thinking_used)
-            room = capacity - cache.pos - remaining - len(opening) - len(closing)
-            body = tokenizer.encode(result)[:max(0, room)]
-            result_ids = opening + body + closing
-            if cache.pos + len(result_ids) > capacity:
-                yield "done", "context"
-                return
-            logits = feed(result_ids)
-            piece = decode(result_ids)
-            text += piece
-            scan_from = len(text)
-            yield "text", piece
-        else:
+        if calls or not max_tool_calls:
             # After a tool result the model can loop and write fake tool blocks. End there.
             since_tool += 1
-            if since_tool > 6 and any(
-                marker in text[scan_from:] for marker in (RESULT_START, RESULT_END, TOOL_START, TOOL_END)
-            ):
+            fake = [RESULT_START, RESULT_END]
+            if refused or max_tool_calls <= 1:
+                fake += [TOOL_START, TOOL_END]
+            if since_tool > 6 and any(marker in text for marker in fake):
                 yield "done", "tool_loop"
                 return
+            if refused or max_tool_calls <= 1:
+                continue
+
+        start = text.rfind(TOOL_START)
+        end = text.find(TOOL_END, start + len(TOOL_START)) if start >= 0 else -1
+        if end < 0:
+            continue
+        payload = text[start + len(TOOL_START):end]
+        key = call_key(payload)
+        calls_left = max_tool_calls - len(calls)
+        if calls_left <= 0 or key in calls:
+            refused = True
+            result = json.dumps({"error": REPEATED_CALL if key in calls else NO_CALLS_LEFT, "success": False})
+        else:
+            calls.append(key)
+            result = run_tool(payload)
+        # Keep the rest of the reply's budget free: shorten a result that is too long.
+        # What is left for results is shared with the calls that may still come.
+        opening, closing = tokenizer.encode_reply(RESULT_START), tokenizer.encode_reply(RESULT_END)
+        remaining = max(0, reserve - answer_used - thinking_used)
+        room = capacity - cache.pos - remaining - len(opening) - len(closing)
+        body = tokenizer.encode(result)[:max(0, room // max(1, calls_left))]
+        result_ids = opening + body + closing
+        if cache.pos + len(result_ids) > capacity:
+            yield "done", "context"
+            return
+        logits = feed(result_ids)
+        yield "text", decode(result_ids)
+        text, since_tool, thinking_before = "", 0, thinking
