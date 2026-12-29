@@ -24,7 +24,17 @@ import sys
 from nanochat.common import autodetect_device_type, compute_cleanup, compute_init, print0
 from nanochat.checkpoint_manager import load_model
 from nanochat.engine import Engine
-from nanochat.tools import TOOL_CALL_END, TOOL_CALL_START, TOOL_RESULT_END, build_default_tool_registry, parse_tool_call_payload
+from nanochat.tools import (
+    TOOL_CALL_END,
+    TOOL_CALL_START,
+    TOOL_RESULT_END,
+    CalculatorTool,
+    SearchHit,
+    ToolRegistry,
+    WebSearchTool,
+    build_default_tool_registry,
+    parse_tool_call_payload,
+)
 
 TOOL_BLOCK_RE = re.compile(re.escape(TOOL_CALL_START) + r"(.*?)" + re.escape(TOOL_CALL_END), re.DOTALL)
 THINK_CLOSE = "</think>"
@@ -37,6 +47,29 @@ SYS_THINK = (
     "Think step by step inside <think>...</think> tags, "
     "then give your final answer after the closing tag."
 )
+
+
+class SimulatedSearch:
+    """Web search that knows only the given facts: {"keywords": [...], "snippet": ...}.
+
+    It makes scores repeatable and needs no API key. The first empty_searches find nothing.
+    """
+
+    def __init__(self, facts: list[dict], empty_searches: int = 0):
+        self.facts, self.empty_left = facts, empty_searches
+
+    def search(self, query: str, top_k: int) -> list[SearchHit]:
+        if self.empty_left > 0:
+            self.empty_left -= 1
+            return []
+        for fact in self.facts:
+            if all(word.lower() in query.lower() for word in fact["keywords"]):
+                return [SearchHit(url="https://tavily.com/answer", title="Tavily direct answer", snippet=fact["snippet"])]
+        return []
+
+
+def simulated_tools(facts: list[dict], empty_searches: int = 0) -> ToolRegistry:
+    return ToolRegistry([CalculatorTool(), WebSearchTool(search_backend=SimulatedSearch(facts, empty_searches))])
 
 
 def _tool_calls(assistant_response: str) -> list[str]:
@@ -137,6 +170,9 @@ def default_probes() -> list[dict]:
     return [
         {
             "name": "president_web_search",
+            "search": [
+                {"keywords": ["president"], "snippet": "The current president of the United States is Donald Trump, in office since January 20, 2025."},
+            ],
             "category": "think_plus_tool",
             "conversation": {
                 "messages": [
@@ -155,6 +191,9 @@ def default_probes() -> list[dict]:
         },
         {
             "name": "mumbai_weather_web_search",
+            "search": [
+                {"keywords": ["mumbai"], "snippet": "Mumbai today: haze, with a high of 32°C and a low of 21°C."},
+            ],
             "category": "think_plus_tool",
             "conversation": {
                 "messages": [
@@ -210,6 +249,9 @@ def default_probes() -> list[dict]:
         # The three gate probes of Phase A in TRAINING_ROADMAP.md
         {
             "name": "gate_seoul_weather",
+            "search": [
+                {"keywords": ["seoul"], "snippet": "Seoul today: clear skies, with a high of 3°C and a low of -6°C."},
+            ],
             "category": "r7_gate",
             "conversation": {
                 "messages": [{"role": "user", "content": SYS_THINK + "\n\nwhat's the weather in Seoul"}]
@@ -247,19 +289,27 @@ def default_probes() -> list[dict]:
         # Several tool steps in one reply. scripts/eval_agent.py checks the answers of such tasks.
         {
             "name": "agent_two_searches",
+            "search": [
+                {"keywords": ["ottawa"], "snippet": "Ottawa today: light snow, with a high of -7°C and a low of -14°C."},
+                {"keywords": ["rio"], "snippet": "Rio de Janeiro today: scattered clouds, with a high of 31°C and a low of 24°C."},
+            ],
             "category": "agent_steps",
             "conversation": {
                 "messages": [{"role": "user", "content": SYS_THINK + "\n\nIs it warmer in Rio de Janeiro or Ottawa today?"}]
             },
-            "checks": {"must_call_in_order": ["web_search", "web_search"], "think_before_tool": True, "min_chars_after_think": 20},
+            "checks": {"must_call_in_order": ["web_search", "web_search"], "think_before_tool": True,
+                       "answer_contains": ["31"], "answer_regex": r"\A(?:(?!Ottawa)[\s\S])*Rio"},  # the warmer city is named first
         },
         {
             "name": "agent_search_then_calculate",
+            "search": [
+                {"keywords": ["palladium"], "snippet": "Palladium is trading at $1,012.50 per ounce."},
+            ],
             "category": "agent_steps",
             "conversation": {
                 "messages": [{"role": "user", "content": SYS_THINK + "\n\nWhat would 7 ounces of palladium cost at today's price?"}]
             },
-            "checks": {"must_call_in_order": ["web_search", "calculator"], "think_before_tool": True, "min_chars_after_think": 20},
+            "checks": {"must_call_in_order": ["web_search", "calculator"], "think_before_tool": True, "answer_regex": r"7,?087\.5"},
         },
         {
             "name": "agent_two_sums",
@@ -284,7 +334,10 @@ def run_probes(
     by_cat: dict[str, list[tuple[str, float]]] = {}
     scores: list[float] = []
 
+    default_tools = engine.tools
     for probe in probes:
+        # The probes below bring their own search results. Extra probes without any use the real search.
+        engine.tools = simulated_tools(probe["search"]) if "search" in probe else default_tools
         name = probe.get("name", "unknown")
         category = probe.get("category", "default")
         conv = probe["conversation"]

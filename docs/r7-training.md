@@ -20,8 +20,8 @@ bash runs/sft_r7.sh eval     # probes and held-out tasks for r6, then r7
 
 Do the `data` step first and read its counts before paying for training: each file prints how many rows it
 kept and why it dropped the rest. Downloads need `HF_TOKEN` in the environment only if the model repo is private.
-Set `TAVILY_API_KEY` for real search results during `eval`; without it, searches return nothing, which still
-tests whether the model calls the tool. `NPROC=8` runs training on eight GPUs.
+The probes use fixed search results, so `eval` needs no search key and scores can be compared between checkpoints.
+`NPROC=8` runs training on eight GPUs.
 
 Upload the result (`~/.cache/nanochat/chatsft_checkpoints/d24-sft-r7`) before you shut the box down.
 

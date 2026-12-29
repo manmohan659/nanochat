@@ -139,3 +139,29 @@ def test_probe_scoring_reads_the_final_answer():
     assert probe_reward(probe, f"<think>t</think>{call}The tip is $9.") < 1.0  # right in the tool result, wrong in the answer
     assert probe_reward(probe, f"{call}<think>t</think>The tip is $7.65.") < 1.0  # tool before thinking
     assert probe_reward(probe, f"<think>t</think>{call}The tip is $7.65.", finished=False) < 1.0
+
+
+def test_every_probe_that_must_search_has_results_and_can_pass():
+    from scripts.eval_suite_v2 import simulated_tools
+    answers = {
+        "agent_two_searches": (["Rio de Janeiro weather today", "Ottawa Ontario weather today"], [], "Rio de Janeiro is warmer: 31°C against -7°C in Ottawa."),
+        "agent_search_then_calculate": (["palladium price per ounce today"], ["1012.5*7"], "7 ounces cost about $7,087.50."),
+        "president_web_search": (["current president of America"], [], "The search result says it is Donald Trump."),
+        "mumbai_weather_web_search": (["Mumbai weather today"], [], "Mumbai has haze today."),
+        "gate_seoul_weather": (["Seoul weather today"], [], "Seoul has clear skies today."),
+    }
+    searching = {p["name"]: p for p in default_probes() if "web_search" in [p["checks"].get("must_call"), *p["checks"].get("must_call_in_order", [])]}
+    assert searching.keys() == answers.keys()
+    for name, (queries, sums, answer) in answers.items():
+        probe = searching[name]
+        tools = simulated_tools(probe["search"])
+        text, snippets = "<think>plan</think>", []
+        for tool, arguments in [("web_search", {"query": q}) for q in queries] + [("calculator", {"expression": e}) for e in sums]:
+            result = tools.execute(tool, arguments)
+            if tool == "web_search":
+                snippets.append(result.output["results"][0]["snippet"])
+            text += f"<|python_start|>{json.dumps({'tool': tool, 'arguments': arguments})}<|python_end|><|output_start|>{result.to_payload()}<|output_end|>"
+        assert len(set(snippets)) == len(queries)
+        assert probe_reward(probe["checks"], text + answer) == 1.0
+        if name.startswith("agent"):
+            assert probe_reward(probe["checks"], text + "Ottawa is warmer, or $99.") < 1.0

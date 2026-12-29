@@ -15,30 +15,13 @@ import argparse
 import collections
 import json
 
-from nanochat.tools import CalculatorTool, SearchHit, ToolRegistry, WebSearchTool
-from scripts.eval_suite_v2 import _final_answer, _tool_calls
+from nanochat.tools import ToolRegistry
+from scripts.eval_suite_v2 import _final_answer, _tool_calls, simulated_tools
 from scripts.gen_agent_steps import score_answer
 
 
-class TaskSearch:
-    """Web search that knows only the facts of one task."""
-
-    def __init__(self, item: dict):
-        self.item = item
-        self.empty_left = item["empty_searches"]
-
-    def search(self, query: str, top_k: int) -> list[SearchHit]:
-        if self.empty_left > 0:
-            self.empty_left -= 1
-            return []
-        for fact in self.item["search"]:
-            if all(word.lower() in query.lower() for word in fact["keywords"]):
-                return [SearchHit(url="https://tavily.com/answer", title="Tavily direct answer", snippet=fact["snippet"])]
-        return []
-
-
 def task_tools(item: dict) -> ToolRegistry:
-    return ToolRegistry([CalculatorTool(), WebSearchTool(search_backend=TaskSearch(item))])
+    return simulated_tools(item["search"], item["empty_searches"])
 
 
 def score(item: dict, completion: str, finished: bool) -> dict[str, bool]:
