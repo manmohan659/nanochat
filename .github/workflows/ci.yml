@@ -41,6 +41,7 @@ jobs:
               - 'services/auth/**'
             chat-api:
               - 'services/chat-api/**'
+              - 'services/frontend/seasons/**'
               - 'db/**'
             inference:
               - 'services/inference/**'
