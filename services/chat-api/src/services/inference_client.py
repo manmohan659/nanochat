@@ -78,6 +78,7 @@ class InferenceClient:
         thinking_mode: bool = False,
         system_prompt: str | None = None,
         tool_classifier: bool = True,
+        local_date: str | None = None,
     ) -> AsyncIterator[httpx.Response]:
         temperature = (
             temperature
@@ -104,6 +105,8 @@ class InferenceClient:
             # Also inlined in the first user message; sent here so that the model
             # server can keep it when it drops old messages.
             payload["system_prompt"] = system_prompt
+        if local_date:
+            payload["local_date"] = local_date
         if not tool_classifier:
             payload["tool_classifier"] = False
 

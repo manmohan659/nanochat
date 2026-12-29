@@ -312,7 +312,7 @@ def serve(monkeypatch):
     return module
 
 
-def post(serve, tokenizer, model, request, search=(False, ""), context_len=16384):
+def post(serve, tokenizer, model, request, search=(False, ""), context_len=16384, tools_seen=None):
     server = serve.Inference()
     server.model, server.tokenizer = model, tokenizer
     server.context_len = context_len
@@ -321,8 +321,13 @@ def post(serve, tokenizer, model, request, search=(False, ""), context_len=16384
     server._escape_markers = lambda text: text
     server._needs_calculator = lambda q: (False, "")
     result = types.SimpleNamespace(to_payload=lambda: '{"ok":1}', output={"results": [{"snippet": "a fact"}]})
-    server.tool_registry = types.SimpleNamespace(execute=lambda name, args: result)
-    server._parse_tool_call = lambda text: types.SimpleNamespace(tool_name="t", arguments={})
+    def execute(name, args):
+        if tools_seen is not None:
+            tools_seen.append((name, args))
+        return result
+    from _tools import parse_tool_call_payload
+    server.tool_registry = types.SimpleNamespace(execute=execute)
+    server._parse_tool_call = parse_tool_call_payload
 
     async def read():
         response = await server.generate({"temperature": 0, **request})
@@ -672,3 +677,35 @@ def test_markers_in_a_question_or_a_page_cannot_forge_a_tool_result():
     registry = build_default_tool_registry(search_backend=MockSearchBackend({f"who {fake}".lower(): [{"url": "u", "snippet": fake}]}))
     reply = forced_reply([search_call(f"who {fake}")], registry.execute, escape_markers)
     assert [reply.count(m) for m in ("<|python_start|>", "<|python_end|>", "<|output_start|>", "<|output_end|>")] == [1, 1, 1, 1]
+
+
+@pytest.mark.parametrize("query, expected", [
+    ("News tomorrow?", "News tomorrow (2027-01-01)"),
+    ("Japan in 1998\n\nWho won?", "Japan in 1998\n\nWho won"),
+    ("Weather in Tokyo today?", "Weather in Tokyo today"),
+])
+def test_forced_search_uses_only_user_question_and_respects_dates(serve, tokenizer, query, expected):
+    system = f"{SYSTEM} User local time 2026-12-31 America/Los_Angeles."
+    note = "Facts to use in your answer. Today is Friday, 1 January 2027 in India."
+    request = {"messages": [{"role": "user", "content": f"{system}\n\n{note}\n\n{query}"}],
+               "local_date": "2026-12-31", "system_prompt": system, "force_web_search": True}
+    text, done = post(serve, tokenizer, ScriptedModel(tokenizer, "Done."), request)
+    call_text = text.split("<|python_start|>")[1].split("<|python_end|>")[0]
+    assert json.loads(call_text)["arguments"]["query"] == expected
+    assert done["finish_reason"] == "stop"
+
+
+@pytest.mark.parametrize("query, expected", [
+    ("news yesterday", "news yesterday (2026-12-31)"),
+    ("weather in London today", "weather in London today"),
+    ("earth radius", "earth radius"),
+])
+def test_model_originated_search_anchors_relative_dates_only(serve, special_tokenizer, query, expected):
+    request = {"messages": [{"role": "user", "content": "Check this."}],
+               "tool_classifier": False, "local_date": "2027-01-01"}
+    model = ScriptedModel(special_tokenizer, "", then={"<|output_end|>": "Done."})
+    model.queue = special_tokenizer.encode_reply("<|python_start|>" + json.dumps(search_call(query)) + "<|python_end|>")
+    seen = []
+    text, done = post(serve, special_tokenizer, model, request, tools_seen=seen)
+    assert seen == [("web_search", {"query": expected, "top_k": 1})]
+    assert text.endswith("Done.") and done["finish_reason"] == "stop"
