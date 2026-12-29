@@ -9,6 +9,7 @@ chat-api sends, and replies are printed and written to smoke_replies.json.
 """
 import json
 import os
+import re
 import sys
 import time
 
@@ -41,18 +42,48 @@ async def chat(cases: list[dict]):
                     text += data["token"]
                 else:
                     end = data
-        yield {"name": case["name"], "expect": case["expect"], "text": text, "end": end,
+        yield {**{k: v for k, v in case.items() if k != "request"}, "text": text, "end": end,
                "first_token_s": round(first or 0, 2), "total_s": round(time.time() - start, 2)}
 
 
+def compare(cases: list[dict], out: str):
+    """Count, for each variant, how many replies hold the right answer, repeat themselves or leak the clock text."""
+    replies, table = [], {}
+    for reply in chat.remote_gen(cases):
+        answer = reply["text"].split("</think>")[-1]
+        lines = [line.strip() for line in answer.splitlines() if len(line.strip()) > 20]
+        # The same line three times, ignoring numbers, as in "Day 41: ... Day 42: ..."
+        shapes = [re.sub(r"\d+", "#", line) for line in lines]
+        reply["right"] = bool(re.search(reply["good"], answer, re.I)) if reply["good"] else None
+        reply["repeats"] = any(shapes.count(shape) >= 3 for shape in shapes)
+        reply["leak"] = bool(re.search(r"Asia/|Kolkata|locale|en-IN|local time|UTC|\+05:30", reply["text"]))
+        replies.append(reply)
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump(replies, f, indent=1, ensure_ascii=False)
+        row = table.setdefault((reply["name"], reply["variant"]), {"n": 0, "right": 0, "repeats": 0, "leak": 0, "cut": 0})
+        row["n"] += 1
+        for key in ("right", "repeats", "leak"):
+            row[key] += bool(reply[key])
+        row["cut"] += reply["end"].get("finish_reason") != "stop"
+    for (name, variant), row in table.items():
+        print(f"{name:22} {variant:10} {row}")
+    for variant in dict.fromkeys(case["variant"] for case in cases):
+        rows = [r for r in replies if r["variant"] == variant]
+        checked = [r for r in rows if r["right"] is not None]
+        print(f"TOTAL {variant}: right {sum(r['right'] for r in checked)}/{len(checked)}, repeats {sum(r['repeats'] for r in rows)}, "
+              f"leaks {sum(r['leak'] for r in rows)}, of {len(rows)} replies")
+
+
 @app.local_entrypoint()
-def main():
-    with open(os.path.join(HERE, "smoke_requests.json"), encoding="utf-8") as f:
+def main(requests: str = "smoke_requests.json", out: str = "smoke_replies.json"):
+    with open(os.path.join(HERE, requests), encoding="utf-8") as f:
         cases = json.load(f)
+    if "variant" in cases[0]:
+        return compare(cases, out)
     replies = []
     for reply in chat.remote_gen(cases):
         replies.append(reply)
-        with open("smoke_replies.json", "w", encoding="utf-8") as f:
+        with open(out, "w", encoding="utf-8") as f:
             json.dump(replies, f, indent=1, ensure_ascii=False)
         print(f"\n=== {reply['name']} | first {reply['first_token_s']}s, total {reply['total_s']}s, {reply['end']}")
         print(f"expect: {reply['expect']}\n{reply['text']}", flush=True)
