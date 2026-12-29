@@ -5,8 +5,9 @@ One command scores the deployed checkpoint through the production serving code
 
 ## Status
 
-**r6 has no baseline yet.** A trial with 5 questions per benchmark ran end to end on Modal on
-2026-12-29. That is too few to quote, so its scores are not kept here. The full run is still to do.
+**The r6 results are not in this folder yet.** The full run finished on Modal on 2026-12-29 at commit
+a3cea37. Reading its replies showed scoring mistakes, mainly in HumanEval and the tool probes. The rules
+are fixed here (schema version 2), and the saved replies still have to be rescored before the results are added.
 
 ## Run it
 
@@ -51,7 +52,7 @@ A benchmark that did not finish has `"score": null`. Scores are never estimated.
 | MMLU test | 300 | The reply gives the right letter. A reply with no readable letter is wrong |
 | ARC-Easy, ARC-Challenge test | 150 each | Same as MMLU |
 | HumanEval | 164 | The generated function passes the tests |
-| Tool probes | 30 | The right tool, or no tool, was used and the model wrote the right answer |
+| Tool probes | 30 | The right tool, or no tool, was used and the model wrote the right answer in words. Tool data copied into the reply does not count. 5 probes have no fixed answer, so they only count towards tool choice |
 | Chat probes | 12 | The model remembers a detail from earlier in the chat, or follows a format instruction |
 
 - **Settings** are what the website sends: temperature 0.8, top-k 50, 512 new tokens, and the
