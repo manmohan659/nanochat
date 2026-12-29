@@ -22,6 +22,9 @@ The old check looked for the answer anywhere in the reply, and the tool result i
 model that reliably calls the tool gets the same score every time, right or wrong. The logs and training rows of
 that run are not in git, so this is what the code does, not proof of what happened in that run.
 
+Text markers may have played a part too: r3, the checkpoint used, is older than r6, and the old check also accepted markers written
+as plain text, with a made-up tool result behind them.
+
 Two more faults: the seed file expected 45 for 12% of 250 (it is 30), and with its 3 rows and the default 8
 examples per step the script computed 0 steps and exited without training or an error.
 
@@ -48,23 +51,26 @@ Search runs offline over invented places, so the answers cannot be remembered an
 
 ## Running it
 
-The commands assume an 8x H100 machine set up as in `TRAINING_ROADMAP.md` section 2, with `d24-sft-r6` and the tokenizer in place.
-As of 2026-12-29, r6 is the newest SFT checkpoint on Hugging Face and no GSM8K result is published for it, so the
-baseline has to be measured first.
+**Start from r7, not r6.** According to the r7 work (PR 107), r6 was trained with tool markers stored as plain text and not as
+special tokens. The engine only runs a tool on the special tokens, so from r6 the tool calls would never run and would all score 0. The script
+stops with an explanation if it sees this. As of 2026-12-29, r7 has not been trained and r6 is the newest SFT checkpoint on Hugging Face.
+No GSM8K result is published for either, so the baseline has to be measured first.
+
+The commands assume an 8x H100 machine set up as in `TRAINING_ROADMAP.md` section 2, with `d24-sft-r7` and the tokenizer in place.
 
 ```bash
 R="torchrun --standalone --nproc_per_node=8 -m"
 
 # 1. Baseline
-$R scripts.rl_eval -- --source=sft --model-tag=d24-sft-r6 --model-step=754 --out=before.json
-TAG=d24-sft-r6 STEP=754 SOURCE=sft python -m scripts.eval_suite_v2 | tee probes_before.txt
+$R scripts.rl_eval -- --source=sft --model-tag=d24-sft-r7 --out=before.json
+TAG=d24-sft-r7 STEP=<last step> SOURCE=sft python -m scripts.eval_suite_v2 | tee probes_before.txt
 
 # 2. Pilot. Go on only if `varied` is well above 0.05 and the logged replies look sane
-$R scripts.chat_tool_rl -- --model-tag=d24-sft-r6 --model-step=754 --output-tag=d24-rl-pilot \
+$R scripts.chat_tool_rl -- --model-tag=d24-sft-r7 --output-tag=d24-rl-pilot \
   --num-steps=60 --log-rollouts=pilot_rollouts.jsonl
 
 # 3. Full run (623 steps)
-$R scripts.chat_tool_rl -- --model-tag=d24-sft-r6 --model-step=754 --output-tag=d24-rl-r1 --run=d24-rl-r1
+$R scripts.chat_tool_rl -- --model-tag=d24-sft-r7 --output-tag=d24-rl-r1 --run=d24-rl-r1
 
 # 4. After, on the last checkpoint
 $R scripts.rl_eval -- --source=rl --model-tag=d24-rl-r1 --out=after.json

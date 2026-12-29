@@ -8,10 +8,10 @@ same therefore teaches nothing, so the share of prompts with varying rewards is 
 and the run stops early if it stays near zero.
 
 1 GPU:
-python -m scripts.chat_tool_rl --model-tag=d24-sft-r6 --model-step=754
+python -m scripts.chat_tool_rl --model-tag=d24-sft-r7
 
 8 GPUs:
-torchrun --standalone --nproc_per_node=8 -m scripts.chat_tool_rl -- --model-tag=d24-sft-r6 --model-step=754
+torchrun --standalone --nproc_per_node=8 -m scripts.chat_tool_rl -- --model-tag=d24-sft-r7
 
 See dev/TOOL_RL.md for the evaluation before and after, and the cost estimate.
 """
@@ -152,13 +152,14 @@ def rollout_stats(groups):
     totals = torch.tensor([
         len(flat), sum(g["reward"] for g in flat), sum(g["correct"] for g in flat), sum(g["num_calls"] for g in flat),
         sum(g["problem"] is not None for g in flat), sum(g["problem"] == "truncated" for g in flat),
+        sum(g["problem"] == "special_token_spelled_out" for g in flat),
         len(groups), sum(float(r.max() > r.min()) for r in spread), sum(r.std().item() for r in spread),
     ], dtype=torch.float, device=device)
     if ddp:
         dist.all_reduce(totals, op=dist.ReduceOp.SUM)
-    samples, reward, correct, calls, problems, truncated, prompts, varied, std = totals.tolist()
+    samples, reward, correct, calls, problems, truncated, text_markers, prompts, varied, std = totals.tolist()
     return {"reward": reward / samples, "correct": correct / samples, "calls": calls / samples, "malformed": (problems - truncated) / samples,
-            "truncated": truncated / samples, "varied": varied / prompts, "reward_std": std / prompts}
+            "truncated": truncated / samples, "text_markers": text_markers / samples, "varied": varied / prompts, "reward_std": std / prompts}
 
 
 optimizer = model.setup_optimizer(
@@ -227,6 +228,9 @@ for step in range(num_steps):
     print0(f"Step {step}/{num_steps} | " + " | ".join(f"{k}={v:.3f}" for k, v in stats.items()))
     wandb_run.log({"step": step, "lrm": lrm, **{f"train/{k}": v for k, v in stats.items()}})
 
+    if stats["text_markers"] > 0.2:
+        raise RuntimeError("The model writes tool markers as plain text instead of special tokens, so its tool calls never run. "
+                           "Start from an SFT checkpoint trained with real tool tokens (see dev/TOOL_RL.md).")
     recent_varied.append(stats["varied"])
     if len(recent_varied) == recent_varied.maxlen and sum(recent_varied) / len(recent_varied) < args.min_varied:
         raise RuntimeError("Rewards hardly vary between samples of the same prompt, so there is nothing to learn from. "
