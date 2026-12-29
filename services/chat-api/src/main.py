@@ -17,6 +17,7 @@ from .logging_setup import (
     set_trace_id,
     set_user_id,
 )
+from .middleware.body_limit import BodyLimitMiddleware
 from .routes import admin, conversations, messages, models
 
 
@@ -40,7 +41,9 @@ def create_app() -> FastAPI:
     settings = get_settings()
     logger = get_logger(__name__)
 
-    app = FastAPI(title="samosaChaat Chat API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="samosaChaat Chat API", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_request_body_bytes)
 
     app.add_middleware(
         CORSMiddleware,

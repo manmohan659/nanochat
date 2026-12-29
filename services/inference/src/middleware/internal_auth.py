@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import secrets
+
 from fastapi import HTTPException, Request, status
 
 from logging_setup import set_user_id
@@ -17,7 +19,7 @@ def require_internal_api_key(
         )
 
     provided = request.headers.get("X-Internal-API-Key") or request.headers.get("INTERNAL_API_KEY")
-    if provided != expected:
+    if not secrets.compare_digest((provided or "").encode(), expected.encode()):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid internal API key",

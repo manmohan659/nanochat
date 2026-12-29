@@ -282,7 +282,7 @@ def test_inference_service_has_the_same_context_code():
 @pytest.fixture
 def serve(monkeypatch):
     """modal/serve.py with a stand-in for the modal package."""
-    calls = types.SimpleNamespace(cls={}, files=[])
+    calls = types.SimpleNamespace(cls={}, files=[], endpoints=[])
 
     class Image:
         def __getattr__(self, name):
@@ -303,7 +303,7 @@ def serve(monkeypatch):
     stub.App, stub.Image = App, Image()
     stub.Volume = stub.Secret = types.SimpleNamespace(from_name=lambda *a, **k: None)
     stub.enter = lambda: (lambda f: f)
-    stub.fastapi_endpoint = lambda **kwargs: (lambda f: f)
+    stub.fastapi_endpoint = lambda **kwargs: calls.endpoints.append(kwargs) or (lambda f: f)
     monkeypatch.setitem(sys.modules, "modal", stub)
     spec = importlib.util.spec_from_file_location("modal_serve", ROOT / "modal/serve.py")
     module = importlib.util.module_from_spec(spec)
@@ -318,6 +318,7 @@ def post(serve, tokenizer, model, request, search=(False, ""), context_len=16384
     server.context_len = context_len
     server._stop_token_ids = {tokenizer.encode_special("<|assistant_end|>")[0]}
     server._needs_web_search_contextual = lambda *a, **k: search
+    server._escape_markers = lambda text: text
     server._needs_calculator = lambda q: (False, "")
     result = types.SimpleNamespace(to_payload=lambda: '{"ok":1}', output={"results": [{"snippet": "a fact"}]})
     server.tool_registry = types.SimpleNamespace(execute=lambda name, args: result)
@@ -373,6 +374,12 @@ def test_endpoint_at_the_live_context_length(serve, tokenizer):
 def test_request_timeout_covers_the_largest_reply(serve):
     # 4096 thinking + 4096 answer tokens at a cautious 15 tokens/s
     assert serve.calls.cls["timeout"] >= (4096 + 4096) / 15
+
+
+def test_gpu_endpoints_stay_locked_and_capped(serve):
+    assert len(serve.calls.endpoints) == 2
+    assert all(e.get("requires_proxy_auth") for e in serve.calls.endpoints)
+    assert serve.calls.cls["max_containers"] == 2
 
 
 def test_every_helper_module_is_added_to_the_image(serve):

@@ -19,6 +19,9 @@ from __future__ import annotations
 import re
 from typing import Tuple
 
+# Some patterns take quadratic time, so a long message could stall the GPU worker.
+MAX_CLASSIFIED_CHARS = 1000
+
 # ---------------------------------------------------------------------------
 # Web-search triggers
 # ---------------------------------------------------------------------------
@@ -175,7 +178,7 @@ def needs_web_search(text: str) -> Tuple[bool, str]:
     if not text or not isinstance(text, str):
         return False, ""
 
-    stripped = text.strip()
+    stripped = text.strip()[:MAX_CLASSIFIED_CHARS]
     if len(stripped) < 3:
         return False, ""
 
@@ -332,6 +335,7 @@ def needs_web_search_contextual(
                 break
     if not last_user:
         return False, ""
+    last_user = last_user.strip()[:MAX_CLASSIFIED_CHARS]
 
     # Veto first — identity / meta / greeting etc. never need web search even
     # if they contain pronouns.
@@ -344,7 +348,7 @@ def needs_web_search_contextual(
     # Also veto if the PRIOR conversation was about identity / the model itself
     # — even a pronoun follow-up shouldn't hit Tavily in that case.
     for m in prior[-3:]:
-        if m.get("role") == "user" and _is_identity_or_meta(m.get("content", "").strip()):
+        if m.get("role") == "user" and _is_identity_or_meta(m.get("content", "").strip()[:MAX_CLASSIFIED_CHARS]):
             return False, ""
 
     entity = _pick_subject_from_history(prior[-6:])  # last 6 turns window
@@ -416,6 +420,7 @@ def needs_calculator(text: str) -> Tuple[bool, str]:
     percent(base,rate), emi(p,r,n), cagr(s,e,y))."""
     if not text:
         return False, ""
+    text = text[:MAX_CLASSIFIED_CHARS]
     # 1. percentage phrasing
     m = _PERCENT_RX.search(text)
     if m:

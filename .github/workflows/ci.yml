@@ -79,6 +79,17 @@ jobs:
             --to "${{ github.event.pull_request.head.sha }}" \
             --verbose
 
+  test-tool-safety:
+    name: Tools — safety limits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pytest requests
+      - run: python -m pytest tests/test_tool_safety.py -q
+
   test-frontend:
     name: Frontend — lint/type-check/test
     needs: changes

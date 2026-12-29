@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..config import get_settings
 from ..database import get_session
 from ..logging_setup import set_user_id
-from ..rate_limit import limiter
+from ..rate_limit import forwarded_client_address, limiter
 from ..services import user_service, session_store
 from ..services.jwt_service import JWTError, JWTService
 
@@ -24,7 +24,7 @@ class RefreshRequest(BaseModel):
     token: str = Field(min_length=1, max_length=8192)
 
 class ValidateRequest(BaseModel):
-    token: str
+    token: str = Field(max_length=8192)
 
 def require_internal(x_internal_api_key: str | None = Header(default=None, alias="X-Internal-API-Key")):
     expected = get_settings().internal_api_key
@@ -32,7 +32,7 @@ def require_internal(x_internal_api_key: str | None = Header(default=None, alias
         raise HTTPException(403, "invalid internal api key")
 
 @router.post("/exchange", dependencies=[Depends(require_internal)])
-@limiter.limit("30/minute")
+@limiter.limit("30/minute", key_func=forwarded_client_address)
 async def exchange(request: Request, payload: ExchangeRequest, session: AsyncSession = Depends(get_session)):
     try:
         return await session_store.exchange(session, payload.code, payload.verifier)
@@ -40,7 +40,7 @@ async def exchange(request: Request, payload: ExchangeRequest, session: AsyncSes
         raise HTTPException(401, "Login expired; restart sign-in") from None
 
 @router.post("/refresh", dependencies=[Depends(require_internal)])
-@limiter.limit("30/minute")
+@limiter.limit("30/minute", key_func=forwarded_client_address)
 async def refresh(request: Request, payload: RefreshRequest, session: AsyncSession = Depends(get_session)):
     try:
         return await session_store.rotate(session, payload.token)
