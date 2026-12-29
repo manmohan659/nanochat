@@ -71,10 +71,16 @@ def test_asking_what_is_celebrated_now(message):
 
 
 def test_a_day_without_a_festival_says_so_and_names_the_craft_of_the_month():
-    text = _note("What is the next festival?")
+    text = _note("What festival is it today?")
     assert "None of the festivals in our calendar is on today." in text
     assert "The next one is Makar Sankranti (Across India). It is on 14 January 2027." in text
     assert "This month samosaChaat celebrates Naga shawls (Nagaland):" in text
+
+
+def test_the_next_festival_comes_without_the_craft_of_the_month():
+    text = _note("What is the next festival?")
+    assert "The next one is Makar Sankranti (Across India). It is on 14 January 2027." in text
+    assert "Naga" not in text
 
 
 def test_two_festivals_on_one_day_are_both_named():
@@ -213,6 +219,6 @@ def test_calendar_and_reader_can_have_different_dates_at_one_instant():
     history = [{"role": "user", "content": "What festival is it today in India?"}]
     prepared, classify = messages._prepare_history(history, thinking_mode=False, force_web_search=False, clock=clock)
     system, facts, question = prepared[0]["content"].split("\n\n")
-    assert "2027-04-08" in system
+    assert "Thursday, 8 April 2027" in system
     assert "9 April 2027 in India" in facts and "Gangaur" in facts
     assert not classify and question == history[0]["content"]

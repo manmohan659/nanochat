@@ -18,7 +18,7 @@ from ..middleware.auth_guard import AuthenticatedUser, require_user
 from ..models import Conversation
 from ..services import conversation_service, usage_limits
 from ..services.festivals import INDIA, add_festival_note, festival_note
-from ..services.local_clock import Clock, resolve
+from ..services.local_clock import Clock, depends_on_now, resolve
 from ..services.inference_client import InferenceClient
 from ..services.stream_proxy import StreamResult, proxy_inference_stream
 
@@ -66,18 +66,24 @@ _SYS_THINK = (
 )
 
 
-def _system_prompt(thinking_mode: bool, clock: Clock | None = None) -> str:
+def _system_prompt(thinking_mode: bool, clock: Clock | None = None, question: str = "") -> str:
     prompt = _SYS_THINK if thinking_mode else _SYS_DEFAULT
-    return f"{prompt} {clock.context}" if clock else prompt
+    return f"{prompt} {clock.context}" if clock and depends_on_now(question) else prompt
 
 
-def _inject_system_prompt(history: list[dict[str, str]], thinking_mode: bool, clock: Clock | None = None) -> list[dict[str, str]]:
+def _last_question(history: list[dict[str, str]]) -> str:
+    return next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+
+
+def _inject_system_prompt(
+    history: list[dict[str, str]], thinking_mode: bool, clock: Clock | None = None, question: str = ""
+) -> list[dict[str, str]]:
     """Merge a system prompt into the first user message. Upstream Modal serve
     ignores role='system', so we prepend the system prompt inline to the first
     user turn — mirroring nanochat's tokenizer convention."""
     if not history:
         return history
-    sys_prompt = _system_prompt(thinking_mode, clock)
+    sys_prompt = _system_prompt(thinking_mode, clock, question)
     out = [dict(m) for m in history]
     for m in out:
         if m.get("role") == "user":
@@ -90,9 +96,9 @@ def _prepare_history(
     history: list[dict[str, str]], *, thinking_mode: bool, force_web_search: bool, clock: Clock | None = None
 ) -> tuple[list[dict[str, str]], bool]:
     """What the model gets, and whether the model server may force a tool call."""
-    question = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+    question = _last_question(history)
     note = festival_note(question, clock.now.astimezone(INDIA).date() if clock else None)
-    prepared = _inject_system_prompt(add_festival_note(history, note), thinking_mode, clock)
+    prepared = _inject_system_prompt(add_festival_note(history, note), thinking_mode, clock, question)
     # A forced search result would replace the checked date, unless the user asked for a search
     tool_classifier = force_web_search or note is None or not note.answers_date
     return prepared, tool_classifier
@@ -135,6 +141,7 @@ async def _stream_and_persist(
     thinking_mode: bool = False,
     tool_classifier: bool = True,
     clock: Clock | None = None,
+    question: str = "",
     direct: str | None = None,
 ) -> AsyncIterator[dict]:
     """Generator that streams inference SSE events to the client and, after the
@@ -161,7 +168,7 @@ async def _stream_and_persist(
                 top_k=top_k,
                 force_web_search=force_web_search,
                 thinking_mode=thinking_mode,
-                system_prompt=_system_prompt(thinking_mode, clock),
+                system_prompt=_system_prompt(thinking_mode, clock, question),
                 local_date=clock.now.date().isoformat() if clock else None,
                 tool_classifier=tool_classifier,
             ) as response:
@@ -276,7 +283,7 @@ async def send_message(
 
     local = resolve(body.time_zone, body.locale)
     clock = local if body.time_zone or body.locale else None
-    question = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+    question = _last_question(history)
     prepared, tool_classifier = _prepare_history(
         history, thinking_mode=body.thinking_mode, force_web_search=body.force_web_search, clock=clock
     )
@@ -304,6 +311,7 @@ async def send_message(
         thinking_mode=body.thinking_mode,
         tool_classifier=tool_classifier,
         clock=clock,
+        question=question,
         direct=None if body.force_web_search else local.direct(question),
     )
     return EventSourceResponse(
@@ -346,7 +354,7 @@ async def regenerate(
 
     local = resolve(body.time_zone, body.locale)
     clock = local if body.time_zone or body.locale else None
-    question = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+    question = _last_question(history)
     prepared, tool_classifier = _prepare_history(
         history, thinking_mode=body.thinking_mode, force_web_search=body.force_web_search, clock=clock
     )
@@ -373,6 +381,7 @@ async def regenerate(
         thinking_mode=body.thinking_mode,
         tool_classifier=tool_classifier,
         clock=clock,
+        question=question,
         direct=None if body.force_web_search else local.direct(question),
     )
     return EventSourceResponse(
