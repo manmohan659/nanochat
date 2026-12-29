@@ -167,6 +167,33 @@ def _is_identity_or_meta(text: str) -> bool:
     return False
 
 
+# ---------------------------------------------------------------------------
+# Veto for questions that bring their own data. "Plot snacks sold today: samosa 40,
+# dosa 22, idli 31" has a time word, but the answer is in the message, not on the web.
+# ---------------------------------------------------------------------------
+_ITEM_SPLIT_RX = re.compile(r"[\n;]|,(?!\d{3}\b)|\band\b|\.\s")
+# a label, then a number that is not itself a year: "Jan 20", "Oslo: -3.5", "2021 = 1500", "rent $963"
+_LABELLED_VALUE_RX = re.compile(r"(?:[^\W\d]|\b(?:19|20)\d{2}\b).*?(?<![\w.])(?!(?:19|20)\d{2}\b)\d+(?:[.,]\d+)*")
+_CSV_ROW_RX = re.compile(r"^[^,\n]+(?:,\s*-?\d+(?:\.\d+)?)+\s*$", re.MULTILINE)
+# "summarise this", "turn these into a card", followed by the pasted text itself
+_REWORK_RX = re.compile(
+    r"\b(?:summari[sz]e|turn|put|make|format|organi[sz]e|tidy|convert|rewrite|pull\s+out|key\s+(?:facts|details))\b[^\n]{0,40}?"
+    r"\b(?:this|these|the\s+following)\b(?!\s+(?:week|month|year|morning|afternoon|evening|season|weekend|quarter))",
+    re.IGNORECASE,
+)
+
+
+def brings_own_data(text: str) -> bool:
+    """True if the message already holds the figures or the text it asks about."""
+    text = text[:MAX_CLASSIFIED_CHARS]
+    if len(_CSV_ROW_RX.findall(text)) >= 2:
+        return True
+    if sum(bool(_LABELLED_VALUE_RX.search(item)) for item in _ITEM_SPLIT_RX.split(text)) >= 3:
+        return True
+    rework = _REWORK_RX.search(text)
+    return bool(rework) and len(text[rework.end():].split()) >= 10
+
+
 def needs_web_search(text: str) -> Tuple[bool, str]:
     """Classify whether a user query likely needs a live web search.
 
@@ -186,6 +213,10 @@ def needs_web_search(text: str) -> Tuple[bool, str]:
 
     # Veto: identity / self-referential / meta / greeting / writing tasks
     if _is_identity_or_meta(stripped):
+        return False, ""
+
+    # Veto: the message brings the data it asks about
+    if brings_own_data(stripped):
         return False, ""
 
     # Any category pattern hit
