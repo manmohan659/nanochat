@@ -4,7 +4,64 @@ Phase A of [TRAINING_ROADMAP.md](../TRAINING_ROADMAP.md). It continues from `d24
 pattern: think, call a tool if one is needed, then answer from the result. It also trains at 16,384 tokens, to win
 back the context the base model had: r6 was trained and saved at 4,096.
 
-## Run it
+## Detached Modal attempt (requires separate approval)
+
+The local CPU preview uses the public model repository at revision
+`33279b77a6b3582ef206287d1e91101118d66b58`. From a frozen CPU environment run
+`bash runs/sft_r7.sh preview` in an empty NANOCHAT_BASE_DIR.
+Preview skips the 4.23 GB model. The December 28 mix had 40,757 training rows
+(19,186,995 rendered tokens before packing) and 818 validation rows (379,768 tokens).
+All fit 16K. The 100 agent evaluation tasks are separate.
+
+One approval covers one detached, single H100 invocation, including downloads, training and evaluation.
+The timeout is 180 minutes, with a shared absolute deadline across preemptions and 90 seconds reserved
+for shutdown. No scheduled runs or configured retries. At [Modal list prices](https://modal.com/pricing),
+one H100, four physical cores and 32 GiB for 10,800 seconds cost approximately $14.21
+(0.001192 + 4 × 0.0000131 + 32 × 0.00000222 dollars per second). Allow $16 for planning.
+Startup, image builds, storage, shutdown and transfer can add charges. This limits execution time,
+not the account invoice. [Timeouts](https://modal.com/docs/guide/timeouts) apply per attempt.
+[Preemption](https://modal.com/docs/guide/preemption) can restart a function.
+If a strict dollar ceiling is required, confirm an account spending limit before launching.
+
+Check `modal app list`, any existing status and the `samosachaat-r7-claims` dictionary first.
+Do not overlap an existing run. Each launch reserves its revision and attempt plus every ten-minute
+slot through its deadline across revisions. A disconnected reservation can block a launch even if
+no GPU started. Inspect it before proceeding and never delete locks to bypass the check.
+After explicit approval of the cost, time, new isolated volume and image, from this clean commit only:
+
+```bash
+modal run --detach modal/r7.py --approve-minutes 180
+# Read-only progress and retrieval. Replace SHA with the full launch commit.
+modal volume ls samosachaat-r7 /SHA/
+modal volume get samosachaat-r7 /SHA/status.json -
+modal volume get samosachaat-r7 /SHA/validation.json -
+modal volume get samosachaat-r7 /SHA/comparison.json -
+```
+
+One remote function owns all stages so losing the laptop cannot strand a later stage.
+The isolated volume holds stage logs, input hashes, status, two rolling model/optimizer/metadata
+snapshots with SHA-256 manifests, validation, scores and paired deltas. A snapshot is published
+every 25 optimizer steps and at completion. Recovery regenerates the pinned inputs on ephemeral
+disk, verifies them, restores optimizer and model and replays deterministic packing through the
+prefetched batch. `validation.json` updates after verified snapshots, including the step-zero
+measurement. `comparison.json` shows pairs as each second score lands. Completed evaluations
+are reused for the same final checkpoint. Each of ARC-Easy, ARC-Challenge, MMLU and GSM8K
+requires 400 examples per model and matching hashes of the ordered questions and labels.
+GSM8K progress is written every ten examples and carried over at the next volume commit.
+A three-hour attempt may end partway through evaluation. Missing pairs stay absent.
+A killed container can leave stale running status. Check the app and deadline. After the prior
+deadline plus ten minutes and a fresh approval, use the same clean commit and add `--attempt 2`
+(increment for each later approval). A new commit starts a different run. No automatic upload or serving.
+If a data or evaluation source fails, inspect the corresponding log before authorizing more spend.
+
+Read positive deltas as improvements for accuracy and recall. Lower validation bpb is better.
+The proposed comparison treats a drop greater than five percentage points as a held-out regression,
+and requires at least three more correct at 8K and 14K. R6 beyond 4096 is an extrapolation.
+The tool engine detects special markers, so R6 text markers are disadvantaged. This tests the new
+training contract separately from the deployed serving baseline. The external 33-probe suite is
+unavailable here, so even a clean comparison remains pending external review.
+
+## Run it on a rented Linux host
 
 On a rented Linux box with one H100 (about 60 GB of free disk):
 

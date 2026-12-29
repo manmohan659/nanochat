@@ -10,6 +10,8 @@ torchrun --standalone --nproc_per_node=8 -m scripts.chat_sft -- --device-batch-s
 """
 
 import gc
+import math
+from scripts.r7_checkpoint import publish, replay
 import argparse
 import os
 os.environ["PYTORCH_ALLOC_CONF"] = "expandable_segments:True"
@@ -75,6 +77,8 @@ parser.add_argument("--identity-epochs", type=int, default=2, help="number of ep
 parser.add_argument("--builtin-val", type=int, default=1, help="include SmolTalk/MMLU/GSM8K in the val mixture (0 = only --extra-val-jsonl)")
 parser.add_argument("--extra-train-jsonl", type=str, default="", help="comma-separated JSONL conversation files to append to the SFT train mixture")
 parser.add_argument("--extra-val-jsonl", type=str, default="", help="comma-separated JSONL conversation files to append to the SFT val mixture")
+parser.add_argument("--save-every", type=int, default=0, help="periodic single-GPU SFT snapshots")
+parser.add_argument("--resume-step", type=int, default=None)
 args = parser.parse_args()
 user_config = vars(args).copy()
 # -----------------------------------------------------------------------------
@@ -102,10 +106,21 @@ if not HAS_FA3:
     print0("WARNING: Flash Attention 3 not available, using PyTorch SDPA fallback. Training will be less efficient.")
 
 # Load the model and tokenizer
-model, tokenizer, meta = load_model("base", device, phase="train", model_tag=args.model_tag, step=args.model_step)
+resuming = args.resume_step is not None
+if args.save_every or resuming:
+    if ddp_world_size != 1 or not args.output_tag or args.load_optimizer or COMPUTE_DTYPE == torch.float16:
+        parser.error("snapshots require single-rank bf16/fp32 SFT, --output-tag and --load-optimizer=0")
+    if args.eval_every <= 0 or not args.save_every or args.save_every % args.eval_every:
+        parser.error("--save-every must be a positive multiple of --eval-every")
+if resuming:
+    model, tokenizer, meta = load_model("sft", device, phase="train", model_tag=args.output_tag, step=args.resume_step)
+    if meta["finished"] or dict(meta["user_config"], resume_step=None) != dict(user_config, resume_step=None):
+        raise ValueError("Cannot resume completed or incompatible SFT")
+else:
+    model, tokenizer, meta = load_model("base", device, phase="train", model_tag=args.model_tag, step=args.model_step)
 
 # Inherit training hyperparameters from pretrained checkpoint (None = inherit, explicit value = override)
-pretrain_user_config = meta.get("user_config", {})
+pretrain_user_config = meta.get("resolved_config", meta.get("user_config", {}))
 for name, fallback, source in [
     ("max_seq_len",       2048,  meta),
     ("device_batch_size", 32,    meta),
@@ -174,6 +189,13 @@ if scaler is not None:
 for group in optimizer.param_groups:
     group["lr"] = group["lr"] * args.init_lr_frac
     group["initial_lr"] = group["lr"]
+
+if resuming:
+    state = load_optimizer_state("sft", device, rank=0, model_tag=args.output_tag, step=args.resume_step)
+    if state is None:
+        raise ValueError("Missing SFT optimizer state")
+    optimizer.load_state_dict(state)
+    del state
 
 # SFT data mixture and DataLoader
 identity_conversations_filepath = os.path.join(base_dir, "identity_conversations.jsonl")
@@ -362,12 +384,18 @@ def get_muon_momentum(it):
 
 # -----------------------------------------------------------------------------
 # Training loop
-x, y = next(train_loader) # prefetch the very first batch of data
+step = args.resume_step or 0
+x, y = replay(train_loader, step, grad_accum_steps)
+progress = min(1.0, approx_progress) if resuming else 0
+validation = meta["validation"] if resuming else {}
 min_val_bpb = float("inf")
 smooth_train_loss = 0 # EMA of training loss
 ema_beta = 0.9 # EMA decay factor
 total_training_time = 0 # total wall-clock time of training
-step = 0
+if resuming:
+    smooth_train_loss = meta["smooth_train_loss"]
+    min_val_bpb = min(validation.values())
+    total_training_time = meta["total_training_time"]
 while True:
     flops_so_far = num_flops_per_token * args.total_batch_size * step
 
@@ -383,6 +411,9 @@ while True:
         val_loader = build_val_loader()
         eval_steps = args.eval_tokens // (args.device_batch_size * args.max_seq_len * ddp_world_size)
         val_bpb = evaluate_bpb(model, val_loader, eval_steps, token_bytes)
+        if not math.isfinite(val_bpb):
+            raise FloatingPointError("non-finite validation score")
+        validation[str(step)] = val_bpb
         print0(f"Step {step:05d} | Validation bpb: {val_bpb:.4f}")
         if val_bpb < min_val_bpb:
             min_val_bpb = val_bpb
@@ -430,7 +461,8 @@ while True:
         model.train()
 
     # save checkpoint at the end of the run (all ranks participate so each saves its optimizer shard)
-    if last_step:
+    snapshot = args.save_every and step > 0 and step % args.save_every == 0 and step != args.resume_step
+    if last_step or snapshot:
         output_dirname = args.output_tag or args.model_tag or f"d{depth}" # e.g. d12
         checkpoint_dir = os.path.join(base_dir, "chatsft_checkpoints", output_dirname)
         save_checkpoint(
@@ -441,6 +473,11 @@ while True:
             {
                 "step": step,
                 "stage": "sft",
+                "finished": last_step,
+                "validation": validation,
+                "smooth_train_loss": smooth_train_loss,
+                "total_training_time": total_training_time,
+                "resolved_config": vars(args),
                 "val_bpb": val_bpb, # loss at last step
                 "model_config": {
                     "sequence_len": args.max_seq_len,
@@ -460,6 +497,8 @@ while True:
             },
             rank=ddp_rank,
         )
+        if args.save_every:
+            publish(checkpoint_dir, step)
 
     if last_step:
         break
@@ -471,6 +510,8 @@ while True:
     t0 = time.time()
     for micro_step in range(grad_accum_steps):
         loss = model(x, y)
+        if args.save_every and not torch.isfinite(loss).item():
+            raise FloatingPointError("non-finite training loss")
         train_loss = loss.detach() # for logging
         loss = loss / grad_accum_steps # each .backward() is a grad sum => normalize loss here
         if scaler is not None:
