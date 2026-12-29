@@ -3,7 +3,10 @@ Where was general knowledge lost? Scores old and new checkpoints on the same ARC
 ARC-Challenge and MMLU questions (400 each) with scripts/diagnose_mc.py, on one L4 GPU.
 
   modal run --detach modal/diagnose.py          # start; keeps running if the laptop sleeps
+  modal run modal/diagnose.py --check-only      # only the CPU import check, no GPU
   modal run modal/diagnose.py --fetch           # later: download results and print the table, no GPU
+
+Every start runs the CPU import check first, so a missing package can no longer cost GPU time.
 
 Hard limits: one container, no retries, a 50 minute function timeout, and an absolute deadline
 that a restart after preemption cannot extend. At list prices that is at most about $0.90.
@@ -21,22 +24,9 @@ from pathlib import Path
 import modal
 
 REPO = Path(__file__).resolve().parents[1] if modal.is_local() else Path("/repo")
-HF_REPO = "ManmohanSharma/nanochat-d24"
-HF_REVISION = "33279b77a6b3582ef206287d1e91101118d66b58"  # the revision the r7 run pinned
-R7_RUN = "65f2c3e6e31540631f93ff74571c66a665332d6d"       # folder of Codex's r7 run on samosachaat-r7
 TIMEOUT = 50 * 60
 GPU = "L4"
-
-# (name, source, tag, step, where the files come from). In this order: the first two answer the main question.
-CHECKPOINTS = [
-    ("march-chat", "sft", "d24", 484, "hf"),           # March chat model, trained with MMLU x3 and GSM8K x4
-    ("r6", "sft", "d24-sft-r6", 754, "hf"),            # live model
-    ("base", "base", "d24", 5568, "hf"),               # pretraining only
-    ("cpt-16k", "base", "d24-cpt-16k", 1200, "hf"),    # continued pretraining, extended to 16K
-    ("r5", "sft", "d24-sft-r5", 831, "hf"),
-    ("r4", "sft", "d24-sft-r4", 759, "hf"),
-    ("r7", "sft", "d24-sft-r7", 147, "r7"),            # Codex's run, read from its volume
-]
+VENV_PYTHON = "/repo/.venv/bin/python"  # uv installs here; Modal's own Python cannot see it (see scripts/diagnose_job.py)
 
 app = modal.App("samosachaat-diagnose")
 results = modal.Volume.from_name("samosachaat-diagnose", create_if_missing=True)
@@ -51,77 +41,38 @@ if modal.is_local():
         image = image.add_local_dir(REPO / folder, f"/repo/{folder}", ignore=["**/__pycache__/**"])
 
 
-def fetch_files(base: Path, source: str, tag: str, step: int, origin: str) -> bool:
-    from huggingface_hub import hf_hub_download
-    folder = base / ("base_checkpoints" if source == "base" else "chatsft_checkpoints") / tag
-    folder.mkdir(parents=True, exist_ok=True)
-    names = [f"model_{step:06d}.pt", f"meta_{step:06d}.json"]
-    for name in names:
-        if (folder / name).exists():
-            continue
-        if origin == "r7":
-            src = Path("/r7") / R7_RUN / "checkpoints" / name
-            if not src.exists():
-                print(f"Skipping {tag}: {src} not found", flush=True)
-                return False
-            (folder / name).symlink_to(src)
-        else:
-            sub = "base_checkpoints" if source == "base" else "chatsft_checkpoints"
-            path = hf_hub_download(HF_REPO, f"{sub}/{tag}/{name}", revision=HF_REVISION, token=os.environ.get("HF_TOKEN"))
-            (folder / name).symlink_to(path)
-    return True
+@app.function(image=image, cpu=2, memory=4096, timeout=10 * 60, retries=0, max_containers=1)
+def check():
+    """No GPU: prove the scoring environment imports before any GPU time is paid for."""
+    subprocess.run([VENV_PYTHON, "-m", "scripts.diagnose_job", "--check"], cwd=REPO, check=True)
 
 
 @app.function(image=image, gpu=GPU, cpu=4, memory=16384, timeout=TIMEOUT, retries=0, max_containers=1,
               volumes={"/results": results, "/r7": r7_volume.read_only()},
               secrets=[modal.Secret.from_name("huggingface")])
 def diagnose(deadline: float, count: int, only: list):
-    import threading
-    from huggingface_hub import hf_hub_download
     # A restart after preemption gets a fresh timeout, so also stop at the absolute deadline
-    threading.Timer(max(1.0, deadline - time.time()), lambda: os._exit(3)).start()
-    base = Path("/tmp/nanochat")
-    os.environ["NANOCHAT_BASE_DIR"] = str(base)
-    os.chdir(REPO)
-    sys.path.insert(0, str(REPO))
-    (base / "tokenizer").mkdir(parents=True, exist_ok=True)
-    for name in ("tokenizer.pkl", "token_bytes.pt"):
-        target = base / "tokenizer" / name
-        if not target.exists():
-            target.symlink_to(hf_hub_download(HF_REPO, f"tokenizer/{name}", revision=HF_REVISION, token=os.environ.get("HF_TOKEN")))
-    from scripts.diagnose_mc import run
-    done = {}
-    for name, source, tag, step, origin in CHECKPOINTS:
-        if only and name not in only:
-            continue
-        out = Path("/results") / f"{name}.json"
-        if out.exists():
-            done[name] = "already scored"
-            continue
-        if time.time() > deadline - 6 * 60:
-            done[name] = "skipped: not enough time left"
-            continue
-        try:
-            if not fetch_files(base, source, tag, step, origin):
-                done[name] = "skipped: files not found"
-                continue
-            report = run(source, tag, step, str(out), count=count)
-            report["name"] = name
-            out.write_text(json.dumps(report))
-            done[name] = "scored"
-        except Exception as exc:  # one bad checkpoint must not stop the others
-            done[name] = f"failed: {exc!s:.300}"
-            print(f"{name} failed: {exc!r}", flush=True)
+    remaining = deadline - time.time()
+    if remaining <= 60:
+        raise TimeoutError("Deadline already passed")
+    env = dict(os.environ, NANOCHAT_BASE_DIR="/tmp/nanochat", PYTHONUNBUFFERED="1")
+    proc = subprocess.Popen([VENV_PYTHON, "-m", "scripts.diagnose_job", "--deadline", str(deadline),
+                             "--count", str(count), "--only", ",".join(only), "--results", "/results", "--r7-root", "/r7"],
+                            cwd=REPO, env=env)
+    try:
+        while proc.poll() is None:
+            if time.time() > deadline - 30:
+                proc.kill()
+                break
+            time.sleep(10)
+            results.commit()  # save each finished checkpoint as it lands
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
         results.commit()
-        # Free the disk: Hugging Face cache files are 4 GB each
-        for path in (base / "base_checkpoints").glob("*/*.pt"):
-            Path(os.path.realpath(path)).unlink(missing_ok=True)
-        for path in (base / "chatsft_checkpoints").glob("*/*.pt"):
-            if "/r7/" not in os.path.realpath(path):
-                Path(os.path.realpath(path)).unlink(missing_ok=True)
-    (Path("/results") / "status.json").write_text(json.dumps({"finished": time.time(), "checkpoints": done}, indent=1))
-    results.commit()
-    return done
+    status = Path("/results/status.json")
+    return json.loads(status.read_text()) if status.exists() else {"error": f"worker exit code {proc.returncode}"}
 
 
 def table(reports):
@@ -134,8 +85,13 @@ def table(reports):
 
 
 @app.local_entrypoint()
-def main(fetch: bool = False, count: int = 400, only: str = ""):
+def main(fetch: bool = False, check_only: bool = False, count: int = 400, only: str = ""):
     folder = REPO / "evals" / "diagnose" / "results"
+    if check_only or not fetch:
+        check.remote()  # costs a cent or two of CPU; stops here before any GPU if an import is missing
+        print("Environment check passed.", flush=True)
+    if check_only:
+        return
     if not fetch:
         names = [n for n in only.split(",") if n]
         call = diagnose.spawn(time.time() + TIMEOUT - 60, count, names)
@@ -148,6 +104,8 @@ def main(fetch: bool = False, count: int = 400, only: str = ""):
         (folder / Path(entry.path).name).write_bytes(data)
         if entry.path.endswith(".json") and not entry.path.endswith("status.json"):
             reports.append(json.loads(data))
+    sys.path.insert(0, str(REPO))
+    from scripts.diagnose_job import CHECKPOINTS
     order = [c[0] for c in CHECKPOINTS]
     reports.sort(key=lambda r: order.index(r["name"]) if r.get("name") in order else 99)
     text = table(reports)
