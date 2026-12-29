@@ -47,7 +47,7 @@ export function useAuth() {
     setLoggingOut(true); setLogoutError(false);
     try {
       await logoutSession();
-      clearToken(); setAuthenticated(false); setUser(null); router.push('/');
+      setAuthenticated(false); setUser(null); router.push('/');
     } catch {
       setLogoutError(true);
     } finally { setLoggingOut(false); }

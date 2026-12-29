@@ -185,3 +185,34 @@ def test_only_the_last_user_message_gets_the_facts():
     assert prepared[2]["content"].startswith("Facts to use") and prepared[2]["content"].endswith("\n\nWhat is Holi?")
     assert tool_classifier is True
     assert history[2]["content"] == "What is Holi?"
+
+
+@pytest.mark.parametrize("question", [
+    "What festival is being celebrated in Japan today?",
+    "What festival is it today in New York?",
+    "Tokyo: what's being celebrated today?",
+    "When is Diwali in London?",
+    "What's being celebrated on 10 January?",
+    "Which festival is on today and what is the weather?",
+])
+def test_indian_calendar_cannot_replace_other_local_dates_or_extra_questions(question):
+    assert festival_note(question, GANGAUR) is None
+
+
+def test_explicit_india_uses_its_own_festival_date():
+    note = festival_note("Which festival is being celebrated in India today?", GANGAUR)
+    assert note.answers_date
+    assert "Gangaur" in note.text
+
+
+def test_calendar_and_reader_can_have_different_dates_at_one_instant():
+    from datetime import datetime, timezone
+    from src.services.local_clock import resolve
+
+    clock = resolve("America/Los_Angeles", "en-US", datetime(2027, 4, 8, 18, 30, tzinfo=timezone.utc))
+    history = [{"role": "user", "content": "What festival is it today in India?"}]
+    prepared, classify = messages._prepare_history(history, thinking_mode=False, force_web_search=False, clock=clock)
+    system, facts, question = prepared[0]["content"].split("\n\n")
+    assert "2027-04-08" in system
+    assert "9 April 2027 in India" in facts and "Gangaur" in facts
+    assert not classify and question == history[0]["content"]

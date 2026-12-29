@@ -35,7 +35,7 @@ export default function ChatWindow() {
 
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
-  const [starting, setStarting] = useState(false);
+
   const [thinking, setThinking] = useState(false);
   const [search, setSearch] = useState(false);
 
@@ -97,7 +97,7 @@ export default function ChatWindow() {
 
   /* ---- sending ---- */
   const submit = useCallback(
-    async (raw: string, options: ReplyOptions) => {
+    (raw: string, options: ReplyOptions) => {
       const text = raw.trim();
       if (!text) return;
 
@@ -113,17 +113,8 @@ export default function ChatWindow() {
       }
 
       setNotice('');
-      let id = useChatStore.getState().currentConversationId;
-      if (!id) {
-        setStarting(true);
-        id = await createConversation();
-        setStarting(false);
-        if (!id) {
-          setDraft(text);
-          setNotice('A new chat could not be started. Your message is still in the box, so you can try again.');
-          return;
-        }
-      }
+      const id = useChatStore.getState().currentConversationId ?? createConversation();
+      if (useChatStore.getState().conversations.find(c => c.id === id)?.messages.at(-1)?.status === 'streaming') return;
       setDraft('');
       jumpToEnd();
       void send(id, text, options);
@@ -134,15 +125,10 @@ export default function ChatWindow() {
   const retry = useCallback(() => {
     if (!active || !last) return;
     const options = { thinking, search };
-    // A stopped or failed reply was never saved, so asking the server to regenerate
-    // would delete the reply before it. Send the question again instead.
-    if (last.status === 'stopped' || last.status === 'failed') {
-      const question = [...messages].reverse().find((m) => m.role === 'user');
-      if (question) void submit(question.content, options);
-    } else {
-      void regenerate(active.id, last.id, options);
-    }
-  }, [active, last, messages, regenerate, search, submit, thinking]);
+    const retrying = last.status === 'stopped' || last.status === 'failed';
+    const question = retrying ? [...messages].reverse().find(m => m.role === 'user') : undefined;
+    void regenerate(active.id, last.id, options, question);
+  }, [active, last, messages, regenerate, search, thinking]);
 
   const composer = (
     <div ref={composerRef}>
@@ -157,7 +143,7 @@ export default function ChatWindow() {
         onSubmit={() => submit(draft, { thinking, search })}
         onStop={() => active && stopReply(active.id)}
         isStreaming={isStreaming}
-        disabled={starting || active?.load === 'loading'}
+        disabled={!!active && active.load !== 'ready'}
         thinking={thinking}
         onToggleThinking={() => setThinking((v) => !v)}
         search={search}
@@ -169,7 +155,7 @@ export default function ChatWindow() {
 
   // A month lasts too long to take the theme's own words away.
   const greeting = moment?.kind === 'festival' ? moment.greeting : theme.greeting;
-  const season = <Season place={isNew ? 'home' : 'bar'} onAsk={(m) => submit(m.ask, { thinking, search })} />;
+  const season = <Season place={isNew ? 'home' : 'bar'} onAsk={(m) => !isStreaming && (!active || active.load === 'ready') && submit(m.ask, { thinking, search })} />;
 
   return (
     <section className="main relative flex min-w-0 flex-1 flex-col bg-page text-fg">
@@ -178,7 +164,7 @@ export default function ChatWindow() {
         <button type="button" onClick={toggleSidebar} aria-label="Open sidebar" className={clsx(barButton, 'menu2 md:hidden')}>
           <Menu size={20} />
         </button>
-        <span className="min-w-0 flex-1 truncate px-1 font-medium"><span className="md:hidden">{!isNew && active?.title}</span></span>
+        <span className="min-w-0 flex-1 truncate px-1 font-medium"><span className="md:hidden">{!isNew && !moment && active?.title}</span></span>
         {!isNew && season}
         <button type="button" onClick={() => setMode(mode === 'night' ? 'day' : 'night')} aria-label={mode === 'night' ? 'Switch to day' : 'Switch to night'} className={barButton}>
           {mode === 'night' ? <Sun size={19} /> : <Moon size={19} />}

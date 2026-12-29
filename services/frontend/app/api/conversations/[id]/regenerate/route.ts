@@ -31,6 +31,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       method: 'POST',
       headers: upstreamHeaders(req, traceId),
       body: JSON.stringify(body),
+      signal: req.signal,
     });
     // Errors pass through too: chat-api writes the detail of a 429 for the reader.
     return new Response(res.body, {
@@ -38,6 +39,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       headers: {
         'Content-Type': res.headers.get('content-type') ?? 'text/plain',
         'Cache-Control': 'no-cache, no-transform',
+        'X-Accel-Buffering': 'no',
         'x-trace-id': res.headers.get('x-trace-id') || traceId,
         ...(sessionTraceId ? { 'x-session-trace-id': sessionTraceId } : {}),
       },
