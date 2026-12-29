@@ -10,6 +10,7 @@ circle. After a refusal it gets one chance to answer from what it has.
 """
 from __future__ import annotations
 
+import codecs
 import json
 from typing import Callable, Iterable, Iterator
 
@@ -106,11 +107,15 @@ def generate_reply(
         idx = torch.tensor([ids], dtype=torch.long, device=device)
         return model(idx, kv_cache=cache, last_only=True)[0, -1]
 
-    def decode(ids: list[int]) -> str:
+    def decode_bytes(ids: list[int]) -> bytes:
         try:
-            return tokenizer.decode(ids)
+            return tokenizer.decode_bytes(ids)
         except Exception:
-            return ""
+            return b""
+
+    # One token can end in the middle of a character: Hindi letters take three bytes.
+    # Keep the first bytes until the rest arrives, or the reader sees broken characters.
+    utf8 = codecs.getincrementaldecoder("utf-8")(errors="replace")
 
     logits = feed(tokens)
     calls = [call_key(payload) for payload in earlier_calls]
@@ -139,7 +144,7 @@ def generate_reply(
             thinking_used += 1
         else:
             answer_used += 1
-        piece = decode([token])
+        piece = utf8.decode(decode_bytes([token]))
         text += piece
         if piece:
             yield "text", piece
@@ -161,6 +166,7 @@ def generate_reply(
             closed_for_model = True
             text += CLOSE_THINK
             thinking = False
+            utf8.reset()
             yield "text", CLOSE_THINK
 
         if calls or not max_tool_calls:
@@ -199,5 +205,6 @@ def generate_reply(
             yield "done", "context"
             return
         logits = feed(result_ids)
-        yield "text", decode(result_ids)
+        utf8.reset()
+        yield "text", decode_bytes(result_ids).decode("utf-8", errors="replace")
         text, since_tool, thinking_before = "", 0, thinking

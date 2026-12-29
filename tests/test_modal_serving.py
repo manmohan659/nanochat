@@ -167,6 +167,26 @@ def test_answer_budget_is_a_hard_limit(tokenizer):
     assert (text, reason) == ("a" * 100, "length")
 
 
+def test_characters_of_several_bytes_arrive_whole(tokenizer):
+    script = "<think>सोच 🤔</think>नमस्ते, आप कैसे हैं? ☕ café"
+    options = dict(answer_budget=500, thinking_budget=500, answer_reserve=500)
+    assert run(ScriptedModel(tokenizer, script), tokenizer, [1], **options) == (script, "stop")
+
+
+def test_a_half_character_does_not_spoil_what_the_server_adds(tokenizer):
+    # Three-byte letters: the thinking budget runs out inside the second one.
+    model = ScriptedModel(tokenizer, "<think>" + "न" * 50, then={"</think>": "ठीक है"})
+    text, _ = run(model, tokenizer, [1], answer_budget=100, thinking_budget=5)
+    assert text == "<think>न" + CLOSE_THINK + "ठीक है"
+
+
+def test_tool_result_in_hindi_is_whole(tokenizer):
+    script = "<|python_start|>q<|python_end|>"
+    model = ScriptedModel(tokenizer, script, then={"<|output_start|>": "दिल्ली"})
+    text, _ = run(model, tokenizer, [1], run_tool=lambda payload: "मौसम")
+    assert text == script + "<|output_start|>मौसम<|output_end|>दिल्ली"
+
+
 LINE = "Visit the City Museum in the evening, then head home.\n"
 
 
