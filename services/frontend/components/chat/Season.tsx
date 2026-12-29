@@ -9,7 +9,7 @@ import type { Moment } from '@/lib/season';
 
 /** Today's festival: a name to tap beside a small drawing. It stands on the message box of a new chat,
  *  and moves to the top bar once the chat begins. */
-export default function Season({ place, onAsk }: { place: 'home' | 'bar'; onAsk: (moment: Moment) => void }) {
+export default function Season({ place, busy, onAsk }: { place: 'home' | 'bar'; busy: boolean; onAsk: (moment: Moment) => void }) {
   const moment = useLookStore(selectMoment);
   const art = useLookStore((s) => s.seasonArt);
   const box = useRef<HTMLDialogElement>(null);
@@ -38,7 +38,7 @@ export default function Season({ place, onAsk }: { place: 'home' | 'bar'; onAsk:
               </li>
             ))}
           </ul>
-          <button type="button" className="season-ask" onClick={() => { box.current?.close(); onAsk(moment); }}>{moment.ask}</button>
+          <button type="button" className="season-ask" disabled={busy} onClick={() => { box.current?.close(); onAsk(moment); }}>{moment.ask}</button>
         </div>
       </dialog>
     </div>

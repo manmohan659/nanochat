@@ -104,3 +104,6 @@
 @container kmain (max-width:1007px){[data-dir=kanchi][data-view=chat] .top>span{color:#fffaf4}}
 /* on a phone the chat's title takes the place of the small kolam */
 @container kroom (max-width:767px){[data-dir=kanchi] .k-h{display:none}}
+/* narrow chats have no room beside the words, so the lamps go out with the dots */
+@container kroom (max-width:1007px){[data-dir=kanchi][data-view=chat] .k-lamps{display:none}}
+@media (max-height:510px){[data-dir=kanchi] .home .sugs{background:rgb(9 62 64/.92)}}

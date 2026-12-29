@@ -77,3 +77,4 @@
 [data-dir=dhaar] .dh-j>.dh-a{transform:translate(-22px,var(--hi))}[data-dir=dhaar] .dh-j>.dh-b{transform:translate(20px,0)}[data-dir=dhaar] .dh-j>path{transform:scaleY(0)}
 @media(min-width:761px) and (max-height:760px){[data-dir=dhaar]{--greet:400 44px/1 Shrikhand,serif}[data-dir=dhaar] .home h1{margin-bottom:18px}}
 @media(prefers-reduced-motion:reduce){[data-dir=dhaar] .stage *{transition-delay:0s!important}}
+@media (max-height:510px){[data-dir=dhaar][data-view=chat] .dh-low{opacity:0}}

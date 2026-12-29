@@ -101,3 +101,5 @@
 /* on a phone the top bar holds the chat's title, so the boat crosses just above the message box */
 @container (max-width:767px){[data-dir="bengal"][data-view=chat] .bn-scene{--cy:calc(100cqh - 114px - env(safe-area-inset-bottom));--rx:calc(100cqw - 62px);--lx:62px;--cs:.15}[data-dir="bengal"][data-view=chat] .bn-line{top:calc(var(--cy) - 7px)}}
 @media (max-width:767px){[data-dir="bengal"] .dock{padding-top:42px}}
+/* a phone on its side has no free water between the words and the message box */
+@media (max-height:510px){[data-dir="bengal"][data-view=chat] :is(.bn-scene,.bn-line){opacity:0}}
