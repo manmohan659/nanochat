@@ -177,6 +177,12 @@ def test_a_reply_that_circles_ends_at_the_third_copy(tokenizer):
     assert text == "".join(f"Day {n}:\n{LINE}" for n in range(1, 4))
 
 
+def test_blank_lines_between_copies_do_not_hide_them():
+    from _generate import is_circling  # real tokens can hold two line ends at once
+    assert is_circling((LINE + "\n") * 3) and not is_circling((LINE + "\n") * 2)
+    assert not is_circling("\n") and not is_circling("")
+
+
 @pytest.mark.parametrize("script", [
     f"{LINE}Something else.\n{LINE}The end.",
     "Yes.\n" * 9,

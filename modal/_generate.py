@@ -37,11 +37,11 @@ REPEAT_CHARS, REPEAT_LIMIT = 30, 3
 
 def is_circling(text: str) -> bool:
     """Whether the line that was just finished repeats earlier ones. Tables and code may repeat."""
-    lines = text.splitlines()
-    last = lines[-1].strip()
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    last = lines[-1] if lines else ""
     if len(last) < REPEAT_CHARS or last.startswith("|") or text.count("```") % 2:
         return False
-    return sum(line.strip() == last for line in lines) >= REPEAT_LIMIT
+    return lines.count(last) >= REPEAT_LIMIT
 
 
 def call_key(payload: str) -> str:
