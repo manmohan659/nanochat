@@ -201,10 +201,16 @@ MAX_INT_BITS = 1024
 
 
 def _safe_pow(a: Any, b: Any) -> Any:
-    # Integer powers are exact in Python, so 9**9**9 would run (almost) forever
+    # Integer powers are exact, so keep them to a printable size
     if isinstance(a, int) and isinstance(b, int) and abs(a) > 1 and b * abs(a).bit_length() > MAX_INT_BITS:
         raise ValueError("power too large")
     return a ** b
+
+
+def _safe_round(value: Any, digits: Any = None) -> Any:
+    if digits is not None and abs(digits) > 300:
+        raise ValueError("too many digits")
+    return round(value, digits)
 
 
 ALLOWED_BINOPS = {
@@ -226,7 +232,7 @@ ALLOWED_NAMES = {
 }
 ALLOWED_FUNCTIONS = {
     "abs": abs,
-    "round": round,
+    "round": _safe_round,
     "floor": math.floor,
     "ceil": math.ceil,
     "sqrt": math.sqrt,
@@ -300,7 +306,7 @@ class _SafeMathEvaluator:
 
 
 def _normalize_numeric_output(value: Any) -> Any:
-    # Anything else (complex numbers, integers too long to print) would crash when serialized
+    # Only real numbers of a printable size can be serialized
     if not isinstance(value, (int, float)):
         raise ValueError("result is not a real number")
     if isinstance(value, int) and value.bit_length() > MAX_INT_BITS:
