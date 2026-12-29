@@ -30,5 +30,5 @@ To see one on any day: `/chat?festival=gangaur`, or `/chat?day=2027-04-10`.
 ## Tests
 
 - `npm test` checks contrast, chart colours, dates, sources and that every theme and drawing is complete.
-- `npm run build && npm run test:screens` opens every theme in a real browser, by day and night, on two phones, a tablet and a desktop. It sends a message and looks for errors, sideways scrolling, buttons too small to tap and requests to other sites.
+- `npm run build && npm run test:screens` opens every theme in a real browser, by day and night, on two phones, a phone held sideways, a tablet and a desktop. It sends a message and looks for errors, sideways scrolling, buttons too small to tap and art that hides the words and requests to other sites.
   Add `-- --only thar --festival onam --shots /tmp/shots` to try one and keep the pictures.

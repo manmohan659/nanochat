@@ -169,7 +169,7 @@ export default function ChatWindow() {
 
   // A month lasts too long to take the theme's own words away.
   const greeting = moment?.kind === 'festival' ? moment.greeting : theme.greeting;
-  const season = <Season place={isNew ? 'home' : 'bar'} onAsk={(m) => submit(m.ask, { thinking, search })} />;
+  const season = <Season place={isNew ? 'home' : 'bar'} busy={isStreaming} onAsk={(m) => submit(m.ask, { thinking, search })} />;
 
   return (
     <section className="main relative flex min-w-0 flex-1 flex-col bg-page text-fg">

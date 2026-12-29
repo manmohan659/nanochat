@@ -53,6 +53,9 @@
   [data-dir] .side > .side-art, [data-dir] .dock p { display: none; }
   [data-dir] .home { padding-top: 12px; }
 }
+/* on short screens the art is right behind the suggestions */
+@media (max-height: 510px) { [data-dir] .sugs { background: rgb(var(--panel) / .92); border-radius: 16px; } }
+@media (max-width: 767px) and (max-height: 700px) { :is([data-dir="bengal"], [data-dir="safar"]) .sugs { background: rgb(var(--panel) / .92); border-radius: 16px; } }
 @media (prefers-reduced-motion: reduce) {
   [data-dir] *, [data-dir] *::before, [data-dir] *::after { animation: none !important; transition-duration: .01ms !important; }
 }
@@ -78,3 +81,4 @@
 
 /* a phone on its side: no room for both the greeting and the art, so the greeting is left to screen readers */
 @media (max-height:480px){.home h1{opacity:0}}
+.season-ask:disabled { opacity: .5; cursor: default; }

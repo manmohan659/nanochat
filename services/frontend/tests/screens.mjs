@@ -15,7 +15,7 @@ const shots = arg('shots');
 if (shots) mkdirSync(shots, { recursive: true });
 const all = [...readFileSync('themes/index.ts', 'utf8').matchAll(/slug: '([a-z]+)'/g)].map((m) => m[1]);
 const themes = arg('only') ? arg('only').split(',') : all;
-const SIZES = { phone: [390, 844], small: [360, 640], tablet: [820, 1180], desktop: [1440, 900] };
+const SIZES = { phone: [390, 844], small: [360, 640], tablet: [820, 1180], desktop: [1440, 900], sideways: [844, 390] };
 const API = 4611, WEB = 4612, ORIGIN = `http://localhost:${WEB}`;
 const CHAT = '11111111-1111-4111-8111-111111111111';
 
@@ -46,6 +46,7 @@ function api() {
 }
 
 const problems = [];
+let eye; // a blank page that reads the pixels of screenshots
 const jwt = ['{}', JSON.stringify({ sub: CHAT, name: 'Asha Rao', email: 'asha@example.com', exp: 4e9 }), 'x'].map((s) => Buffer.from(s).toString('base64url')).join('.');
 
 async function check(browser, theme, mode, size) {
@@ -90,12 +91,39 @@ async function check(browser, theme, mode, size) {
     found.forEach((f) => fail(`${screen}: ${f}`));
   };
 
+  /** Hides the words and looks at what is left behind them: art that would swallow the text fails here. */
+  const readable = async (screen, words, over) => {
+    const r = await words.evaluate((el) => {
+      const words = document.createRange();
+      words.selectNodeContents(el);
+      if (el.lastChild.nodeType === 3) words.selectNode(el.lastChild);
+      const b = words.getBoundingClientRect();
+      const top = document.querySelector('.top').getBoundingClientRect().bottom, dock = document.querySelector('.dock')?.getBoundingClientRect().top ?? innerHeight;
+      return { x: b.x, y: Math.max(b.y, top + 8), right: b.right, bottom: Math.min(b.bottom, dock, innerHeight), colour: getComputedStyle(el).color.match(/[\d.]+/g).slice(0, 3).map(Number) };
+    });
+    if (r.bottom - r.y < 8) return;
+    const hide = await page.addStyleTag({ content: over });
+    const png = await page.screenshot({ clip: { x: r.x, y: r.y, width: r.right - r.x, height: r.bottom - r.y } });
+    await hide.evaluate((e) => e.remove());
+    const lost = await eye.evaluate(async ([data, colour]) => {
+      const img = new Image(); img.src = `data:image/png;base64,${data}`; await img.decode();
+      const c = new OffscreenCanvas(img.width, img.height).getContext('2d'); c.drawImage(img, 0, 0);
+      const light = (r, g, b) => [r, g, b].map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const text = light(...colour), px = c.getImageData(0, 0, img.width, img.height).data;
+      let low = 0;
+      for (let i = 0; i < px.length; i += 4) { const l = light(px[i], px[i + 1], px[i + 2]); if ((Math.max(l, text) + 0.05) / (Math.min(l, text) + 0.05) < 4.5) low++; }
+      return low / (px.length / 4);
+    }, [png.toString('base64'), r.colour]);
+    if (lost > 0.005) fail(`${screen}: ${(lost * 100).toFixed(1)}% of the art behind the words is too close to their colour`);
+  };
+
   await page.goto(`${ORIGIN}/chat?festival=${festival}`);
   await page.waitForSelector('.composer');
   if (theme !== 'plain') await page.waitForSelector('.stage > *', { state: 'attached' });
   await settle();
   await sound('new chat');
   await shoot('1home');
+  for (const s of await page.locator('.sug').all()) await readable('suggestions', s, '.sug{color:transparent!important}');
   const box = await page.locator('.composer').boundingBox();
   if (!box || box.y + box.height > height - 40) fail('the message box is not in view on a new chat');
 
@@ -110,6 +138,7 @@ async function check(browser, theme, mode, size) {
 
   await page.locator('.sug').first().click();
   await page.waitForSelector('html[data-phase=think]');
+  if (!(await page.locator('.season-ask').isDisabled())) fail('the festival question can be asked while a reply is being written');
   await shoot('2think');
   await page.waitForFunction(() => window.phases.at(-1) === 'idle' && window.phases.includes('write'));
   const phases = await page.evaluate(() => window.phases.join(' '));
@@ -119,6 +148,7 @@ async function check(browser, theme, mode, size) {
   await settle();
   await sound('chat');
   await shoot('3chat');
+  await readable('reply', page.locator('.reply').last(), '.scroll-y *{visibility:hidden!important}');
   if ((await page.locator('.dock .composer').boundingBox()).y > height - 60) fail('the message box is cut off in a chat');
 
   if (width < 768) {
@@ -145,6 +175,7 @@ try {
   }
   const local = '/opt/pw-browsers/chromium';
   const browser = await chromium.launch(existsSync(local) ? { executablePath: local } : { channel: 'chrome' });
+  eye = await browser.newPage();
   const jobs = themes.flatMap((t) => ['night', 'day'].flatMap((m) => Object.keys(SIZES).map((s) => [t, m, s])));
   const count = jobs.length;
   await Promise.all(Array.from({ length: Math.min(8, availableParallelism()) }, async () => {
