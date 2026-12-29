@@ -33,10 +33,13 @@ function api() {
   return createServer(async (req, res) => {
     if (req.url.endsWith('/messages')) {
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      const who = JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub;
       for (const [i, token] of REPLY.entries()) {
         res.write(`data: ${JSON.stringify({ token })}\n\n`);
-        // Each phase must last long enough for a slow machine to draw it before the next begins.
-        await new Promise((r) => setTimeout(r, i < 5 ? 600 : 60));
+        await new Promise((r) => setTimeout(r, 60));
+        // A machine without a graphics card can draw late, so wait until this page has shown the phase.
+        const phase = { 0: 'think', 2: 'write', 3: 'tool', 5: 'write' }[i];
+        for (let n = 0; phase && now.get(who) !== phase && n < 200; n++) await new Promise((r) => setTimeout(r, 50));
       }
       return res.end('data: {"done":true}\n\n');
     }
@@ -47,7 +50,8 @@ function api() {
 
 const problems = [];
 let eye; // a blank page that reads the pixels of screenshots
-const jwt = ['{}', JSON.stringify({ sub: CHAT, name: 'Asha Rao', email: 'asha@example.com', exp: 4e9 }), 'x'].map((s) => Buffer.from(s).toString('base64url')).join('.');
+const now = new Map(); // which phase each open page shows
+const jwt = (sub) => ['{}', JSON.stringify({ sub, name: 'Asha Rao', email: 'asha@example.com', exp: 4e9 }), 'x'].map((s) => Buffer.from(s).toString('base64url')).join('.');
 
 async function check(browser, theme, mode, size) {
   const [width, height] = SIZES[size];
@@ -64,10 +68,11 @@ async function check(browser, theme, mode, size) {
     if (r.url().startsWith('http') && !r.url().startsWith(ORIGIN)) outside.push(r.url());
     const from = r.url().match(/\/themes\/([a-z]+)\//); if (from) art.add(from[1]);
   });
-  await page.route('**/api/auth/refresh', (r) => r.fulfill({ json: { access_token: jwt } }));
+  await page.route('**/api/auth/refresh', (r) => r.fulfill({ json: { access_token: jwt(at) } }));
+  await page.exposeFunction('shown', (phase) => { now.set(at, phase); });
   await page.addInitScript(([look, light]) => { localStorage.setItem('look', look); localStorage.setItem('theme', light);
     window.phases = [];
-    new MutationObserver(() => { const p = document.documentElement.dataset.phase; if (p && p !== window.phases.at(-1)) window.phases.push(p); }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-phase'] });
+    new MutationObserver(() => { const p = document.documentElement.dataset.phase; if (p && p !== window.phases.at(-1)) { window.phases.push(p); window.shown(p); if (p === 'think') window.askable = !document.querySelector('.season-ask')?.disabled; } }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-phase'] });
   }, [theme, mode === 'day' ? 'light' : 'dark']);
 
   const settle = () => page.waitForTimeout(size === 'small' ? 200 : 2300);
@@ -137,8 +142,8 @@ async function check(browser, theme, mode, size) {
   await page.keyboard.press('Escape');
 
   await page.locator('.sug').first().click();
-  await page.waitForSelector('html[data-phase=think]');
-  if (!(await page.locator('.season-ask').isDisabled())) fail('the festival question can be asked while a reply is being written');
+  await page.waitForFunction(() => window.phases.includes('think'));
+  if (await page.evaluate(() => window.askable)) fail('the festival question can be asked while a reply is being written');
   await shoot('2think');
   await page.waitForFunction(() => window.phases.at(-1) === 'idle' && window.phases.includes('write'));
   const phases = await page.evaluate(() => window.phases.join(' '));
