@@ -89,7 +89,8 @@ export default function ChatWindow() {
       });
 
       if (!res.ok || !res.body) {
-        throw new Error(`HTTP ${res.status}`);
+        const limited = res.status === 429 ? await res.json().catch(() => null) : null;
+        throw new Error(typeof limited?.detail === 'string' ? limited.detail : `HTTP ${res.status}`);
       }
 
       const reader = res.body.getReader();

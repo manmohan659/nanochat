@@ -101,13 +101,17 @@ class InferenceClient:
         # (e.g. ...-generate.modal.run) — POST to root.
         # Local inference service needs /generate appended.
         url = self.base_url
+        headers = self.headers
         if "modal.run" not in url:
             url = f"{url}/generate"
+        elif self._settings.modal_proxy_key:
+            headers["Modal-Key"] = self._settings.modal_proxy_key
+            headers["Modal-Secret"] = self._settings.modal_proxy_secret
 
         async with client.stream(
             "POST",
             url,
-            headers=self.headers,
+            headers=headers,
             json=payload,
         ) as response:
             yield response
