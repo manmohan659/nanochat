@@ -1,13 +1,27 @@
 'use client';
 
-import { memo, useMemo } from 'react';
+import { lazy, memo, Suspense, useMemo } from 'react';
 import { RotateCcw } from 'lucide-react';
-import Markdown from './Markdown';
+
 import CopyButton from './CopyButton';
 import { ThinkStep, ToolRow } from './Steps';
 import { useSmoothText } from '@/hooks/useSmoothText';
 import { parseReply } from '@/lib/reply';
 import type { Message, ReplyStats } from '@/types/chat';
+
+const Markdown = lazy(() => import('./Markdown').catch(() => ({
+  default: function OfflineReply({ text }: { text: string; typing: boolean }) {
+    return <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</p>;
+  },
+})));
+
+function Timestamp({ at }: { at: number }) {
+  const date = new Date(at);
+  if (!Number.isFinite(at)) return null;
+  return <time className="text-xs text-muted" dateTime={date.toISOString()} title={date.toLocaleString()}>
+    {date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+  </time>;
+}
 
 interface Props {
   message: Message;
@@ -22,7 +36,7 @@ const CUT_SHORT: Record<string, string> = {
 };
 
 function describeStats({ tokens, ms, model }: ReplyStats): string {
-  const parts = [`${tokens.toLocaleString('en-US')} tokens`];
+  const parts = [`${tokens.toLocaleString()} ${tokens === 1 ? 'token' : 'tokens'}`];
   if (ms > 0) parts.push(`${(ms / 1000).toFixed(1)} s`);
   if (model && model !== 'default') parts.push(model);
   return parts.join(' · ');
@@ -38,7 +52,7 @@ function Reply({ message, onRetry }: Props) {
   const incomplete = message.status === 'stopped' || message.status === 'failed';
 
   return (
-    <article aria-label="samosaChaat's reply" aria-busy={typing} className="group mb-8">
+    <article aria-label="samosaChaat's reply" aria-busy={typing} className="reply group mb-8">
       <div className="markdown-body">
         {blocks.length === 0 && typing && <p className="shimmer w-fit">Warming up</p>}
         {blocks.map((block, i) => {
@@ -46,7 +60,8 @@ function Reply({ message, onRetry }: Props) {
             return <ThinkStep key={i} content={block.content} running={!block.closed} ms={message.thinkingMs} />;
           }
           if (block.kind === 'tool') return <ToolRow key={i} step={block} />;
-          return <Markdown key={i} text={block.content} typing={typing} />;
+          const plain = <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{block.content}</p>;
+          return <Suspense key={i} fallback={plain}><Markdown text={block.content} typing={typing} /></Suspense>;
         })}
       </div>
 
@@ -57,7 +72,8 @@ function Reply({ message, onRetry }: Props) {
               {cutShort ?? (message.status === 'stopped' ? 'You stopped this reply. It will not be kept.' : message.error)}
             </p>
           )}
-          <div className="-ml-2 mt-2 flex items-center gap-1">
+          <div className="-ml-2 mt-2 flex flex-wrap items-center gap-1">
+            <Timestamp at={message.createdAt} />
             {answer && <CopyButton text={answer} label="Copy reply" />}
             {onRetry && (
               <button type="button" onClick={onRetry} className={retryButton}>
@@ -66,7 +82,7 @@ function Reply({ message, onRetry }: Props) {
               </button>
             )}
             {message.stats && message.stats.tokens > 0 && (
-              <span className="px-2 text-xs tabular-nums text-muted">{describeStats(message.stats)}</span>
+              <span className="px-2 text-xs tabular-nums text-muted max-sm:hidden">{describeStats(message.stats)}</span>
             )}
           </div>
         </>
@@ -78,10 +94,11 @@ function Reply({ message, onRetry }: Props) {
 export default memo(function MessageBubble(props: Props) {
   if (props.message.role !== 'user') return <Reply {...props} />;
   return (
-    <div className="mb-8 flex justify-end">
-      <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl bg-raised px-5 py-2.5 leading-7 text-fg [overflow-wrap:anywhere] md:max-w-[75%]">
+    <div className="user mb-8 flex flex-col items-end gap-1">
+      <p className="max-w-[85%] whitespace-pre-wrap rounded-3xl bg-raised px-5 py-2.5 leading-7 text-fg [overflow-wrap:anywhere] md:max-w-[75%]">
         {props.message.content}
-      </div>
+      </p>
+      <Timestamp at={props.message.createdAt} />
     </div>
   );
 });

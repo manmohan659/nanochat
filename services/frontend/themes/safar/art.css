@@ -1,0 +1,33 @@
+[data-dir="safar"] .sf-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+[data-dir="safar"] .brand,[data-dir="safar"] .box h3,[data-dir="safar"] .box header b,[data-dir="safar"] .reply h2,[data-dir="safar"] .calc b,[data-dir="safar"] .ctl b,[data-dir="safar"] .me i{font-weight:600}
+[data-dir="safar"] .brand b{font-size:20px}
+/* words over the painting: dark by day, pale under the rain cloud and at night */
+[data-dir="safar"][data-view=home] .home,[data-dir="safar"][data-view=home] .top .ib{color:#1e1b2e;transition:color .45s}
+[data-dir="safar"] .home .sug{color:inherit}
+[data-dir="safar"][data-view=home][data-ink=pale] .home,[data-dir="safar"][data-view=home][data-ink=pale] .top .ib,[data-dir="safar"][data-view=home][data-mode=night] .home,[data-dir="safar"][data-view=home][data-mode=night] .top .ib{color:#fff;--sf-ink:#dfe3f7;--sf-blue:#9cc3f2;--sf-sun:#ffd05e;--sf-rose:#f58bab;--sf-leaf:#9fe0c4}
+[data-dir="safar"] .home .sug:hover,[data-dir="safar"][data-view=home] .top .ib:hover{background:rgb(255 255 255/.34)}
+[data-dir="safar"][data-ink=pale] .home .sug:hover,[data-dir="safar"][data-mode=night] .home .sug:hover,[data-dir="safar"][data-view=home][data-ink=pale] .top .ib:hover,[data-dir="safar"][data-mode=night][data-view=home] .top .ib:hover{background:rgb(255 255 255/.12)}
+[data-dir="safar"] .home .composer{background:rgb(var(--page));border-color:transparent;color:rgb(var(--fg))}
+[data-dir="safar"] .home .composer:focus-within{border-color:rgb(var(--accent))}
+/* the strip of land has its own ground under the composer */
+[data-dir="safar"] .dock{padding-bottom:104px}
+@media(max-width:760px){[data-dir="safar"] .dock{padding-bottom:82px}}
+/* the stops, at the foot of the sidebar */
+[data-dir="safar"] .side-art{container-type:size}
+[data-dir="safar"] .sf-route{position:absolute;left:20px;bottom:16px;width:220px;height:152px;color:rgb(var(--muted))}
+[data-dir="safar"] .sf-line{position:absolute;left:0;top:0;width:24px;height:150px;opacity:.6}
+[data-dir="safar"] .sf-route b{position:absolute;left:36px;font:600 15px/24px var(--display);transition:color .5s,transform .7s var(--ease)}
+[data-dir="safar"] .sf-route b:nth-of-type(1){top:4px}[data-dir="safar"] .sf-route b:nth-of-type(2){top:44px}[data-dir="safar"] .sf-route b:nth-of-type(3){top:84px}[data-dir="safar"] .sf-route b:nth-of-type(4){top:124px}
+[data-dir="safar"] .sf-pos{position:absolute;left:5px;top:3px;width:13px;height:26px;border-radius:6px 6px 3px 3px/9px 9px 3px 3px;background:linear-gradient(var(--sf-blue) 62%,var(--sf-sun) 62% 78%,var(--sf-blue) 78%);transform:rotate(180deg);transition:translate 1.4s cubic-bezier(.45,0,.2,1)}
+[data-dir="safar"][data-region=south] .sf-pos{translate:0 40px}[data-dir="safar"][data-region=east] .sf-pos{translate:0 80px}[data-dir="safar"][data-region=north] .sf-pos{translate:0 120px}
+[data-dir="safar"][data-region=thar] [data-r=thar],[data-dir="safar"][data-region=south] [data-r=south],[data-dir="safar"][data-region=east] [data-r=east],[data-dir="safar"][data-region=north] [data-r=north]{color:rgb(var(--fg));transform:translateX(4px)}
+@container (max-height:176px){[data-dir="safar"] .sf-route{display:none}}
+/* small drawings */
+[data-dir="safar"] .sf-ties{animation:safar-ties .7s linear infinite}@keyframes safar-ties{to{stroke-dashoffset:8}}
+[data-dir="safar"] .sf-run{animation:safar-run .7s ease-in-out infinite alternate}@keyframes safar-run{to{transform:translateY(-.6px)}}
+[data-dir="safar"] .sf-swing{transform-origin:14px 3px;animation:safar-swing 1.1s ease-in-out infinite alternate}@keyframes safar-swing{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+[data-dir="safar"] .sf-arm{transform-origin:8.300px 7.800px;animation:safar-arm 1.8s cubic-bezier(.5,0,.3,1) infinite alternate}@keyframes safar-arm{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(42deg)}}
+[data-dir="safar"] .step:not(.run) :is(.sf-ties,.sf-run,.sf-swing,.sf-arm){animation:none}
+[data-dir="safar"][data-view=chat] .dock p{animation:safar-in .5s .95s ease-out both}@keyframes safar-in{from{opacity:0}}
+/* short windows: the words draw together so the land keeps its own ground */
+@media(max-height:820px) and (min-width:761px){[data-dir="safar"]{--home-top:2vh;--greet:700 clamp(35px,3.8vw,48px)/1.08 var(--display)}[data-dir="safar"] .home h1{margin-bottom:18px}[data-dir="safar"] .home .sugs{margin-top:8px}[data-dir="safar"] .home .sug{min-height:44px}}

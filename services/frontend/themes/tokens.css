@@ -1,0 +1,61 @@
+/* Colours, type and spacing of every theme. Always loaded, so a page has its colours before its art arrives.
+ * data-dir is the theme and data-mode is day or night; both sit on <html> (see lib/look-init.ts).
+ * scripts/test_looks.cjs checks contrast and chart colours for each block here. */
+[data-dir]{--on-accent:255 255 255;--display:"Inter Variable",ui-sans-serif,system-ui,sans-serif;--ease:cubic-bezier(.22,.8,.2,1);--r:14px}
+[data-dir][data-mode=night]{--on-accent:20 12 0}
+
+[data-dir="thar"]{--page:240 246 243;--panel:250 252 250;--raised:225 236 231;--line:197 214 208;--fg:27 30 72;--muted:80 86 120;--accent:160 22 62;--on-accent:255 247 236;
+ --series-1:#c2264f;--series-2:#3448a8;--series-3:#058b79;--series-4:#b07d1c;--series-5:#8a4fa0;--series-6:#d9657c;
+ --display:"Rozha One",Georgia,serif;--greet:400 clamp(38px,4.7vw,60px)/1.04 var(--display);--home-top:27vh;--home-top-phone:22vh;--r:12px;
+ --code-k:#a0163e;--code-s:#0b6e63;font-synthesis:none;
+ --k-hide:#a8683a;--k-far:#7a4526;--k-red:#b51f45;--k-pale:#fff3dc;--k-cloth:#12766c;--k-line:#f3dcae;--k-blue:#2c3f97;--k-turban:#ffd56b;--k-white:#fff;
+ --w-wall:#7fa9d8;--w-edge:#5c88be;--w-stone:#f4e7cc;--w-stone2:#e2cfa9;--w-red:#b51f45;--w-dark:#1b2766;--w-lamp:#f0c765;--w-flame:#fff3dc;--w-shut:#12766c;--w-shut2:#0b564f;--w-pierce:#8a7a86;--w-shadow:#5a85bd}
+[data-dir="thar"][data-mode=night]{--page:17 23 60;--panel:22 29 73;--raised:34 43 98;--line:52 62 121;--fg:246 235 215;--muted:178 181 212;--accent:91 206 174;--on-accent:9 20 44;
+ --series-1:#e0506f;--series-2:#6f86ea;--series-3:#2b9f8b;--series-4:#c08f2e;--series-5:#a56cc4;--series-6:#e79aa2;
+ --code-k:#f28ba0;--code-s:#7fdcc2;
+ --k-hide:#dcc294;--k-far:#a5865f;--k-red:#d63f66;--k-cloth:#239683;--k-line:#f0dcb4;--k-blue:#6f86ea;--k-turban:#f6d27a;
+ --w-wall:#263387;--w-edge:#1c276d;--w-stone:#b9a7ab;--w-stone2:#948197;--w-red:#a02650;--w-dark:#f0c765;--w-lamp:#f0c765;--w-flame:#fffaf0;--w-pierce:#1b2460;--w-shadow:#1a2468}
+[data-dir=kanchi]{--page:253 251 252;--panel:248 244 247;--raised:241 234 239;--line:227 216 223;--fg:36 14 28;--muted:108 82 98;--accent:160 14 82;--on-accent:255 250 246;
+ --series-1:#b3175f;--series-2:#0090a3;--series-3:#c27a00;--series-4:#6a4bb0;--series-5:#4f9410;--series-6:#c9603a;
+ --display:Arima,Georgia,serif;--greet:500 clamp(36px,4.3vw,58px)/1.12 var(--display);--home-text:left;--home-top:9vh;--home-top-phone:5vh;--r:12px;
+ --code-k:#a00e52;--code-s:#0a6a73;
+ --flour:#fffaf4;--slide:cubic-bezier(.62,.02,.2,1);}
+[data-dir=kanchi][data-mode=night]{--page:15 12 20;--panel:23 19 30;--raised:35 29 44;--line:52 45 64;--fg:241 236 240;--muted:170 160 176;--accent:104 208 202;--on-accent:4 34 38;
+ --series-1:#e8538f;--series-2:#1a9ea5;--series-3:#cf8d14;--series-4:#8f78e6;--series-5:#63a02c;--series-6:#d9704a;
+ --code-k:#f48ab4;--code-s:#7ed3cd;--flour:#ffe9c2}
+[data-dir="bengal"]{--page:235 242 238;--panel:244 248 246;--raised:220 231 227;--line:196 211 208;--fg:17 27 62;--muted:71 86 110;--accent:176 20 46;--on-accent:255 250 246;
+ --series-1:#2f5aa0;--series-2:#b81c38;--series-3:#17997f;--series-4:#b77d10;--series-5:#8a4fa3;--series-6:#5d87a8;
+ --display:Rakkas,Georgia,serif;--greet:400 clamp(36px,4.7vw,60px)/1.04 var(--display);
+ --home-top:36vh;--home-top-phone:32vh;--r:16px;--code-k:#b0142e;--code-s:#176a58;
+ --bn-ink:17 27 62;--bn-red:196 22 44;--bn-lamp:255 201 87;--bn-paper:247 250 248;--bn-rainink:52 82 130;font-synthesis:none}
+[data-dir="bengal"][data-mode=night]{--page:9 22 46;--panel:13 29 58;--raised:23 43 78;--line:42 66 106;--fg:232 239 243;--muted:153 174 200;--accent:255 201 87;--on-accent:28 20 4;
+ --series-1:#5b8fd8;--series-2:#d9485f;--series-3:#33b096;--series-4:#c98f22;--series-5:#a874cf;--series-6:#8f9c33;--code-k:#ff97a2;--code-s:#7fd0b8;
+ --bn-ink:150 180 210;--bn-red:206 44 62;--bn-paper:20 38 70;--bn-rainink:120 156 196}
+[data-dir="kashmir"]{--page:242 244 238;--panel:233 238 230;--raised:221 229 220;--line:199 210 201;--fg:26 38 45;--muted:75 90 95;--accent:166 47 24;--on-accent:255 250 240;
+ --series-1:#c63d1f;--series-2:#4a66ad;--series-3:#1f8a6d;--series-4:#c98a12;--series-5:#8a4fa3;--series-6:#c9707c;
+ --display:Gotu,"Gill Sans",Optima,sans-serif;--greet:400 clamp(38px,4.7vw,60px)/1.06 var(--display);--home-top:7.500vh;--home-top-phone:clamp(84px,13.500vh,116px);--home-text:left;--r:12px;--code-k:#a62f18;--code-s:#1c6b57;
+ --k-sky:#cfe0d6;--k-lake:#c3d8d2;--k-verm:#cf3f20;--k-gold:#ffd58a;--k-gold2:#e2a336;--k-snow:#fbf8ee;--k-slate:#6c7ba6;--k-ink:#38304a;--k-green:#2f7560}
+[data-dir="kashmir"][data-mode=night]{--page:17 26 36;--panel:13 21 30;--raised:29 41 54;--line:46 60 75;--fg:232 238 236;--muted:156 172 180;--accent:240 134 92;--on-accent:36 12 8;
+ --series-1:#e0603c;--series-2:#6286d6;--series-3:#2f9e80;--series-4:#bd8a25;--series-5:#a56cc4;--series-6:#8f9c33;--code-k:#f0a07c;--code-s:#86c9b2;
+ --k-verm:#de6240;--k-gold:#ffdf9f;--k-gold2:#e0a94a;--k-snow:#e8eef0;--k-slate:#8c9fca;--k-ink:#c3cdd8;--k-green:#5aa88d}
+[data-dir="kutch"]{--page:244 245 241;--panel:236 239 238;--raised:225 230 232;--line:203 211 216;--fg:20 30 62;--muted:78 88 114;--accent:158 40 38;--on-accent:255 252 246;
+ --series-1:#b23a30;--series-2:#2d5796;--series-3:#b07a12;--series-4:#008f7e;--series-5:#8a4a86;--series-6:#5c6f2c;
+ --display:Rasa,Georgia,serif;--greet:400 clamp(46px,5vw,70px)/.98 Farsan,Rasa,serif;
+ --home-justify:flex-end;--home-top:24px;--home-top-phone:24px;--home-text:left;--r:12px;--code-k:#9e2826;--code-s:#1b6a62;
+ --k-shell:#f4f5f1;--k-blush:#1c2f63;--k-coral:#1c2f63;--k-rose:#b23a30;--k-must:#1c2f63;--k-glass:#f4f5f1;--k-glass2:#9db1cc;--k-ink:#1c2f63;--k-steel:#5a6f96;--k-line:#8fa2bd}
+[data-dir="kutch"][data-mode=night]{--page:11 13 27;--panel:16 19 37;--raised:29 33 57;--line:46 51 80;--fg:240 236 229;--muted:164 167 188;--accent:241 128 104;--on-accent:34 8 14;
+ --series-1:#e2596a;--series-2:#5b84d6;--series-3:#c48a1e;--series-4:#12a08f;--series-5:#a86cc0;--series-6:#7f9a3c;--code-k:#f2917a;--code-s:#e3b45e;
+ --k-shell:#f6e9df;--k-blush:#f3b6a2;--k-coral:#ec7f66;--k-rose:#d8485a;--k-must:#e3a63a;--k-glass:#e3e9f0;--k-glass2:#59678a;--k-ink:#4a5ba3;--k-steel:#cfd3de;--k-line:#4a5381}
+[data-dir=dhaar]{--page:254 253 249;--panel:255 255 255;--raised:247 238 212;--line:229 217 186;--fg:42 17 16;--muted:112 80 62;--accent:158 46 26;--on-accent:255 250 240;
+ --series-1:#a63d22;--series-2:#2a46c4;--series-3:#c08200;--series-4:#7a2f86;--series-5:#2f9e6b;--series-6:#c2457a;
+ --display:Shrikhand,Georgia,serif;--greet:400 clamp(43px,6vw,88px)/1 Shrikhand,serif;
+ --home-justify:flex-end;--home-top:56px;--home-top-phone:56px;--home-text:left;--r:10px;--code-k:#9e2e1a;--code-s:#1f5f4c;--dh-pig:237 176 28;--dh-ink:255 253 246}
+[data-dir=dhaar][data-mode=night]{--page:12 16 46;--panel:18 24 66;--raised:30 39 98;--line:50 61 130;--fg:247 243 232;--muted:171 178 220;--accent:244 182 48;--on-accent:36 14 16;
+ --series-1:#e0703f;--series-2:#5f86f0;--series-3:#b98a12;--series-4:#a34fb8;--series-5:#2bab84;--series-6:#d4629b;--code-k:#f4b630;--code-s:#7fd6bd;--dh-pig:31 53 176}
+[data-dir="safar"]{--page:252 252 253;--panel:245 246 249;--raised:234 237 243;--line:215 219 229;--fg:30 27 46;--muted:90 88 110;--accent:31 86 168;--on-accent:255 255 255;
+ --series-1:#c23b6b;--series-2:#1f7fc4;--series-3:#b87c00;--series-4:#1c8a6a;--series-5:#6e5bc4;--series-6:#e0705a;--code-k:#a92f5e;--code-s:#14695a;
+ --display:Laila,Georgia,serif;--home-top:8.5vh;--home-top-phone:6vh;--greet:700 clamp(35px,4.3vw,57px)/1.08 var(--display);
+ --sf-ink:#33304a;--sf-blue:#1f56a8;--sf-sun:#f2b632;--sf-rose:#d2456f;--sf-leaf:#1c8a6a;--sf-pane:#eaf4fb;--sf-dark:#1e1b2e;font-synthesis:none}
+[data-dir="safar"][data-mode=night]{--page:18 19 34;--panel:24 26 45;--raised:36 39 64;--line:51 55 86;--fg:238 236 244;--muted:168 168 196;--accent:255 201 101;--on-accent:32 24 40;
+ --series-1:#df6090;--series-2:#4a90dc;--series-3:#bf8a1c;--series-4:#2fa07c;--series-5:#9079e0;--series-6:#e27c62;--code-k:#ff9dbd;--code-s:#8fd9b8;
+ --sf-ink:#b9b7d6;--sf-blue:#5b93e0;--sf-sun:#ffc965;--sf-rose:#e8688f;--sf-leaf:#5fc79e;--sf-pane:#1b2140}

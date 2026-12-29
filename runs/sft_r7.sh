@@ -13,6 +13,7 @@ export NANOCHAT_BASE_DIR="${NANOCHAT_BASE_DIR:-$HOME/.cache/nanochat}"
 NPROC="${NPROC:-1}"
 PY="${PY:-python3}"
 HF_REPO="${HF_REPO:-ManmohanSharma/nanochat-d24}"
+export HF_REVISION="${HF_REVISION:-33279b77a6b3582ef206287d1e91101118d66b58}"
 WORK="${WORK:-$NANOCHAT_BASE_DIR/r7}"
 DATASETS="$WORK/hf/datasets"
 R6_STEP=754
@@ -37,14 +38,18 @@ repo, dest, base = sys.argv[1:]
 for f in ["datasets/distilled/reasoning_v2.jsonl", "datasets/distilled/persona.jsonl", "datasets/tool_use/sft_train.jsonl",
           "datasets/desserts/sft_train.jsonl", "datasets/generated/creator_convs.jsonl",
           "datasets/generated/r6_train.jsonl", "datasets/generated/r6_val.jsonl"]:
-    hf_hub_download(repo, f, local_dir=dest)
+    hf_hub_download(repo, f, revision=os.environ["HF_REVISION"], local_dir=dest)
 # chat_sft starts from base_checkpoints, eval reads chatsft_checkpoints: same r6 files, two places
 r6 = "chatsft_checkpoints/d24-sft-r6"
 for f in [f"{r6}/model_000754.pt", f"{r6}/meta_000754.json", "tokenizer/tokenizer.pkl", "tokenizer/token_bytes.pt"]:
+    if f.endswith(".pt") and f.startswith(r6) and os.getenv("SKIP_WEIGHTS") == "1":
+        continue
     target = os.path.join(base, f)
     if not os.path.exists(target):
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        shutil.copy2(hf_hub_download(repo, f), target)
+        shutil.copy2(hf_hub_download(repo, f, revision=os.environ["HF_REVISION"]), target)
+if os.getenv("SKIP_WEIGHTS") == "1":
+    sys.exit(0)
 init = os.path.join(base, "base_checkpoints/d24-sft-r7-init")
 os.makedirs(init, exist_ok=True)
 for name in ("model_000754.pt", "meta_000754.json"):
@@ -98,7 +103,8 @@ evaluate() {
 
 case "${1:-}" in
     data) data ;;
+    preview) SKIP_WEIGHTS=1 data ;;
     train) train ;;
     eval) evaluate ;;
-    *) echo "usage: $0 data|train|eval" >&2; exit 2 ;;
+    *) echo "usage: $0 data|preview|train|eval" >&2; exit 2 ;;
 esac

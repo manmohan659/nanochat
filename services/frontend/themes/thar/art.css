@@ -1,0 +1,48 @@
+/* Thar */
+
+
+/* the picture */
+[data-dir="thar"] .stage>*{position:absolute;display:block;left:0;will-change:transform,opacity}
+[data-dir="thar"] .stage>.sky-night,[data-dir="thar"] .stage>.sky-day{top:0;width:100%;height:36%}
+[data-dir="thar"] .sky-night{background:url(/themes/thar/sky-night.webp) 50% 0/max(100%,900px) 100% no-repeat}
+[data-dir="thar"] .sky-day{background:rgb(190 219 212);height:62%!important}
+[data-dir="thar"] .moon{top:0;width:78px;height:78px}
+[data-dir="thar"] .flock{top:0;width:200px;height:90px}[data-dir="thar"] .flock svg{width:100%;height:100%;display:block;overflow:visible}
+[data-dir="thar"] .far,[data-dir="thar"] .near{top:0;transform-origin:0 0}
+[data-dir="thar"] .far img,[data-dir="thar"] .near img{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity 1.1s ease-in-out}
+[data-dir="thar"] .far::after{content:"";position:absolute;left:0;right:0;top:98.5%;height:80%;background:#ead9b4}[data-dir="thar"][data-mode=night] .far::after{background:#7d1530}
+[data-dir="thar"] .far::after{transition:background-color 1.1s ease-in-out}
+[data-dir="thar"] .stage .d{opacity:1}[data-dir="thar"] .stage .n{opacity:0;transition:opacity .01s 1.15s}[data-dir="thar"][data-mode=night] .stage .d{opacity:0}[data-dir="thar"][data-mode=night] .stage .n{opacity:1;transition:none}
+[data-dir="thar"] .troop{top:0;width:100%;height:340px}[data-dir="thar"] .troop canvas{position:absolute;left:0;top:0;height:340px;display:block}[data-dir="thar"] .troop .sh{opacity:.5}[data-dir="thar"][data-mode=night] .troop .sh{opacity:.6}
+/* the horizon keeps a narrow strip of its own above the composer, outside the scrolling text */
+[data-dir="thar"] .dock{padding-top:46px;padding-bottom:8px}
+[data-dir="thar"] .dock p{color:rgb(70 48 50)}[data-dir="thar"][data-mode=night] .dock p{color:rgb(243 214 200)}
+[data-dir="thar"] .home h1{letter-spacing:-.012em;margin-bottom:26px;animation-delay:.42s}
+[data-dir="thar"] .home .composer{border-color:transparent}
+[data-dir="thar"] .composer{background:rgb(255 253 247)}[data-dir="thar"][data-mode=night] .composer{background:rgb(24 31 78)}
+[data-dir="thar"] .dock .composer{border-color:transparent}[data-dir="thar"] .composer:focus-within{border-color:rgb(var(--accent))}
+[data-dir="thar"] .home .sug:hover{background:rgb(255 253 247/.55)}[data-dir="thar"][data-mode=night] .home .sug:hover{background:rgb(24 31 78/.4)}
+[data-dir="thar"][data-mode=night] .home .sug{--k-red:#ee6d88;--k-cloth:#48bda4;--k-blue:#9fb0ff}
+/* type: Rozha is all black and hairline, so it only speaks at size */
+[data-dir="thar"] .brand{font:400 19px/1 var(--display)}[data-dir="thar"] .me i{font-weight:400}
+[data-dir="thar"] .reply h2{font:400 25px/1.25 var(--display)}[data-dir="thar"] .box header b{font-weight:400;font-size:19px}[data-dir="thar"] .box h3{font:400 23px/1.25 var(--display)}[data-dir="thar"] .calc b{font-weight:400;font-size:27px}[data-dir="thar"] .ctl b{font-weight:400;font-size:24px}
+[data-dir="thar"] .box header b[style]{font:14px ui-monospace,Menlo,monospace!important}
+[data-dir="thar"] .user p{background:rgb(160 22 62);color:rgb(255 247 236);border-radius:22px 22px 6px 22px}[data-dir="thar"][data-mode=night] .user p{background:rgb(125 21 48);color:rgb(250 232 214)}
+/* beside "Thinking" a camel walks; its eight strides are drawn, then shown in turn */
+[data-dir="thar"] .thar-think .tf{opacity:0}[data-dir="thar"] .thar-think .tf:first-child{opacity:1}
+[data-dir="thar"] .run .thar-think .tf{animation:thar-stride 1.440s step-end infinite;animation-delay:calc(var(--i)*.18s - 1.440s)}
+@keyframes thar-stride{0%{opacity:1}12.5%,100%{opacity:0}}
+[data-dir="thar"] .run .thar-think .tb{animation:thar-sway .72s ease-in-out infinite alternate}@keyframes thar-sway{from{transform:translateY(-1.500px)}to{transform:translateY(1.800px)}}
+[data-dir="thar"] .td{transform-box:fill-box;transform-origin:center}[data-dir="thar"] .run .td{animation:thar-dot 1.800s ease-in-out infinite;animation-delay:calc(var(--i)*.13s)}@keyframes thar-dot{0%,60%,100%{transform:scale(1)}25%{transform:scale(.35)}}
+[data-dir="thar"] .tl{transform-origin:14px 1px}[data-dir="thar"] .run .tl{animation:thar-swing 1.500s ease-in-out infinite alternate}@keyframes thar-swing{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+/* the window at the foot of the sidebar */
+[data-dir="thar"] .thar-window{position:absolute;left:0;bottom:0;width:272px;height:400px;display:block}
+[data-dir="thar"] .thar-window path{transition:fill 1.1s ease-in-out}
+[data-dir="thar"] .thar-window .lit{opacity:0;transition:opacity .9s ease-in-out}[data-dir="thar"][data-mode=night] .thar-window .lit{opacity:1}
+[data-dir="thar"] .shut{transition:transform 1.1s cubic-bezier(.45,0,.2,1)}[data-dir="thar"] .shut.l{transform-origin:112px 0}[data-dir="thar"] .shut.r{transform-origin:164px 0}[data-dir="thar"] .shut{transform:scaleX(.96)}[data-dir="thar"][data-mode=night] .shut{transform:scaleX(.13)}
+[data-dir="thar"][data-mode=night] .shut path{--w-shut:#0f4f55;--w-shut2:#0b3b46}
+[data-dir="thar"] .ws{transform-origin:138px 0;transition:transform 1.2s ease-in-out}[data-dir="thar"][data-mode=night] .ws{transform:scaleX(-1)}
+[data-dir="thar"] .me{border-top-color:transparent}
+@media(max-height:700px){[data-dir="thar"] .thar-window{transform:translateY(40px)}}
+@media(max-width:760px){[data-dir="thar"] .dock{padding-top:40px}}
+@media(prefers-reduced-motion:reduce){[data-dir="thar"] .run .thar-think .tf:first-child{opacity:1}}

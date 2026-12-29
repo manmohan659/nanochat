@@ -82,3 +82,13 @@ reads charts and cards. Both are plain functions, tested by `npm run test:reply`
   `quadratic` or `interest`. The model names it and gives numbers. It never supplies code.
 - Model text is untrusted. HTML is shown as text, only http(s) links work, and images become
   links, so that text from a web page cannot send a chat to another server through an image address.
+
+## Festivals and months
+
+`seasons/calendar.json` lists the festivals and the craft of each month: names, dates, facts and their sources. The app uses it to pick the season, and chat-api adds its facts to questions about a festival.
+
+- Dates are in India time, and `end` is included. `main` is the main day when it is not the first one.
+- `"provisional": true` marks a date that depends on the moon, or a year for which no official list was out yet.
+- Never guess a date. Leave the year out until a source gives it, and check that the source is for India: calendars made for another country can be a day off.
+- Add the next year's dates each December. Gangaur and Losar have none for 2028 yet.
+- `npm run test:seasons` checks the file.

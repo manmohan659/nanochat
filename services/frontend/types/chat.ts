@@ -21,6 +21,7 @@ export interface Message {
 }
 
 export interface Conversation {
+  pendingCreation?: boolean;
   id: string;
   title: string;
   messages: Message[];

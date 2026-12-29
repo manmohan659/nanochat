@@ -1,0 +1,107 @@
+/* Kashmir. Pigments: celadon sky, snow, rose, slate violet, deodar green, crocus, chinar vermilion, poplar gold. */
+
+
+[data-dir="kashmir"] img{max-width:none;user-select:none}
+/* day and night are two paintings of the same scene, one laid over the other */
+[data-dir="kashmir"] .k-n{opacity:0;transition:opacity 1.3s ease-in-out}[data-dir="kashmir"][data-mode=night] .k-n{opacity:1}
+
+[data-dir="kashmir"] .k{position:absolute;inset:0;overflow:hidden;container-type:size;--W:max(100cqw,820px);--hz:77cqh;--fx:.5;--bw:clamp(270px,49cqw,800px)}
+[data-dir="kashmir"] .k>*,[data-dir="kashmir"] .ks>*{position:absolute}
+[data-dir="kashmir"] .k-scene{inset:0;opacity:1;transition:opacity .55s ease-out}
+[data-dir="kashmir"][data-view=chat] .k-scene{opacity:0;transition:opacity .75s ease-in .7s}
+[data-dir="kashmir"] .k-sky,[data-dir="kashmir"] .k-water{position:absolute;inset:0;background:#cfe0d6}
+[data-dir="kashmir"] .k-water{top:var(--hz);background:#c3d8d2}
+[data-dir="kashmir"] :is(.k-sky,.k-water)::after{content:"";position:absolute;inset:0;background:#16222f;opacity:0;transition:opacity 1.3s ease-in-out}
+[data-dir="kashmir"] .k-water::after{background:#142230}
+[data-dir="kashmir"][data-mode=night] :is(.k-sky,.k-water)::after{opacity:1}
+[data-dir="kashmir"] .k-sc{position:absolute;top:var(--hz);left:calc(50cqw - var(--W)*var(--fx));width:var(--W);height:0}
+[data-dir="kashmir"] .k-up,[data-dir="kashmir"] .k-dn{position:absolute;left:0;width:100%;height:calc(var(--W)*.38);overflow:hidden}
+[data-dir="kashmir"] .k-up{bottom:0}[data-dir="kashmir"] .k-dn{top:0}
+[data-dir="kashmir"] .k-l{position:absolute;left:0;width:100%;transition:transform 1.25s cubic-bezier(.3,.05,.25,1)}
+[data-dir="kashmir"] .k-l img{display:block;width:100%}[data-dir="kashmir"] .k-l .k-n{position:absolute;inset:0}
+[data-dir="kashmir"] .k-up .k-l{bottom:0}[data-dir="kashmir"] .k-dn .k-l{top:0}
+/* rising: the near bank first, the snow last. sinking: the snow first. a hill and its reflection always meet at the waterline */
+[data-dir="kashmir"] .k-slate{transition-delay:.08s}[data-dir="kashmir"] .k-rose{transition-delay:.18s}[data-dir="kashmir"] .k-snow{transition-delay:.3s}
+[data-dir="kashmir"][data-view=chat] .k-l{transition:transform 1.15s cubic-bezier(.5,0,.6,1)}
+[data-dir="kashmir"][data-view=chat] .k-rose{transition-delay:.08s}[data-dir="kashmir"][data-view=chat] .k-slate{transition-delay:.18s}[data-dir="kashmir"][data-view=chat] .k-shore{transition-delay:.28s}
+[data-dir="kashmir"][data-view=chat] .k .k-up .k-l{transform:translateY(102%)}[data-dir="kashmir"][data-view=chat] .k .k-dn .k-l{transform:translateY(-102%)}
+/* boats */
+[data-dir="kashmir"] :is(.k-hb,.k-sh){position:absolute;aspect-ratio:1300/745;transition:transform 3.200s cubic-bezier(.4,0,.2,1)}
+[data-dir="kashmir"] :is(.k-hb,.k-sh) img{position:absolute}
+[data-dir="kashmir"] .k-hb{width:clamp(130px,calc(var(--W)*.165),250px);left:4.500%;top:0;transform:translateY(-50%)}
+[data-dir="kashmir"] .k-hb img{left:3.692%;top:6.174%;width:90.692%}[data-dir="kashmir"] .k-hb .k-lamp{left:41.308%;top:27.114%;width:38.385%;opacity:0;transition:opacity .3s}
+[data-dir="kashmir"][data-mode=night] .k-lamp{opacity:1!important;transition:opacity .7s ease-out 1.100s!important}
+[data-dir="kashmir"] .k-sh img{left:1.308%;top:16.779%;width:94.615%}
+[data-dir="kashmir"] .k .k-sh{width:clamp(74px,calc(var(--W)*.082),130px);left:43%;top:clamp(14px,3.600cqh,36px);transform:translateY(-50%)}
+[data-dir="kashmir"][data-mode=night] .k .k-sh{transform:translate(calc(var(--W)*-.205),-50%)}
+/* stars, and the same stars in the lake at the same depth */
+[data-dir="kashmir"] .k-st,[data-dir="kashmir"] .k-sr{position:absolute;left:0;width:100%;fill:#dfe8ea;opacity:0;transition:opacity .5s}
+[data-dir="kashmir"] .k-st{bottom:0}[data-dir="kashmir"] .k-sr{top:0;fill:#93a8b4}
+[data-dir="kashmir"][data-mode=night] :is(.k-st,.k-sr){opacity:1;transition:opacity 1.200s ease-out .6s}
+[data-dir="kashmir"][data-view=chat] .k .k-sr{opacity:0;transition:opacity .4s}
+/* mist */
+[data-dir="kashmir"] .k-mist>div{position:absolute;width:74%;opacity:0;transition:transform 1.300s cubic-bezier(.3,.1,.3,1),opacity .7s ease-out}
+[data-dir="kashmir"] .k-mist img{width:100%;display:block}[data-dir="kashmir"] .k-mist .k-n{position:absolute;left:0;top:0}
+[data-dir="kashmir"] .k-c1{left:-16%;bottom:-20px;transform:translate(-22%,34%)}[data-dir="kashmir"] .k-c2{right:-20%;bottom:-34px;transform:translate(24%,40%)}[data-dir="kashmir"] .k-c3{left:18%;bottom:-70px;transform:translate(8%,60%)}
+[data-dir="kashmir"][data-view=chat] .k-mist>div{opacity:1;transform:none;transition:transform 1.500s cubic-bezier(.2,.5,.3,1),opacity .55s ease-out .1s}
+
+/* the bough: only as much of it stays as the margin beside the text can hold */
+[data-dir="kashmir"] .k{--m:calc((100cqw - 816px)/2)}
+[data-dir="kashmir"] .k-bough{top:0;right:0;width:var(--bw);transition:transform 1.400s cubic-bezier(.35,0,.15,1)}
+[data-dir="kashmir"] .k-bough img{display:block;width:100%}[data-dir="kashmir"] .k-bough .k-n{position:absolute;inset:0}
+[data-dir="kashmir"][data-view=chat] .k-bough{transform:translateX(calc(var(--bw) - var(--m) + 14px))}
+/* loose leaves: x, y and spin each keep their own time, so the path curves */
+[data-dir="kashmir"] .k-loose{inset:0;--s:min(100px,calc(var(--m)*.52))}
+[data-dir="kashmir"] .k-lf{position:absolute;left:0;top:0;width:var(--s);transform:translateX(calc(100cqw - var(--bw)*var(--hx)));opacity:0;transition:transform 1.300s cubic-bezier(.3,0,.3,1),opacity .3s ease-in .7s}
+[data-dir="kashmir"] .k-lf>div{transform:translateY(calc(var(--bw)*var(--hy)));transition:transform 1.250s cubic-bezier(.4,0,.2,1)}
+[data-dir="kashmir"] .k-lf>div>div{transform:rotate(var(--r0));transition:transform 1.300s ease-in-out;position:relative}
+[data-dir="kashmir"] .k-lf img{display:block;width:100%}[data-dir="kashmir"] .k-lf .k-n{position:absolute;inset:0}
+[data-dir="kashmir"][data-view=chat] .k-lf{opacity:1;transform:translateX(calc(var(--cx) - 50%));transition:transform 1.750s cubic-bezier(.35,.1,.25,1) var(--dl),opacity .15s linear var(--dl)}
+[data-dir="kashmir"][data-view=chat] .k-lf>div{transform:translateY(calc(100cqh - var(--cy)));transition:transform 1.750s cubic-bezier(.45,.15,.45,.98) var(--dl)}
+[data-dir="kashmir"][data-view=chat] .k-lf>div>div{transform:rotate(var(--r1)) scaleY(var(--fy));transition:transform 1.750s cubic-bezier(.3,.3,.3,1) var(--dl)}
+[data-dir="kashmir"] .k-lf0{--hx:.36;--hy:.34;--r0:170deg;--cx:calc(var(--m)*.4);--cy:104px;--r1:-72deg;--fy:.82;--dl:.05s}
+[data-dir="kashmir"] .k-lf1{--hx:.52;--hy:.32;--r0:200deg;--cx:calc(var(--m)*.72);--cy:74px;--r1:-262deg;--fy:.7;--dl:.16s}
+[data-dir="kashmir"] .k-lf2{--hx:.2;--hy:.5;--r0:160deg;--cx:calc(var(--m)*.24);--cy:172px;--r1:24deg;--fy:.9;--dl:.26s}
+[data-dir="kashmir"] .k-lf3{--hx:.3;--hy:.4;--r0:190deg;--cx:calc(100cqw - var(--m)*.3);--cy:96px;--r1:64deg;--fy:.75;--dl:.2s}
+[data-dir="kashmir"] .k-lf4{--hx:.16;--hy:.52;--r0:150deg;--cx:calc(100cqw - var(--m)*.68);--cy:78px;--r1:248deg;--fy:.88;--dl:.34s}
+/* thinking: one more leaf comes down the margin, turning */
+[data-dir="kashmir"] .k-fall{top:0;right:calc(var(--m)*.3);width:min(84px,calc(var(--m)*.5));opacity:0;transition:opacity .7s}
+[data-dir="kashmir"] .k-fall img{display:block;width:100%}[data-dir="kashmir"] .k-fall .k-n{position:absolute;inset:0}
+[data-dir="kashmir"] .k-fall>div{animation:kashmir-fall 6.500s linear infinite paused}[data-dir="kashmir"] .k-fall>div>div{position:relative;animation:kashmir-turn 6.500s ease-in-out infinite paused}
+[data-dir="kashmir"][data-view=chat][data-phase=think] .k-fall{opacity:1}
+[data-dir="kashmir"][data-view=chat][data-phase=think]:not(.k-hidden) :is(.k-fall>div,.k-fall>div>div){animation-play-state:running}
+@keyframes kashmir-fall{0%{transform:translate(0,36cqh);opacity:0}7%{opacity:1}25%{transform:translate(-26px,48cqh)}50%{transform:translate(18px,62cqh)}75%{transform:translate(-18px,77cqh)}90%{opacity:1}100%{transform:translate(6px,90cqh);opacity:0}}
+@keyframes kashmir-turn{0%{transform:rotate(170deg) scaleX(1)}25%{transform:rotate(215deg) scaleX(.25)}50%{transform:rotate(150deg) scaleX(-.95)}75%{transform:rotate(205deg) scaleX(-.2)}100%{transform:rotate(180deg) scaleX(1)}}
+/* no margins: the bough hangs above the picture, only its lowest leaves reach into the top strip */
+@container (max-width:1039px){[data-dir="kashmir"] :is(.k-loose,.k-fall){display:none}
+ [data-dir="kashmir"][data-view=chat] .k-bough{transform:translate(-24cqw,calc(-100% + 46px))}}
+@container (max-width:1000px){[data-dir="kashmir"] .k .k-st{clip-path:inset(calc(100% - 180px) 0 0)}}
+@container (max-height:770px) and (min-width:561px) and (min-height:561px){[data-dir="kashmir"] .k-scene{--hz:87cqh}}
+@container (max-width:560px){[data-dir="kashmir"] .k .k-sc{--W:660px;--fx:.5}[data-dir="kashmir"] .k-scene{--hz:86cqh}[data-dir="kashmir"] .k .k-hb{left:22.5%}[data-dir="kashmir"] .k .k-sh{left:55%}[data-dir="kashmir"][data-mode=night] .k .k-sh{transform:translate(-50px,-50%)}}
+@container (max-width:560px) and (max-height:560px){[data-dir="kashmir"] .k-scene{--hz:78cqh}}
+
+/* sidebar: where the picture goes while you read */
+[data-dir="kashmir"] .ks{position:absolute;left:0;right:0;bottom:0;height:min(100%,290px);overflow:hidden;container-type:size;--W:620px;--hz:calc(100cqh - 88px);--fx:.235}
+[data-dir="kashmir"] .ks .k-water{background:#d3e1da}[data-dir="kashmir"] .ks .k-snow{display:none}
+[data-dir="kashmir"] .ks .k-up .k-l{transform:translateY(102%)}[data-dir="kashmir"] .ks .k-dn .k-l{transform:translateY(-102%)}
+[data-dir="kashmir"][data-view=chat] .ks .k-l{transform:none;transition:transform 1.500s cubic-bezier(.3,.05,.25,1) .5s}
+[data-dir="kashmir"] .ks .k-sh{width:138px;left:20%;top:28px;transform:translate(-22%,-58%)}[data-dir="kashmir"][data-view=chat] .ks .k-sh{transform:translate(0,-58%)}
+
+/* shared parts, in the same hand */
+[data-dir="kashmir"] .home h1{max-width:8.500em;margin-bottom:24px;letter-spacing:-.012em}
+[data-dir="kashmir"][data-view=home] .top .ib{background:rgb(var(--panel)/.92)}
+[data-dir="kashmir"] .home .composer{background:rgb(var(--page));border-color:transparent;box-shadow:0 1px 0 rgb(var(--line))}
+[data-dir="kashmir"] .home .composer:focus-within{border-color:rgb(var(--accent))}
+[data-dir="kashmir"] :is(.brand,.brand b,.reply h2,.box h3,.box header b,.calc b,.ctl b,.me i){font-weight:400}
+[data-dir="kashmir"] .brand{font-size:17px}[data-dir="kashmir"] .reply h2{font-size:25px}[data-dir="kashmir"] .box h3{font-size:22px}[data-dir="kashmir"] .box header b{font-size:18px}
+[data-dir="kashmir"] .user p{border-radius:24px 24px 8px 24px}
+/* small drawings */
+[data-dir="kashmir"] .k-think{overflow:visible}[data-dir="kashmir"] .k-think g{transform-box:fill-box;transform-origin:center}
+[data-dir="kashmir"] .run .k-tdrift{animation:kashmir-td 3.200s ease-in-out infinite}[data-dir="kashmir"] .run .k-tturn{animation:kashmir-tt 3.200s ease-in-out infinite}[data-dir="kashmir"] .run .k-trip{animation:kashmir-tr 3.200s ease-out infinite;transform-origin:14px 26px}
+@keyframes kashmir-td{0%{transform:translate(-3px,-9px);opacity:0}14%{opacity:1}36%{transform:translate(4px,-3px)}62%{transform:translate(-3px,2px)}84%{transform:translate(1px,4px);opacity:1}100%{transform:translate(1px,5px);opacity:0}}
+@keyframes kashmir-tt{0%{transform:rotate(-30deg) scaleX(1)}30%{transform:rotate(18deg) scaleX(.15)}55%{transform:rotate(-14deg) scaleX(-1)}78%{transform:rotate(12deg) scaleX(-.3)}100%{transform:rotate(0) scaleX(1)}}
+@keyframes kashmir-tr{0%,74%{transform:scaleX(.2);opacity:0}84%{opacity:1}100%{transform:scaleX(1.200);opacity:0}}
+[data-dir="kashmir"] .run .k-row{animation:kashmir-row 2.600s ease-in-out infinite alternate}@keyframes kashmir-row{0%{transform:translate(-3px,0)}50%{transform:translate(0,-.7px)}100%{transform:translate(3px,0)}}
+[data-dir="kashmir"] .run .k-bead{animation:kashmir-bead 1.800s cubic-bezier(.5,0,.2,1) infinite alternate}[data-dir="kashmir"] .run .k-b1{animation-delay:-.6s}[data-dir="kashmir"] .run .k-b2{animation-delay:-1.200s}@keyframes kashmir-bead{0%,25%{transform:none}75%,100%{transform:translateX(8px)}}
+/* on short phones the hills stand behind the suggestions, so those get their own ground */
+@media(max-width:760px) and (max-height:780px){[data-dir="kashmir"] .sugs{background:rgb(var(--page));border-radius:20px}}

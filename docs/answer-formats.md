@@ -108,3 +108,28 @@ correct (values match, code runs). r8 is worth deploying if, against r7:
 What this cannot fix: the rows are templates, so wording far from them may still get the wrong format, and a model
 of this size may miscopy long or many-digit numbers. If intent is good but `correct` is low, have the server copy
 the numbers from the message instead of adding more rows.
+
+### As one unattended Modal job
+
+`modal/r8.py` does the three steps on one H100, with nobody watching. It needs an approval for each attempt,
+because it costs money, and it needs a finished r7 run on the `samosachaat-r7` volume, which it only reads.
+
+```bash
+modal run --detach modal/r8.py --r7 <full r7 commit> --approve-minutes 120
+modal volume get samosachaat-r8 /<r8 commit>/status.json -       # is it working? "trained" appears once the model is saved
+modal volume get samosachaat-r8 /<r8 commit>/comparison.json -   # scores so far, and which are missing
+modal volume get samosachaat-r8 /<r8 commit>/checkpoints ./r8    # the model
+```
+
+- **Cost:** at most about $9.50: 120 minutes at Modal's list price on 29 December 2026 (H100 $0.001192, four cores
+  $0.0000524 and 32 GiB $0.000071 per second). Image build and start-up are extra and small. The likely time is 50 to
+  100 minutes, or $4 to $8: r7 needed 66 minutes for data, training and most scores of two models. This limits time, not
+  the invoice, so set a spending limit in Modal for a strict ceiling.
+- **What ends the billing:** the job stops itself 90 seconds before the deadline, and Modal kills it at 120 minutes.
+  There are no retries. Modal may restart a container it has taken back, but the deadline stays the same.
+- **What is saved:** training snapshots every 25 steps, then the finished model, all before scoring starts. Scores and
+  logs are saved about once a minute. The intent test for r8, r7 and r6 runs first, GSM8K last.
+- **If it stops early:** 10 minutes after the old deadline, run it from the same commit with `--attempt 2`, which needs
+  a new approval. It continues from the last snapshot and repeats only unfinished scores.
+- **Same data as r7:** r7's data files are not kept on its volume, so the job rebuilds them from the pinned Hugging Face
+  revision and refuses to train if they differ from the hashes that r7 recorded.

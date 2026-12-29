@@ -1,21 +1,26 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, Menu, SquarePen } from 'lucide-react';
+import { ArrowDown, Menu, Moon, SquarePen, Sun } from 'lucide-react';
 import MessageBubble from './MessageBubble';
 import Suggestions from './Suggestions';
 import ChatInput from './ChatInput';
+import Season from './Season';
+import { Stage } from './Art';
 import { useChatStore } from '@/store/chatStore';
-import { useAuth } from '@/hooks/useAuth';
+import { selectMoment, selectTheme, useLookStore } from '@/store/lookStore';
+import { useGlide } from '@/hooks/useGlide';
 import { stopReply, useReply, type ReplyOptions } from '@/hooks/useReply';
 import { parseSlashCommand } from '@/lib/slashCommands';
+import { replyPhase } from '@/lib/reply';
+import clsx from 'clsx';
 import type { Message } from '@/types/chat';
 
 const NO_MESSAGES: Message[] = [];
 const NEAR_BOTTOM = 80;
+const barButton = 'ib flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:text-fg';
 
 export default function ChatWindow() {
-  const { user } = useAuth();
   const {
     conversations,
     currentConversationId,
@@ -30,7 +35,7 @@ export default function ChatWindow() {
 
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
-  const [starting, setStarting] = useState(false);
+
   const [thinking, setThinking] = useState(false);
   const [search, setSearch] = useState(false);
 
@@ -42,6 +47,15 @@ export default function ChatWindow() {
   const last = messages[messages.length - 1];
   const isStreaming = last?.status === 'streaming';
   const isNew = !active || (active.load === 'ready' && messages.length === 0);
+
+  /* ---- the theme's art follows what the chat is doing ---- */
+  const theme = useLookStore(selectTheme);
+  const moment = useLookStore(selectMoment);
+  const { mode, setMode } = useLookStore();
+  const view = isNew ? 'home' : 'chat';
+  const phase = isStreaming ? replyPhase(last.content) : 'idle';
+  useEffect(() => useLookStore.setState({ view, phase }), [view, phase]);
+  const composerRef = useGlide<HTMLDivElement>(view);
 
   /* ---- scrolling: follow the reply, unless the reader has scrolled up ---- */
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -83,7 +97,7 @@ export default function ChatWindow() {
 
   /* ---- sending ---- */
   const submit = useCallback(
-    async (raw: string, options: ReplyOptions) => {
+    (raw: string, options: ReplyOptions) => {
       const text = raw.trim();
       if (!text) return;
 
@@ -99,17 +113,8 @@ export default function ChatWindow() {
       }
 
       setNotice('');
-      let id = useChatStore.getState().currentConversationId;
-      if (!id) {
-        setStarting(true);
-        id = await createConversation();
-        setStarting(false);
-        if (!id) {
-          setDraft(text);
-          setNotice('A new chat could not be started. Your message is still in the box, so you can try again.');
-          return;
-        }
-      }
+      const id = useChatStore.getState().currentConversationId ?? createConversation();
+      if (useChatStore.getState().conversations.find(c => c.id === id)?.messages.at(-1)?.status === 'streaming') return;
       setDraft('');
       jumpToEnd();
       void send(id, text, options);
@@ -120,18 +125,13 @@ export default function ChatWindow() {
   const retry = useCallback(() => {
     if (!active || !last) return;
     const options = { thinking, search };
-    // A stopped or failed reply was never saved, so asking the server to regenerate
-    // would delete the reply before it. Send the question again instead.
-    if (last.status === 'stopped' || last.status === 'failed') {
-      const question = [...messages].reverse().find((m) => m.role === 'user');
-      if (question) void submit(question.content, options);
-    } else {
-      void regenerate(active.id, last.id, options);
-    }
-  }, [active, last, messages, regenerate, search, submit, thinking]);
+    const retrying = last.status === 'stopped' || last.status === 'failed';
+    const question = retrying ? [...messages].reverse().find(m => m.role === 'user') : undefined;
+    void regenerate(active.id, last.id, options, question);
+  }, [active, last, messages, regenerate, search, thinking]);
 
   const composer = (
-    <>
+    <div ref={composerRef}>
       {notice && (
         <p role="status" className="mb-3 whitespace-pre-wrap rounded-xl border border-line bg-panel px-4 py-3 text-sm text-muted">
           {notice}
@@ -143,44 +143,50 @@ export default function ChatWindow() {
         onSubmit={() => submit(draft, { thinking, search })}
         onStop={() => active && stopReply(active.id)}
         isStreaming={isStreaming}
-        disabled={starting || active?.load === 'loading'}
+        disabled={!!active && active.load !== 'ready'}
         thinking={thinking}
         onToggleThinking={() => setThinking((v) => !v)}
         search={search}
         onToggleSearch={() => setSearch((v) => !v)}
         focusKey={currentConversationId}
       />
-    </>
+    </div>
   );
 
-  const firstName = user?.name && !user.name.includes('@') ? user.name.split(' ')[0] : '';
+  // A month lasts too long to take the theme's own words away.
+  const greeting = moment?.kind === 'festival' ? moment.greeting : theme.greeting;
+  const season = <Season place={isNew ? 'home' : 'bar'} busy={isStreaming} onAsk={(m) => (!active || active.load === 'ready') && submit(m.ask, { thinking, search })} />;
 
   return (
-    <section className="relative flex min-w-0 flex-1 flex-col bg-page text-fg">
-      <header className="flex h-14 shrink-0 items-center justify-between px-2 md:hidden">
-        <button type="button" onClick={toggleSidebar} aria-label="Open sidebar" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:text-fg">
+    <section className="main relative flex min-w-0 flex-1 flex-col bg-page text-fg">
+      <Stage chat={currentConversationId ?? ''} />
+      <header className="top flex h-14 shrink-0 items-center gap-1 px-2">
+        <button type="button" onClick={toggleSidebar} aria-label="Open sidebar" className={clsx(barButton, 'menu2 md:hidden')}>
           <Menu size={20} />
         </button>
-        <span className="min-w-0 truncate font-medium">{isNew ? 'samosaChaat' : active?.title}</span>
-        <button type="button" onClick={() => selectConversation(null)} aria-label="New chat" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:text-fg">
+        <span className="min-w-0 flex-1 truncate px-1 font-medium"><span className="md:hidden">{!isNew && !moment && active?.title}</span></span>
+        {!isNew && season}
+        <button type="button" onClick={() => setMode(mode === 'night' ? 'day' : 'night')} aria-label={mode === 'night' ? 'Switch to day' : 'Switch to night'} className={barButton}>
+          {mode === 'night' ? <Sun size={19} /> : <Moon size={19} />}
+        </button>
+        <button type="button" onClick={() => selectConversation(null)} aria-label="New chat" className={clsx(barButton, 'md:hidden')}>
           <SquarePen size={19} />
         </button>
       </header>
 
       {isNew ? (
-        <div className="flex flex-1 flex-col overflow-y-auto px-4">
-          <div className="mx-auto my-auto w-full max-w-3xl pb-[12vh] pt-6">
-            <h1 className="mb-8 text-center text-[1.75rem] font-normal leading-tight tracking-tight md:text-[2rem]">
-              {firstName ? `What shall we cook up, ${firstName}?` : 'What shall we cook up?'}
-            </h1>
+        <div className="scroll-y nice-scrollbar flex-1 overflow-y-auto">
+          <div className="home">
+            <h1 className="rise">{greeting}</h1>
+            {season}
             {composer}
             <Suggestions onPick={(prompt, options) => submit(prompt, { thinking, search, ...options })} />
           </div>
         </div>
       ) : (
         <>
-          <div ref={scrollRef} className="nice-scrollbar flex-1 overflow-y-auto px-4 [overflow-anchor:none]">
-            <div ref={contentRef} className="mx-auto max-w-3xl pb-4 pt-6 md:pt-10">
+          <div ref={scrollRef} className="scroll-y nice-scrollbar flex-1 overflow-y-auto px-4 [overflow-anchor:none]">
+            <div ref={contentRef} className="mx-auto max-w-3xl pb-4 pt-6 md:pt-4">
               {active?.load === 'loading' && <p className="shimmer w-fit">Opening the chat</p>}
               {active?.load === 'failed' && (
                 <p className="text-muted">
@@ -197,7 +203,7 @@ export default function ChatWindow() {
               ))}
             </div>
           </div>
-          <div className="relative px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+          <div className="dock px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
             {away && (
               <button
                 type="button"

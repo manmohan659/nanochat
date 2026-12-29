@@ -17,6 +17,8 @@ dependencies = [
     "structlog>=24.4.0",
     "cachetools>=5.5.0",
     "prometheus-fastapi-instrumentator>=7.0.0",
+    # Legacy zone names some browsers send (Asia/Calcutta) are missing from newer system tzdata
+    "tzdata>=2025.2",
 ]
 
 [dependency-groups]

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Iterable
 
 import sqlalchemy as sa
@@ -140,8 +140,19 @@ async def append_message(
     token_count: int | None = None,
     model_tag: str | None = None,
     inference_time_ms: int | None = None,
+    message_id: uuid.UUID | None = None,
+    replace_id: uuid.UUID | None = None,
+    title: str | None = None,
 ) -> Message:
+    # Replace only the exact reply regenerated, in the same transaction as its successor.
+    if replace_id is not None:
+        removed = await session.execute(sa.delete(Message).where(
+            Message.conversation_id == conversation_id, Message.id == replace_id, Message.role == "assistant"
+        ))
+        if not removed.rowcount:
+            raise ValueError("Reply changed during regeneration")
     message = Message(
+        id=message_id or uuid.uuid4(),
         conversation_id=conversation_id,
         role=role,
         content=content,
@@ -150,6 +161,10 @@ async def append_message(
         inference_time_ms=inference_time_ms,
     )
     session.add(message)
+    changes = {"updated_at": datetime.now(timezone.utc)}
+    if title:
+        changes["title"] = title
+    await session.execute(sa.update(Conversation).where(Conversation.id == conversation_id).values(**changes))
     await session.commit()
     await session.refresh(message)
     return message
@@ -164,6 +179,7 @@ async def build_history_for_inference(
     session: AsyncSession,
     *,
     conversation_id: uuid.UUID,
+    exclude: uuid.UUID | None = None,
 ) -> list[dict[str, str]]:
     """Return the newest whole messages that fit the configured budgets.
 
@@ -180,6 +196,8 @@ async def build_history_for_inference(
         .order_by(Message.created_at.desc(), Message.id.desc())
         .limit(max_history)
     )
+    if exclude is not None:
+        stmt = stmt.where(Message.id != exclude)
     result = await session.execute(stmt)
     newest_first = list(result.scalars().all())
 
@@ -197,24 +215,10 @@ async def build_history_for_inference(
     return [{"role": m.role, "content": m.content} for m in selected]
 
 
-async def delete_last_assistant_message(
-    session: AsyncSession,
-    *,
-    conversation_id: uuid.UUID,
-) -> bool:
-    stmt = (
-        sa.select(Message)
-        .where(
-            Message.conversation_id == conversation_id,
-            Message.role == "assistant",
-        )
-        .order_by(Message.created_at.desc(), Message.id.desc())
-        .limit(1)
-    )
-    result = await session.execute(stmt)
-    last = result.scalar_one_or_none()
-    if last is None:
-        return False
-    await session.delete(last)
-    await session.commit()
-    return True
+async def latest_turn(session: AsyncSession, conversation_id: uuid.UUID) -> tuple[Message | None, Message | None]:
+    """The last question and its optional answer. Never reach back past an unanswered question."""
+    result = await session.scalars(sa.select(Message).where(Message.conversation_id == conversation_id)
+                                   .order_by(Message.created_at.desc(), Message.id.desc()).limit(2))
+    rows = list(result)
+    reply = rows.pop(0) if rows and rows[0].role == "assistant" else None
+    return (rows[0] if rows and rows[0].role == "user" else None), reply

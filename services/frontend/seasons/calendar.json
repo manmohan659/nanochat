@@ -1,0 +1,905 @@
+{
+  "version": 1,
+  "moments": [
+    {
+      "id": "makar-sankranti",
+      "kind": "festival",
+      "name": "Makar Sankranti",
+      "region": "Across India",
+      "priority": 50,
+      "greeting": "Happy Makar Sankranti",
+      "ask": "What is Makar Sankranti?",
+      "names": [
+        "Makara Sankranti",
+        "Makarsankranti",
+        "Sankranti",
+        "Uttarayan",
+        "मकर संक्रांति"
+      ],
+      "facts": [
+        {
+          "text": "Makar Sankranti marks the Sun moving into Capricorn and starting its northward journey.",
+          "source": "https://en.wikipedia.org/wiki/Makar_Sankranti"
+        },
+        {
+          "text": "Families share sweets made of sesame and jaggery, called tilgul in Maharashtra.",
+          "source": "https://en.wikipedia.org/wiki/Makar_Sankranti"
+        },
+        {
+          "text": "People in Gujarat and Rajasthan fly kites and try to cut each other's strings.",
+          "source": "https://en.wikipedia.org/wiki/Makar_Sankranti"
+        }
+      ],
+      "dates": {
+        "2027": {
+          "start": "2027-01-14",
+          "end": "2027-01-14",
+          "source": "https://news24online.com/india/central-government-holiday-list-2027-govt-offices-to-get-17-public-holidays-next-year-check-full-list-of-festivals-and-long-weekends/957399/amp"
+        },
+        "2028": {
+          "start": "2028-01-15",
+          "end": "2028-01-15",
+          "source": "https://publicholidays.in/makara-sankranti/",
+          "provisional": true
+        }
+      }
+    },
+    {
+      "id": "pongal",
+      "kind": "festival",
+      "name": "Pongal",
+      "region": "Tamil Nadu",
+      "priority": 60,
+      "greeting": "Happy Pongal",
+      "ask": "What is Pongal?",
+      "names": [
+        "Thai Pongal",
+        "Mattu Pongal",
+        "Bhogi",
+        "Kaanum Pongal",
+        "பொங்கல்"
+      ],
+      "facts": [
+        {
+          "text": "Pongal is the Tamil harvest festival, and it thanks the sun god Surya.",
+          "source": "https://en.wikipedia.org/wiki/Pongal_(festival)"
+        },
+        {
+          "text": "The word means \"boiling over\", after the sweet rice cooked with milk and jaggery.",
+          "source": "https://en.wikipedia.org/wiki/Pongal_(festival)"
+        },
+        {
+          "text": "The day after Thai Pongal is Mattu Pongal, when cattle are bathed, painted and garlanded.",
+          "source": "https://en.wikipedia.org/wiki/Pongal_(festival)"
+        }
+      ],
+      "dates": {
+        "2027": {
+          "start": "2027-01-15",
+          "end": "2027-01-17",
+          "main": "2027-01-15",
+          "source": "https://www.dtnext.in/news/tamilnadu/tamil-nadu-announces-2027-public-holidays-7-long-weekend-opportunities-on-the-calendar"
+        },
+        "2028": {
+          "start": "2028-01-15",
+          "end": "2028-01-15",
+          "source": "https://panchang.astrosage.com/festival/pongal?date=2028",
+          "provisional": true
+        }
+      }
+    },
+    {
+      "id": "magh-bihu",
+      "kind": "festival",
+      "name": "Magh Bihu",
+      "region": "Assam",
+      "priority": 60,
+      "greeting": "Happy Magh Bihu",
+      "ask": "What is Magh Bihu?",
+      "names": [
+        "Bhogali Bihu",
+        "Maghar Bihu",
+        "Bihu"
+      ],
+      "facts": [
+        {
+          "text": "Magh Bihu is the Assamese festival that marks the end of the harvest season.",
+          "source": "https://en.wikipedia.org/wiki/Magh_Bihu"
+        },
+        {
+          "text": "On the night before, called Uruka, people cook and feast together around a bonfire.",
+          "source": "https://en.wikipedia.org/wiki/Magh_Bihu"
+        },
+        {
+          "text": "At dawn they light bonfires called meji and pray for blessings.",
+          "source": "https://en.wikipedia.org/wiki/Magh_Bihu"
+        }
+      ],
+      "dates": {
+        "2027": {
+          "start": "2027-01-15",
+          "end": "2027-01-16",
+          "source": "https://nenow.in/north-east-news/assam/assam-government-announces-2027-holiday-calendar-check-full-list.html"
+        },
+        "2028": {
+          "start": "2028-01-16",
+          "end": "2028-01-16",
+          "source": "https://publicholidays.in/assam/",
+          "provisional": true
+        }
+      }
+    },
+    {
+      "id": "losar",
+      "kind": "festival",
+      "name": "Losar",
+      "region": "Sikkim and the Himalayas",
+      "priority": 60,
+      "greeting": "Happy Losar",
+      "ask": "What is Losar?",
+      "names": [
+        "Lhosar",
+        "Tibetan New Year"
+      ],
+      "facts": [
+        {
+          "text": "Losar is the Tibetan New Year. It lasts 15 days, and the first three are the main ones.",
+          "source": "https://en.wikipedia.org/wiki/Losar"
+        },
+        {
+          "text": "Families clean and decorate their homes and share fried pastries called kapse.",
+          "source": "https://en.wikipedia.org/wiki/Losar"
+        },
+        {
+          "text": "In Ladakh, Losar comes earlier, around the winter solstice in December.",
+          "source": "https://en.wikipedia.org/wiki/Losar"
+        }
+      ],
+      "dates": {
+        "2027": {
+          "start": "2027-02-07",
+          "end": "2027-02-09",
+          "main": "2027-02-07",
+          "source": "https://www.officeholidays.com/holidays/india/sikkim/losar",
+          "provisional": true
+        }
+      }
+    },
+    {
+      "id": "nyokum",
+      "kind": "festival",
+      "name": "Nyokum Yullo",
+      "region": "Arunachal Pradesh",
+      "priority": 60,
+      "greeting": "Happy Nyokum",
+      "ask": "What is Nyokum?",
+      "names": [
+        "Nyokum"
+      ],
+      "facts": [
+        {
+          "text": "Nyokum is a festival of the Nyishi people of Arunachal Pradesh.",
+          "source": "https://en.wikipedia.org/wiki/Nyokum"
+        },
+        {
+          "text": "The name joins the Nyishi words for land and togetherness.",
+          "source": "https://en.wikipedia.org/wiki/Nyokum"
+        },
+        {
+          "text": "People pray for good crops, for safety from famine and flood, and for harmony between people, gods and nature.",
+          "source": "https://en.wikipedia.org/wiki/Nyokum"
+        }
+      ],
+      "yearly": {
+        "start": "02-26",
+        "end": "02-26",
+        "source": "https://www.sentinelassam.com/amp/story/north-east-india-news/arunachal-news/nyokum-yullo-festival-to-be-celebrated-by-nyishi-of-arunachal-pradesh-523237"
+      }
+    },
+    {
+      "id": "eid-al-fitr",
+      "kind": "festival",
+      "name": "Eid al-Fitr",
+      "region": "Across India",
+      "priority": 50,
+      "greeting": "Eid Mubarak",
+      "ask": "What is Eid al-Fitr?",
+      "names": [
+        "Eid ul-Fitr",
+        "Eid-ul-Fitr",
+        "Id-ul-Fitr",
+        "Eid",
+        "Ramzan Eid",
+        "Meethi Eid",
+        "ईद",
+        "عید"
+      ],
+      "facts": [
+        {
+          "text": "Eid al-Fitr marks the end of Ramadan, the month of fasting from dawn to dusk.",
+          "source": "https://en.wikipedia.org/wiki/Eid_al-Fitr"
+        },
+        {
+          "text": "It begins when the new crescent moon is sighted, so the date can move by a day.",
+          "source": "https://en.wikipedia.org/wiki/Eid_al-Fitr"
+        },
+        {
+          "text": "Families give to the poor before the Eid prayer, then share dishes such as biryani and sweet vermicelli.",
+          "source": "https://en.wikipedia.org/wiki/Eid_al-Fitr"
+        }
+      ],
+      "dates": {
+        "2027": {
+          "start": "2027-03-10",
+          "end": "2027-03-10",
+          "source": "https://news24online.com/india/central-government-holiday-list-2027-govt-offices-to-get-17-public-holidays-next-year-check-full-list-of-festivals-and-long-weekends/957399/amp",
+          "provisional": true
+        },
+        "2028": {
+          "start": "2028-02-27",
+          "end": "2028-02-27",
+          "source": "https://truecalendar.com/public-holidays/india/2028",
+          "provisional": true
+        }
+      }
+    },
+    {
+      "id": "holi",
+      "kind": "festival",
+      "name": "Holi",
+      "region": "Across India",
+      "priority": 50,
+      "greeting": "Happy Holi",
+      "ask": "What is Holi?",
+      "names": [
+        "Holika Dahan",
+        "Dhulandi",
+        "Dol Jatra",
+        "Doljatra",
+        "Rangwali Holi",
+        "होली"
+      ],
+      "facts": [
+        {
+          "text": "Holi is the festival of colours. It welcomes spring and celebrates the love of Radha and Krishna.",
+          "source": "https://en.wikipedia.org/wiki/Holi"
+        },
+        {
+          "text": "Bonfires are lit the night before, called Holika Dahan, for the victory of good over evil.",
+          "source": "https://en.wikipedia.org/wiki/Holi"
+        },
+        {
+          "text": "The next day people throw coloured powder and water at each other.",
+          "source": "https://en.wikipedia.org/wiki/Holi"
+        }
+      ],
+      "dates": {
+        "2027": {
+          "start": "2027-03-22",
+          "end": "2027-03-23",
+          "main": "2027-03-23",
+          "source": "https://news24online.com/india/central-government-holiday-list-2027-govt-offices-to-get-17-public-holidays-next-year-check-full-list-of-festivals-and-long-weekends/957399/amp"
+        },
+        "2028": {
+          "start": "2028-03-10",
+          "end": "2028-03-11",
+          "main": "2028-03-11",
+          "source": "https://publicholidays.in/holi/",
+          "provisional": true
+        }
+      }
+    },
+    {
+      "id": "gangaur",
+      "kind": "festival",
+      "name": "Gangaur",
+      "region": "Rajasthan",
+      "priority": 60,
+      "greeting": "Happy Gangaur",
+      "ask": "What is Gangaur?",
+      "names": [
+        "Gangor",
+        "Gangour",
+        "Gauri Tritiya",
+        "गणगौर"
+      ],
+      "facts": [
+        {
+          "text": "Gangaur honours Gauri, a form of Parvati, and her husband Shiva, who is called Isar.",
+          "source": "https://en.wikipedia.org/wiki/Gangaur"
+        },
+        {
+          "text": "Married women pray for their husbands, and unmarried women pray for a good match.",
+          "source": "https://en.wikipedia.org/wiki/Gangaur"
+        },
+        {
+          "text": "It begins the day after Holi. On the last day, idols of Gauri and Isar are carried in processions, in Udaipur to Lake Pichola.",
+          "source": "https://en.wikipedia.org/wiki/Gangaur"
+        }
+      ],
+      "dates": {
+        "2027": {
+          "start": "2027-04-09",
+          "end": "2027-04-11",
+          "main": "2027-04-09",
+          "source": "https://www.incredibleindia.gov.in/en/festivals-and-events/rajasthan/mewar-festival-2026"
+        }
+      }
+    },
+    {
+      "id": "rongali-bihu",
+      "kind": "festival",
+      "name": "Rongali Bihu",
+      "region": "Assam",
+      "priority": 60,
+      "greeting": "Happy Bihu",
+      "ask": "What is Rongali Bihu?",
+      "names": [
+        "Bohag Bihu",
+        "Bahag Bihu",
+        "Bihu"
+      ],
+      "facts": [
+        {
+          "text": "Rongali Bihu is the Assamese New Year and marks the start of spring.",
+          "source": "https://www.incredibleindia.gov.in/en/festivals-and-events/assam/bihu"
+        },
+        {
+          "text": "People dance the Bihu to the dhol drum and the pepa, a horn pipe.",
+          "source": "https://www.incredibleindia.gov.in/en/festivals-and-events/assam/bihu"
+        },
+        {
+          "text": "Families give each other gamosas, woven cloths, as a sign of love and respect.",
+          "source": "https://www.incredibleindia.gov.in/en/festivals-and-events/assam/bihu"
+        }
+      ],
+      "dates": {
+        "2027": {
+          "start": "2027-04-14",
+          "end": "2027-04-16",
+          "main": "2027-04-14",
+          "source": "https://nenow.in/north-east-news/assam/assam-government-announces-2027-holiday-calendar-check-full-list.html"
+        },
+        "2028": {
+          "start": "2028-04-14",
+          "end": "2028-04-14",
+          "source": "https://publicholidays.in/bohag-bihu/",
+          "provisional": true
+        }
+      }
+    },
+    {
+      "id": "onam",
+      "kind": "festival",
+      "name": "Onam",
+      "region": "Kerala",
+      "priority": 60,
+      "greeting": "Happy Onam",
+      "ask": "What is Onam?",
+      "names": [
+        "Thiruvonam",
+        "Thiru Onam",
+        "ഓണം"
+      ],
+      "facts": [
+        {
+          "text": "Onam welcomes back King Mahabali, who is said to visit his people in Kerala once a year.",
+          "source": "https://en.wikipedia.org/wiki/Onam"
+        },
+        {
+          "text": "Families lay flower carpets called pookkalam, which grow larger each day.",
+          "source": "https://en.wikipedia.org/wiki/Onam"
+        },
+        {
+          "text": "The feast, the Onam sadhya, is served on banana leaves, and snake boats race on the rivers.",
+          "source": "https://en.wikipedia.org/wiki/Onam"
+        }
+      ],
+      "dates": {
+        "2027": {
+          "start": "2027-09-11",
+          "end": "2027-09-14",
+          "main": "2027-09-12",
+          "source": "https://www.greythr.com/wiki/acts/st-kerala/holidays/2027/"
+        },
+        "2028": {
+          "start": "2028-09-01",
+          "end": "2028-09-01",
+          "source": "https://publicholidays.in/onam/",
+          "provisional": true
+        }
+      }
+    },
+    {
+      "id": "durga-puja",
+      "kind": "festival",
+      "name": "Durga Puja",
+      "region": "West Bengal",
+      "priority": 60,
+      "greeting": "Happy Durga Puja",
+      "ask": "What is Durga Puja?",
+      "names": [
+        "Durga Pooja",
+        "Durgotsav",
+        "Pujo",
+        "Durga Pujo",
+        "দুর্গা পূজা",
+        "দুর্গাপূজা"
+      ],
+      "facts": [
+        {
+          "text": "Durga Puja celebrates the goddess Durga's victory over the demon Mahishasura.",
+          "source": "https://en.wikipedia.org/wiki/Durga_Puja"
+        },
+        {
+          "text": "Neighbourhoods build decorated temporary halls called pandals. On the last day the clay idols are carried to the water.",
+          "source": "https://en.wikipedia.org/wiki/Durga_Puja"
+        },
+        {
+          "text": "UNESCO added Durga Puja in Kolkata to its list of intangible cultural heritage in 2021.",
+          "source": "https://en.wikipedia.org/wiki/Durga_Puja"
+        }
+      ],
+      "dates": {
+        "2027": {
+          "start": "2027-10-05",
+          "end": "2027-10-10",
+          "source": "https://wbxpress.com/holiday-list-west-bengal-government-employees-2027/"
+        },
+        "2028": {
+          "start": "2028-09-25",
+          "end": "2028-09-28",
+          "source": "https://publicholidays.in/durga-puja/",
+          "provisional": true
+        }
+      }
+    },
+    {
+      "id": "diwali",
+      "kind": "festival",
+      "name": "Diwali",
+      "region": "Across India",
+      "priority": 50,
+      "greeting": "Happy Diwali",
+      "ask": "What is Diwali?",
+      "names": [
+        "Deepavali",
+        "Dipavali",
+        "Divali",
+        "Deepawali",
+        "Bhai Dooj",
+        "Bhai Duj",
+        "दिवाली",
+        "दीपावली"
+      ],
+      "facts": [
+        {
+          "text": "Diwali is the festival of lights. Its name comes from the Sanskrit for a row of lamps.",
+          "source": "https://en.wikipedia.org/wiki/Diwali"
+        },
+        {
+          "text": "Families light oil lamps called diyas, draw rangoli patterns and worship Lakshmi, the goddess of prosperity.",
+          "source": "https://en.wikipedia.org/wiki/Diwali"
+        },
+        {
+          "text": "For many it marks the return of Rama, Sita and Lakshmana to Ayodhya. Jains and Sikhs celebrate it too, each with their own meaning.",
+          "source": "https://en.wikipedia.org/wiki/Diwali"
+        }
+      ],
+      "dates": {
+        "2027": {
+          "start": "2027-10-28",
+          "end": "2027-10-31",
+          "main": "2027-10-29",
+          "source": "https://news24online.com/india/central-government-holiday-list-2027-govt-offices-to-get-17-public-holidays-next-year-check-full-list-of-festivals-and-long-weekends/957399/amp"
+        },
+        "2028": {
+          "start": "2028-10-17",
+          "end": "2028-10-19",
+          "main": "2028-10-17",
+          "source": "https://truecalendar.com/public-holidays/india/2028",
+          "provisional": true
+        }
+      }
+    },
+    {
+      "id": "hornbill",
+      "kind": "festival",
+      "name": "Hornbill Festival",
+      "region": "Nagaland",
+      "priority": 60,
+      "greeting": "Happy Hornbill",
+      "ask": "What is the Hornbill Festival?",
+      "names": [
+        "Hornbill Fest"
+      ],
+      "facts": [
+        {
+          "text": "The Hornbill Festival is held at Kisama Heritage Village, about 12 km from Kohima in Nagaland.",
+          "source": "https://en.wikipedia.org/wiki/Hornbill_festival"
+        },
+        {
+          "text": "It was first held in 2000 and brings the Naga tribes together.",
+          "source": "https://en.wikipedia.org/wiki/Hornbill_festival"
+        },
+        {
+          "text": "It is named after the hornbill, a bird in the folklore of most Naga tribes. There are dances, wrestling, crafts and food.",
+          "source": "https://www.incredibleindia.gov.in/en/nagaland/kohima/hornbill-festival"
+        }
+      ],
+      "yearly": {
+        "start": "12-01",
+        "end": "12-10",
+        "source": "https://en.wikipedia.org/wiki/Hornbill_festival"
+      }
+    },
+    {
+      "id": "christmas",
+      "kind": "festival",
+      "name": "Christmas",
+      "region": "Across India",
+      "priority": 50,
+      "greeting": "Merry Christmas",
+      "ask": "How is Christmas celebrated in India?",
+      "names": [
+        "Xmas",
+        "Bada Din",
+        "क्रिसमस"
+      ],
+      "facts": [
+        {
+          "text": "In Goa, families hang paper star lanterns and share sweets such as neureos and dodol.",
+          "source": "https://www.whychristmas.com/cultures/india"
+        },
+        {
+          "text": "Many families decorate a banana or mango tree instead of a pine.",
+          "source": "https://www.whychristmas.com/cultures/india"
+        },
+        {
+          "text": "In the south, some Christians put small clay oil lamps on their flat roofs.",
+          "source": "https://www.whychristmas.com/cultures/india"
+        }
+      ],
+      "yearly": {
+        "start": "12-24",
+        "end": "12-25",
+        "main": "12-25",
+        "source": "https://news24online.com/india/central-government-holiday-list-2027-govt-offices-to-get-17-public-holidays-next-year-check-full-list-of-festivals-and-long-weekends/957399/amp"
+      }
+    },
+    {
+      "id": "kashmir-shawl",
+      "kind": "month",
+      "name": "Kashmir shawls",
+      "region": "Kashmir",
+      "priority": 10,
+      "greeting": "Hello from Kashmir",
+      "ask": "What is pashmina?",
+      "names": [
+        "Pashmina",
+        "Kani shawl",
+        "Kashmir shawl",
+        "Kashmiri shawl"
+      ],
+      "facts": [
+        {
+          "text": "Pashmina is a very fine wool from the Changthangi goat.",
+          "source": "https://en.wikipedia.org/wiki/Kashmir_shawl"
+        },
+        {
+          "text": "Kani shawls are named after the village of Kanihama, and the pattern is woven into the cloth.",
+          "source": "https://en.wikipedia.org/wiki/Kashmir_shawl"
+        }
+      ],
+      "yearly": {
+        "start": "01-01",
+        "end": "01-31"
+      }
+    },
+    {
+      "id": "kutch-embroidery",
+      "kind": "month",
+      "name": "Kutch embroidery",
+      "region": "Gujarat",
+      "priority": 10,
+      "greeting": "Hello from Kutch",
+      "ask": "What is Kutch embroidery?",
+      "names": [
+        "Kutchi embroidery",
+        "Kachchh embroidery",
+        "Abhla"
+      ],
+      "facts": [
+        {
+          "text": "Kutch embroidery comes from the Kutch district of Gujarat, and most of the makers are women.",
+          "source": "https://en.wikipedia.org/wiki/Kutch_Embroidery"
+        },
+        {
+          "text": "Small mirrors called abhla are sewn into the patterns, so the cloth sparkles.",
+          "source": "https://en.wikipedia.org/wiki/Kutch_Embroidery"
+        }
+      ],
+      "yearly": {
+        "start": "02-01",
+        "end": "02-29"
+      }
+    },
+    {
+      "id": "phulkari",
+      "kind": "month",
+      "name": "Phulkari",
+      "region": "Punjab",
+      "priority": 10,
+      "greeting": "Hello from Punjab",
+      "ask": "What is phulkari?",
+      "names": [
+        "Fulkari",
+        "Phulkaris"
+      ],
+      "facts": [
+        {
+          "text": "Phulkari is the folk embroidery of Punjab, and its name comes from the word for flower.",
+          "source": "https://en.wikipedia.org/wiki/Phulkari"
+        },
+        {
+          "text": "Women stitched it from the back of the cloth by counting threads, and it was part of a bride's trousseau.",
+          "source": "https://en.wikipedia.org/wiki/Phulkari"
+        }
+      ],
+      "yearly": {
+        "start": "03-01",
+        "end": "03-31"
+      }
+    },
+    {
+      "id": "muga-silk",
+      "kind": "month",
+      "name": "Muga silk",
+      "region": "Assam",
+      "priority": 10,
+      "greeting": "Hello from Assam",
+      "ask": "What is muga silk?",
+      "names": [
+        "Muga",
+        "Assam silk"
+      ],
+      "facts": [
+        {
+          "text": "Muga is a naturally golden silk that is produced only in Assam.",
+          "source": "https://en.wikipedia.org/wiki/Assam_silk"
+        },
+        {
+          "text": "It comes from a silkworm that feeds on som and sualu leaves.",
+          "source": "https://en.wikipedia.org/wiki/Assam_silk"
+        }
+      ],
+      "yearly": {
+        "start": "04-01",
+        "end": "04-30"
+      }
+    },
+    {
+      "id": "madhubani",
+      "kind": "month",
+      "name": "Madhubani painting",
+      "region": "Bihar",
+      "priority": 10,
+      "greeting": "Hello from Mithila",
+      "ask": "What is Madhubani painting?",
+      "names": [
+        "Madhubani",
+        "Madhubani art",
+        "Mithila painting",
+        "Mithila art"
+      ],
+      "facts": [
+        {
+          "text": "Madhubani painting comes from the Mithila region, and women traditionally painted it on the mud walls of homes.",
+          "source": "https://en.wikipedia.org/wiki/Madhubani_art"
+        },
+        {
+          "text": "Artists paint with fingers, twigs and matchsticks, and fill empty space with flowers, animals and patterns.",
+          "source": "https://en.wikipedia.org/wiki/Madhubani_art"
+        }
+      ],
+      "yearly": {
+        "start": "05-01",
+        "end": "05-31"
+      }
+    },
+    {
+      "id": "warli",
+      "kind": "month",
+      "name": "Warli painting",
+      "region": "Maharashtra",
+      "priority": 10,
+      "greeting": "Hello from the Sahyadris",
+      "ask": "What is Warli painting?",
+      "names": [
+        "Warli",
+        "Warli art"
+      ],
+      "facts": [
+        {
+          "text": "Warli painting comes from the northern Sahyadri hills of Maharashtra. It builds scenes from circles, triangles and squares.",
+          "source": "https://en.wikipedia.org/wiki/Warli_painting"
+        },
+        {
+          "text": "The white paint is made from rice flour and water, and the brush is a chewed bamboo stick.",
+          "source": "https://en.wikipedia.org/wiki/Warli_painting"
+        }
+      ],
+      "yearly": {
+        "start": "06-01",
+        "end": "06-30"
+      }
+    },
+    {
+      "id": "leheriya",
+      "kind": "month",
+      "name": "Leheriya",
+      "region": "Rajasthan",
+      "priority": 10,
+      "greeting": "Hello from Rajasthan",
+      "ask": "What is leheriya?",
+      "names": [
+        "Leheria",
+        "Lehariya",
+        "Laheriya"
+      ],
+      "facts": [
+        {
+          "text": "Leheriya is a tie-dye from Rajasthan, and its name comes from the Sanskrit for wave.",
+          "source": "https://en.wikipedia.org/wiki/Leheria"
+        },
+        {
+          "text": "The cloth is rolled diagonally, tied and dyed, which leaves lines like wind on desert sand.",
+          "source": "https://en.wikipedia.org/wiki/Leheria"
+        }
+      ],
+      "yearly": {
+        "start": "07-01",
+        "end": "07-31"
+      }
+    },
+    {
+      "id": "kanchipuram-silk",
+      "kind": "month",
+      "name": "Kanchipuram silk",
+      "region": "Tamil Nadu",
+      "priority": 10,
+      "greeting": "Hello from Kanchipuram",
+      "ask": "What is a Kanchipuram sari?",
+      "names": [
+        "Kanchipuram",
+        "Kanjivaram",
+        "Kancheepuram silk",
+        "Kanjeevaram"
+      ],
+      "facts": [
+        {
+          "text": "Kanchipuram saris are woven from mulberry silk with gold thread in Kanchipuram, Tamil Nadu.",
+          "source": "https://en.wikipedia.org/wiki/Kanchipuram_silk_sari"
+        },
+        {
+          "text": "The body and the border are woven separately and then interlocked, so the join is very strong.",
+          "source": "https://en.wikipedia.org/wiki/Kanchipuram_silk_sari"
+        }
+      ],
+      "yearly": {
+        "start": "08-01",
+        "end": "08-31"
+      }
+    },
+    {
+      "id": "aranmula-mirror",
+      "kind": "month",
+      "name": "Aranmula mirrors",
+      "region": "Kerala",
+      "priority": 10,
+      "greeting": "Hello from Kerala",
+      "ask": "What is an Aranmula mirror?",
+      "names": [
+        "Aranmula kannadi",
+        "Aranmula mirror",
+        "Aranmula"
+      ],
+      "facts": [
+        {
+          "text": "The Aranmula mirror is made of polished metal, not glass, in the small town of Aranmula in Kerala.",
+          "source": "https://en.wikipedia.org/wiki/Aranmula_kannadi"
+        },
+        {
+          "text": "It reflects from its front surface, so it avoids the faint second image of a glass mirror.",
+          "source": "https://en.wikipedia.org/wiki/Aranmula_kannadi"
+        }
+      ],
+      "yearly": {
+        "start": "09-01",
+        "end": "09-30"
+      }
+    },
+    {
+      "id": "kantha",
+      "kind": "month",
+      "name": "Kantha",
+      "region": "West Bengal",
+      "priority": 10,
+      "greeting": "Hello from Bengal",
+      "ask": "What is kantha embroidery?",
+      "names": [
+        "Kantha stitch",
+        "Nakshi kantha",
+        "Kantha embroidery"
+      ],
+      "facts": [
+        {
+          "text": "Kantha is an embroidery of Bengal and eastern India, traditionally worked on old, soft saris and dhotis.",
+          "source": "https://en.wikipedia.org/wiki/Kantha"
+        },
+        {
+          "text": "It uses a simple running stitch, which gives the cloth a gently wrinkled, wavy look.",
+          "source": "https://en.wikipedia.org/wiki/Kantha"
+        }
+      ],
+      "yearly": {
+        "start": "10-01",
+        "end": "10-31"
+      }
+    },
+    {
+      "id": "pattachitra",
+      "kind": "month",
+      "name": "Pattachitra",
+      "region": "Odisha",
+      "priority": 10,
+      "greeting": "Hello from Odisha",
+      "ask": "What is Pattachitra?",
+      "names": [
+        "Patachitra",
+        "Pattachitra painting"
+      ],
+      "facts": [
+        {
+          "text": "Pattachitra means cloth picture. It is one of the oldest art forms of Odisha, and is linked to the Jagannath tradition.",
+          "source": "https://en.wikipedia.org/wiki/Pattachitra"
+        },
+        {
+          "text": "Artists coat cotton with chalk and gum, and make their own colours from plants and minerals.",
+          "source": "https://en.wikipedia.org/wiki/Pattachitra"
+        }
+      ],
+      "yearly": {
+        "start": "11-01",
+        "end": "11-30"
+      }
+    },
+    {
+      "id": "naga-shawl",
+      "kind": "month",
+      "name": "Naga shawls",
+      "region": "Nagaland",
+      "priority": 10,
+      "greeting": "Hello from Nagaland",
+      "ask": "What do Naga shawls mean?",
+      "names": [
+        "Naga shawl",
+        "Chakhesang shawl"
+      ],
+      "facts": [
+        {
+          "text": "A Naga shawl shows the wearer's identity, status and achievements.",
+          "source": "https://en.wikipedia.org/wiki/Naga_shawl"
+        },
+        {
+          "text": "The Chakhesang shawl has a Geographical Indication tag, which protects its name.",
+          "source": "https://en.wikipedia.org/wiki/Naga_shawl"
+        }
+      ],
+      "yearly": {
+        "start": "12-01",
+        "end": "12-31"
+      }
+    }
+  ]
+}
