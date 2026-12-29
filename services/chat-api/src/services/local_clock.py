@@ -18,6 +18,18 @@ _CLOCK = re.compile(
     r"|what (?:day|date) (?:was yesterday|is tomorrow|will it be tomorrow))"
     r"(?: (?:today|right now|now|here))?(?: in ([a-z ]+))?[?.!]*", re.I)
 
+# The model copies the clock text into replies that have nothing to do with time (9 of 10
+# sums on the live checkpoint), so only questions that depend on the date get to see it.
+_RELATIVE = re.compile(
+    r"\b(?:today|tonight|tomorrow|yesterday|now|nowadays|currently|current|ago|until|till|how old"
+    r"|(?:this|next|last|coming|past) (?:week|weekend|month|year|morning|afternoon|evening|night|quarter|decade"
+    r"|mon|tues|wednes|thurs|fri|satur|sun)(?:day)?s?"
+    r"|(?:what|which) (?:day|date|time|month|year)|(?:days|weeks|months|years) (?:left|since|from|to|before))\b", re.I)
+
+
+def depends_on_now(question: str) -> bool:
+    return _RELATIVE.search(question) is not None
+
 
 @dataclass(frozen=True)
 class Clock:
@@ -26,9 +38,8 @@ class Clock:
 
     @property
     def context(self) -> str:
-        return (f"User local time {self.now:%A} {self.now.isoformat(timespec='minutes')} "
-                f"({self.now.tzinfo}, locale {self.locale}). Use this for relative dates. "
-                "Respect explicitly requested places and dates.")
+        # Plain words: the live checkpoint copies time stamps and zone names into its replies
+        return f"For the user it is now {self.now:%A}, {self.now.day} {self.now:%B %Y}, {self.now:%H:%M}."
 
     def direct(self, question: str) -> str | None:
         query = " ".join(question.lower().replace("’", "'").split())

@@ -45,6 +45,7 @@ _ASKS_DATE = re.compile(
     r"(?:\W+(?:this|next|year|in|on|be|india|celebrated|observed|held|start|begin|fall|today|now|festival|20\d\d))*\W*$",
     re.IGNORECASE,
 )
+_ASKS_NEXT = re.compile(r"\b(?:next|upcoming|coming)\b", re.IGNORECASE)
 _YEAR = re.compile(r"\b(?:1\d{3}|20\d\d|21\d\d)\b")
 # A broad "today" question may refer to somewhere other than India or
 # include a second question. Only a simple calendar request can skip search.
@@ -205,7 +206,8 @@ def festival_note(message: str, today: date | None = None) -> FestivalNote | Non
         if coming:
             moment, occasion = coming[0]
             lines.append(f"The next one is {moment['name']} ({moment['region']}). {_when(occasion, today)}")
-        for moment in moments:
+        # Next to the date of a coming festival the model mixes the month's craft into it
+        for moment in [] if _ASKS_NEXT.search(message) else moments:
             month = _next(moment, today) if moment["kind"] == "month" else None
             if month and month.start <= today:
                 lines.append(f"This month samosaChaat celebrates {_describe(moment, None, today)}")

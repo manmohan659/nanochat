@@ -167,6 +167,45 @@ def test_answer_budget_is_a_hard_limit(tokenizer):
     assert (text, reason) == ("a" * 100, "length")
 
 
+LINE = "Visit the City Museum in the evening, then head home.\n"
+
+
+def test_a_reply_that_circles_ends_at_the_third_copy(tokenizer):
+    script = "".join(f"Day {n}:\n{LINE}" for n in range(1, 9))
+    text, reason = run(ScriptedModel(tokenizer, script), tokenizer, [1], answer_budget=1000)
+    assert reason == "tool_loop"
+    assert text == "".join(f"Day {n}:\n{LINE}" for n in range(1, 4))
+
+
+def test_blank_lines_between_copies_do_not_hide_them():
+    from _generate import is_circling  # real tokens can hold two line ends at once
+    assert is_circling((LINE + "\n") * 3) and not is_circling((LINE + "\n") * 2)
+    assert not is_circling("\n") and not is_circling("")
+
+
+def test_an_unclosed_code_fence_does_not_allow_endless_copies(tokenizer):
+    text, reason = run(ScriptedModel(tokenizer, "```\n" + LINE * 20), tokenizer, [1], answer_budget=2000)
+    assert reason == "tool_loop" and text.count(LINE) == 8
+
+
+@pytest.mark.parametrize("script", [
+    f"{LINE}Something else.\n{LINE}The end.",
+    "Yes.\n" * 9,
+    "| the same table row, with many words | 1 |\n" * 5,
+    "```\n" + "    print('the same line of code again')\n" * 5 + "```\nDone.",
+])
+def test_ordinary_repetition_does_not_end_a_reply(tokenizer, script):
+    text, reason = run(ScriptedModel(tokenizer, script), tokenizer, [1], answer_budget=1000)
+    assert (text, reason) == (script, "stop")
+
+
+def test_circling_thoughts_are_closed_so_the_model_still_answers(tokenizer):
+    model = ScriptedModel(tokenizer, "<think>\n" + LINE * 9, then={CLOSE_THINK: "The answer is 3."})
+    text, reason = run(model, tokenizer, [1], answer_budget=1000, thinking_budget=1000)
+    assert reason == "stop" and text.count(LINE) == 3
+    assert text.endswith(CLOSE_THINK + "The answer is 3.")
+
+
 def test_without_thinking_budget_thinking_shares_the_answer_budget(tokenizer):
     text, reason = run(ScriptedModel(tokenizer, "<think>" + "t" * 500), tokenizer, [1], answer_budget=100)
     assert (len(text), reason) == (100, "length")
