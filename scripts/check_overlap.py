@@ -20,7 +20,7 @@ import multiprocessing
 import os
 import re
 
-from scripts.serving_baseline import DATASETS, load_all_items
+from scripts.serving_baseline import DATASETS, PROBE_FILES, load_all_items
 
 WINDOW, MIN_WORDS, HEAD, THRESHOLD = 13, 8, 4, 0.5
 PUBLIC_SOURCES = [  # training splits loaded by scripts/chat_sft.py
@@ -139,7 +139,7 @@ def check(items_by_bench, sources, workers=None):
 
 def run(out, jsonl=(), parquet=(), workers=None):
     sources = ([("hub", ref) for ref in PUBLIC_SOURCES] + [("jsonl", p) for p in jsonl] + [("parquet", p) for p in parquet])
-    items = {bench: load_all_items(bench)[0] for bench in [*DATASETS, "ToolProbes"]}
+    items = {bench: load_all_items(bench)[0] for bench in [*DATASETS, *PROBE_FILES]}
     report = check(items, sources, workers)
     report["not_checked"] = ([] if jsonl else ["the custom SFT JSONL files"]) + ([] if parquet else ["the pretraining shards"])
     with open(out, "w", encoding="utf-8") as f:

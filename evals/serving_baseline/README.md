@@ -52,6 +52,7 @@ A benchmark that did not finish has `"score": null`. Scores are never estimated.
 | ARC-Easy, ARC-Challenge test | 150 each | Same as MMLU |
 | HumanEval | 164 | The generated function passes the tests |
 | Tool probes | 30 | The right tool, or no tool, was used and the model wrote the right answer |
+| Chat probes | 12 | The model remembers a detail from earlier in the chat, or follows a format instruction |
 
 - **Settings** are what the website sends: temperature 0.8, top-k 50, 512 new tokens, and the
   chat-api system prompt. Each item has a fixed seed. Items are picked by hash, so they never change.
@@ -70,8 +71,10 @@ A benchmark that did not finish has `"score": null`. Scores are never estimated.
   of reading a reply.
 - Search uses fixed results, and returns nothing for the benchmarks. Live search changes daily and
   could return the test answers.
-- The tool probes are small, were written with the classifier rules in view, and deliberately include
+- Both probe sets are small. The tool probes were written with the classifier rules in view, and deliberately include
   prompts it misses and prompts it should ignore. They are not a sample of real traffic. The names in
   the search probes are invented, so a right answer has to come from the search result.
+- The chat probes were written after hand tests of the live site showed r6 forgetting details and ignoring format
+  instructions, so they lean towards its known weak spots. The long earlier replies in them are fixed text.
 - `chat_sft.py` uses part of the GSM8K and MMLU test sets as validation data. That is not training,
   but checkpoints chosen by that loss are not fully independent of those tests.

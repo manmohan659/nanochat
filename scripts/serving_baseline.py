@@ -32,7 +32,8 @@ import types
 from decimal import Decimal, InvalidOperation
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROBES_PATH = os.path.join(REPO, "evals", "serving_baseline", "tool_probes_v1.jsonl")
+PROBES_DIR = os.path.join(REPO, "evals", "serving_baseline")
+PROBE_FILES = {"ToolProbes": "tool_probes_v1.jsonl", "ChatProbes": "chat_probes_v1.jsonl"}
 ARMS = ("classifier_on", "classifier_off")
 SCHEMA_VERSION = 1
 
@@ -40,7 +41,7 @@ SCHEMA_VERSION = 1
 # same size always gives the same questions, and a bigger size is a superset.
 DEFAULT_SIZES = {
     "GSM8K": 200, "MMLU": 300, "ARC-Easy": 150, "ARC-Challenge": 150,
-    "HumanEval": 164, "ToolProbes": 10_000,
+    "HumanEval": 164, "ToolProbes": 10_000, "ChatProbes": 10_000,
 }
 
 # -----------------------------------------------------------------------------
@@ -145,13 +146,16 @@ class ServingModel:
     def _calc_gate(self, *args, **kwargs):
         return self._gate("calculator", self._real_calc, *args, **kwargs)
 
-    def ask(self, prompt, *, classifier, seed, settings, search_hits=()):
+    def ask(self, messages, *, classifier, seed, settings, search_hits=()):
+        """messages: the chat so far, or just the text of a first user message."""
         import torch
+        if isinstance(messages, str):
+            messages = [{"role": "user", "content": messages}]
         self.classifier_enabled = classifier
         self.forced_tool = None
         self.search.hits, self.search.calls = list(search_hits), 0
         torch.manual_seed(seed)  # seeds CPU and all GPUs
-        request = {"messages": [{"role": "user", "content": prompt}], **settings}
+        request = {"messages": messages, **settings}
 
         async def collect():
             response = await self.inference.generate(request)
@@ -261,10 +265,28 @@ def score_tool_probe(item, reply):
     return out
 
 
+def score_chat_probe(item, text):
+    return {"correct": re.search(item["answer_regex"], final_text(text)) is not None, "parsed": None}
+
+
+def repeats_itself(text):
+    """True when a sentence of five or more words appears twice."""
+    sentences = [" ".join(s.lower().split()) for s in re.split(r"[.!?\n]+", final_text(text))]
+    long = [s for s in sentences if len(s.split()) >= 5]
+    return len(long) > len(set(long))
+
+
+def build_messages(system_prompt, item):
+    """Same layout as chat-api: the system prompt goes in front of the first user message."""
+    messages = [dict(m) for m in item.get("history", [])] + [{"role": "user", "content": item["prompt"]}]
+    messages[0]["content"] = system_prompt + "\n\n" + messages[0]["content"]
+    return messages
+
+
 def score(bench, item, reply):
     if bench == "ToolProbes":
         return score_tool_probe(item, reply)
-    scorer = {"GSM8K": score_gsm8k, "HumanEval": score_humaneval}.get(bench, score_choice)
+    scorer = {"GSM8K": score_gsm8k, "HumanEval": score_humaneval, "ChatProbes": score_chat_probe}.get(bench, score_choice)
     return scorer(item, reply["model_text"])
 
 # -----------------------------------------------------------------------------
@@ -306,10 +328,10 @@ def to_item(bench, row):
 
 def load_all_items(bench, revision=None):
     """Return (every item in the test split, dataset revision actually used)."""
-    if bench == "ToolProbes":
-        with open(PROBES_PATH, encoding="utf-8") as f:
+    if bench in PROBE_FILES:
+        with open(os.path.join(PROBES_DIR, PROBE_FILES[bench]), encoding="utf-8") as f:
             items = [json.loads(line) for line in f if line.strip()]
-        return [{**it, "question": it["prompt"]} for it in items], "tool_probes_v1"
+        return [{**it, "question": it["prompt"]} for it in items], PROBE_FILES[bench]
     from datasets import load_dataset
     from huggingface_hub import HfApi
     path, config, split = DATASETS[bench]
@@ -353,17 +375,22 @@ def summarize(bench, items, rows, overlap_ids, serving_timeout):
         "score": rate(done),
         "forced_tool_calls": {t: sum(r["forced_tool"] == t for r in done) for t in ("calculator", "web_search")},
         "model_tool_calls": sum(bool(r["model_called"]) for r in done),
+        "replies_repeating_a_sentence": sum(repeats_itself(r["model_text"]) for r in done),
         "median_seconds": sorted(timed)[len(timed) // 2],
         "slower_than_serving_timeout": sum(s > serving_timeout for s in timed) if serving_timeout else None,
     }
     if bench == "GSM8K":
         out["score_strict_marker"] = rate(done, "correct_strict_marker")
-    if bench != "ToolProbes" and bench != "HumanEval":
+    if bench not in ("ToolProbes", "ChatProbes", "HumanEval"):
         out["unparsed_replies"] = sum(r["score"]["parsed"] is None for r in done)
     if overlap_ids is not None and bench in overlap_ids:
         clean = [r for r in done if r["id"] not in overlap_ids[bench]]
         out["overlapping_items"] = len(done) - len(clean)
         out["score_without_overlap"] = rate(clean)
+    if bench == "ChatProbes":
+        for name in sorted({it["category"] for it in items}):
+            ids = {it["id"] for it in items if it["category"] == name}
+            out[name] = rate([r for r in done if r["id"] in ids])
     if bench == "ToolProbes":
         kind = {it["id"]: it["expected_tool"] or "no_tool" for it in items}
         for name in ("calculator", "web_search", "no_tool"):
@@ -471,7 +498,7 @@ def run(*, weights_root, out, sizes=None, seed=42, temperature=0.8, top_k=50, ma
                     row = {**twin, "arm": arm, "reused": True}
                 else:
                     item_seed = int(sha(f"{seed}:{bench}:{item['id']}")[:8], 16)  # same in both arms
-                    reply = model.ask(system_prompt + "\n\n" + item["prompt"], classifier=arm == "classifier_on",
+                    reply = model.ask(build_messages(system_prompt, item), classifier=arm == "classifier_on",
                                       seed=item_seed, settings=settings, search_hits=item.get("search_hits", ()))
                     row = {"arm": arm, "bench": bench, "id": item["id"], "reused": False, **reply,
                            "model_called": model_tool_calls(reply["model_text"]), "score": score(bench, item, reply)}

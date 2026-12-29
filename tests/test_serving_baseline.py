@@ -114,3 +114,14 @@ def test_overlap(tmp_path):
     train.write_text(json.dumps([{"role": "user", "content": "Solve: " + copied.upper() + "?"}]) + "\n")
     report = check_overlap.check(items, [("jsonl", str(train))], workers=1)["benchmarks"]["GSM8K"]
     assert report["overlapping_ids"] == ["copied"] and report["too_short_to_check"] == 1
+
+
+def test_chat_probes(model):
+    items, _ = sb.load_all_items("ChatProbes")
+    assert len({it["id"] for it in items}) == len(items) == 12
+    late = next(it for it in items if it["category"] == "recall_later")
+    messages = sb.build_messages("SYS", late)
+    assert messages[0]["content"].startswith("SYS\n\n") and [m["role"] for m in messages] == ["user", "assistant"] * 3 + ["user"]
+    reply = model.ask(messages, classifier=True, seed=1, settings=SETTINGS)
+    assert reply["forced_tool"] is None and "correct" in sb.score("ChatProbes", late, reply)
+    assert sb.repeats_itself("The boss is Ann Lee today. The boss is Ann Lee today.") and not sb.repeats_itself("Yes. Yes.")
