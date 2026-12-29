@@ -3,10 +3,12 @@ import {
   authHeader,
   getSessionTraceId,
   getTraceId,
+  jsonWithTrace,
   logRouteError,
   textWithTrace,
   upstreamHeaders,
 } from '@/lib/logger';
+import { boundedJSON } from '@/lib/request-guard';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,16 +25,26 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     return textWithTrace('Unauthorized', { status: 401 }, traceId, sessionTraceId);
   }
 
-  const body = await req.json();
+  const body = await boundedJSON(req.body).catch(() => null);
+  if (!body) return textWithTrace('Invalid or oversized request', { status: 400 }, traceId, sessionTraceId);
 
   try {
-    const res = await fetch(`${CHAT_API}/api/conversations/${id}/messages`, {
+    const res = await fetch(`${CHAT_API}/api/conversations/${encodeURIComponent(id)}/messages`, {
       method: 'POST',
       headers: upstreamHeaders(req, traceId),
       body: JSON.stringify(body),
     });
 
     if (!res.ok || !res.body) {
+      if (res.status === 429) {
+        const retryAfter = res.headers.get('retry-after');
+        return jsonWithTrace(
+          await res.json(),
+          { status: 429, headers: retryAfter ? { 'Retry-After': retryAfter } : {} },
+          res.headers.get('x-trace-id') || traceId,
+          sessionTraceId,
+        );
+      }
       return textWithTrace(
         `Backend error: ${res.status}`,
         { status: res.status },

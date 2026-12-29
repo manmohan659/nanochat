@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..database import get_session
 from ..logging_setup import get_logger
 from ..middleware.auth_guard import AuthenticatedUser, require_user
-from ..services import conversation_service
+from ..services import conversation_service, usage_limits
 
 logger = get_logger(__name__)
 
@@ -61,6 +61,7 @@ async def create_conversation(
     session: Annotated[AsyncSession, Depends(get_session)],
 ):
     user_uuid = uuid.UUID(user.id)
+    await usage_limits.charge_conversation(session, user_uuid)
     convo = await conversation_service.create_conversation(
         session,
         user_id=user_uuid,

@@ -75,6 +75,8 @@ class InferenceClient:
         max_tokens: int | None = None,
         top_k: int | None = None,
         force_web_search: bool = False,
+        thinking_mode: bool = False,
+        system_prompt: str | None = None,
     ) -> AsyncIterator[httpx.Response]:
         temperature = (
             temperature
@@ -95,19 +97,29 @@ class InferenceClient:
             "top_k": top_k,
             "force_web_search": force_web_search,
         }
+        if thinking_mode:
+            payload["thinking_max_tokens"] = self._settings.inference_thinking_max_tokens
+        if system_prompt:
+            # Also inlined in the first user message; sent here so that the model
+            # server can keep it when it drops old messages.
+            payload["system_prompt"] = system_prompt
 
         client = self._get_client()
         # Modal endpoints have the function name in the hostname
         # (e.g. ...-generate.modal.run) — POST to root.
         # Local inference service needs /generate appended.
         url = self.base_url
+        headers = self.headers
         if "modal.run" not in url:
             url = f"{url}/generate"
+        elif self._settings.modal_proxy_key:
+            headers["Modal-Key"] = self._settings.modal_proxy_key
+            headers["Modal-Secret"] = self._settings.modal_proxy_secret
 
         async with client.stream(
             "POST",
             url,
-            headers=self.headers,
+            headers=headers,
             json=payload,
         ) as response:
             yield response

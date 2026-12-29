@@ -143,6 +143,8 @@ secret_args=(
   --from-literal="GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID}"
   --from-literal="GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET}"
   --from-literal="HF_TOKEN=${HF_TOKEN:-}"
+  --from-literal="MODAL_PROXY_KEY=${MODAL_PROXY_KEY:-}"
+  --from-literal="MODAL_PROXY_SECRET=${MODAL_PROXY_SECRET:-}"
   --from-file="JWT_PRIVATE_KEY=${jwt_dir}/jwt-private.pem"
   --from-file="JWT_PUBLIC_KEY=${jwt_dir}/jwt-public.pem"
 )

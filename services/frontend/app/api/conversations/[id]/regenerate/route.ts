@@ -7,12 +7,12 @@ import {
   textWithTrace,
   upstreamHeaders,
 } from '@/lib/logger';
+import { boundedJSON } from '@/lib/request-guard';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const CHAT_API = process.env.CHAT_API_URL || 'http://chat-api:8002';
-const MAX_BODY_BYTES = 4096; // sampling settings only
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -23,16 +23,14 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   if (!authHeader(req)) {
     return textWithTrace('Unauthorized', { status: 401 }, traceId, sessionTraceId);
   }
-  const size = Number(req.headers.get('content-length') ?? NaN);
-  if (!(size <= MAX_BODY_BYTES)) {
-    return textWithTrace('Request too large', { status: 413 }, traceId, sessionTraceId);
-  }
+  const body = await boundedJSON(req.body, 4096).catch(() => null); // sampling settings only
+  if (!body) return textWithTrace('Invalid or oversized request', { status: 400 }, traceId, sessionTraceId);
 
   try {
     const res = await fetch(`${CHAT_API}/api/conversations/${encodeURIComponent(id)}/regenerate`, {
       method: 'POST',
       headers: upstreamHeaders(req, traceId),
-      body: await req.text(),
+      body: JSON.stringify(body),
     });
     // Errors pass through too: chat-api writes the detail of a 429 for the reader.
     return new Response(res.body, {

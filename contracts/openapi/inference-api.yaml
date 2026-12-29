@@ -149,6 +149,18 @@ components:
           type:
             - integer
             - "null"
+        thinking_max_tokens:
+          description: Budget for thinking, on top of max_tokens for the answer.
+          type:
+            - integer
+            - "null"
+        system_prompt:
+          description: >-
+            Kept when old messages are dropped to fit the context. The first user
+            message may also start with it.
+          type:
+            - string
+            - "null"
         top_k:
           type:
             - integer
