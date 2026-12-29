@@ -113,7 +113,8 @@ def summarise(predictions, items):
     passed = sum(p == item["answer"] for p, item in zip(predictions, items))
     picked = collections.Counter(items[i]["labels"][p] if p < len(items[i]["labels"]) else "?"
                                  for i, p in enumerate(predictions))
-    return {"passed": passed, "total": len(items), "picked": dict(sorted(picked.items())), "predictions": predictions}
+    return {"passed": passed, "total": len(items), "picked": dict(sorted(picked.items())), "predictions": predictions,
+            "correct": [int(p == item["answer"]) for p, item in zip(predictions, items)]}
 
 
 def pick(scores_per_item):

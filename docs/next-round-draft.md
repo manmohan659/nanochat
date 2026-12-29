@@ -1,4 +1,22 @@
-# Next round: draft, not run
+# Next round: ready, not run
+
+## Run it (costs money: ask Manmohan first)
+
+```bash
+modal run --detach modal/next_round.py --start march  --approve-dollars 8.06   # from the March chat model
+modal run --detach modal/next_round.py --start cpt16k --approve-dollars 8.06   # from the 16K base model
+modal volume get samosachaat-next /<start>-<commit12>/status.json -            # progress
+modal run modal/next_round.py --start march --fetch                            # scores and gate, no GPU
+```
+
+One job does everything inside Modal, so a sleeping laptop cannot strand a stage: data on CPU
+(overlap removal first), training on one H100 with a snapshot every 100 updates, then three L4 calls
+that score the new model and r6 on the same questions, then the gate (`scripts/next_round_gate.py`).
+Caps: data 40 min, training 60 min, each scoring call 45 min, everything 3 hours after launch, at most
+$8.06 at list prices. It shares r7 and r8's launch lock, so it refuses to overlap them. Nothing is
+uploaded or deployed. Expected cost about $5. GSM8K may not finish all 400 questions on an L4; the gate
+then compares the questions both models answered and says how many.
+
 
 Why: r7 learned the tool format (agent 48/100, probes 8/10) but left ARC, MMLU and GSM8K at chance and
 recall unchanged. 65% of its rows were three template generators, repeated 2 to 6 times, and the built-in
