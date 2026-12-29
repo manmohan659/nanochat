@@ -209,6 +209,25 @@ def normalize_upstream_generate_url(upstream_generate_url: str | None) -> str | 
     return upstream_url
 
 
+def interrupted_ending() -> str:
+    """End a reply that broke off after part of it was sent.
+
+    It starts with a blank line because the upstream may have stopped mid-event.
+    """
+    return (
+        "\n\n"
+        + format_sse({"error": "upstream_stream_interrupted"})
+        + format_sse({"done": True, "finish_reason": "interrupted"})
+    )
+
+
+def ends_with_done(tail: str) -> bool:
+    try:
+        return bool(json.loads(tail.rsplit("data:", 1)[-1]).get("done"))
+    except (ValueError, AttributeError):
+        return False
+
+
 async def proxy_upstream_generate(request: GenerateRequest, settings: Settings) -> AsyncGenerator[str, None]:
     upstream_generate_url = normalize_upstream_generate_url(settings.upstream_generate_url)
     if not upstream_generate_url:
@@ -221,6 +240,7 @@ async def proxy_upstream_generate(request: GenerateRequest, settings: Settings) 
         return
 
     payload = request.model_dump(exclude_none=True)
+    tail = ""  # end of what was sent to the client; empty until the reply starts
     timeout = httpx.Timeout(settings.upstream_read_timeout_seconds, connect=10.0)
 
     try:
@@ -248,9 +268,18 @@ async def proxy_upstream_generate(request: GenerateRequest, settings: Settings) 
 
                 async for chunk in response.aiter_text():
                     if chunk:
+                        tail = (tail + chunk)[-200:]
                         yield chunk
+                if tail and not ends_with_done(tail):
+                    logger.error("upstream_generate_interrupted", error="stream ended without done")
+                    yield interrupted_ending()
     except Exception as exc:  # pragma: no cover - network safety net
-        logger.error("upstream_generate_error", error=str(exc))
+        logger.error("upstream_generate_error", error=str(exc), reply_started=bool(tail))
+        if tail:
+            # Never add the demo text to a reply that is already partly written
+            if not ends_with_done(tail):
+                yield interrupted_ending()
+            return
         if settings.demo_fallback_enabled:
             async for chunk in demo_fallback_generate(request, "upstream_generate_failed"):
                 yield chunk
