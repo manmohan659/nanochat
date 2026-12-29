@@ -1,3 +1,4 @@
+/** @type {any} */
 let pack;
 {
 const BASE='/themes/safar/',U=n=>BASE+n+'.webp';

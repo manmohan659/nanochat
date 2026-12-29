@@ -1,3 +1,4 @@
+/** @type {any} */
 let pack;
 {
 const B='/themes/kashmir/';

@@ -1,3 +1,4 @@
+/** @type {any} */
 let pack;
 (()=>{
 const N=(n)=>`<div class="bg-l bg-${n}"></div>`;

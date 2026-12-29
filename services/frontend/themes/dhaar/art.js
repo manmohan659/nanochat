@@ -1,3 +1,4 @@
+/** @type {any} */
 let pack;
 {
 const S='dhaar',U='/themes/dhaar/';

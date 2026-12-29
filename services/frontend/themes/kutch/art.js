@@ -1,3 +1,4 @@
+/** @type {any} */
 let pack;
 /* Kutch. A feeding flamingo of the Rann, sewn stitch by stitch. Every strand is one GPU instance: shaded as twisted
    thread by night, stamped as block print by day, unpicked along its own path when a conversation opens. */

@@ -1,3 +1,4 @@
+/** @type {any} */
 let pack;
 /* Thar, a direction for samosaChaat. Painted planes come from src/paint.py; the caravan and the window are drawn here. */
 {

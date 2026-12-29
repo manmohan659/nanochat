@@ -1,3 +1,4 @@
+/** @type {any} */
 let pack;
 {
 // Paths come from src/kolam.py: a 1-3-5-7-9-7-5-3-1 dot grid, one unbroken line, a quarter turn of symmetry.
