@@ -41,6 +41,13 @@ test('tool states: running, failed, interrupted; repeated results collapse', () 
   assert.equal(blocks.length, 1); assert.equal(blocks[0].status, 'failed');
 });
 
+test('several steps: calls that return the same result each finish, and thinking resumes', () => {
+  const refused = result({ success: false, error: 'No tool calls left.' });
+  const blocks = parseReply(`<think>first ${call('calculator', { expression: '1+1' })}${refused} then ${call('calculator', { expression: '2+2' })}${refused} so</think>Done.`);
+  assert.deepEqual(kinds(blocks), ['think', 'tool', 'think', 'tool', 'think', 'text']);
+  assert.deepEqual(blocks.filter((b) => b.kind === 'tool').map((b) => b.status), ['failed', 'failed']);
+});
+
 test('orphan and half-arrived markers are never shown', () => {
   assert.deepEqual(parseReply('a</think> b<|output_end|>').map((b) => b.content), ['a b']);
   assert.equal(parseReply('Hello <|pyth', true)[0].content, 'Hello');
