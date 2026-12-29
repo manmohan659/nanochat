@@ -45,26 +45,30 @@ LIVE = [  # typed into samosachaat.art on 29 December 2026, one try each
     ("The same sum, asked as boxes of pens", "1,138,712", "657,321,888", "It never used the calculator."),
     ("Change left after buying samosas and chai", "170", "302", "Its thinking steps were wrong."),
 ]
-# Key, name, smallest full run, and the early model's score (report/chat-evaluation-sft.md on Hugging Face)
+# Key, name and smallest full run
 TESTS = [
-    ("GSM8K", "School maths (GSM8K)", 200, 6.75), ("MMLU", "General knowledge (MMLU)", 300, 36.3),
-    ("ARC-Easy", "Easy science (ARC-Easy)", 150, 64.48), ("ARC-Challenge", "Hard science (ARC-Challenge)", 150, 50.43),
-    ("HumanEval", "Writing code (HumanEval)", 164, 14.02), ("ToolProbes", "Picking the right tool", 30, None),
-    ("ChatProbes", "Remembering and following instructions", 12, None),
+    ("GSM8K", "School maths (GSM8K)", 200), ("MMLU", "General knowledge (MMLU)", 300),
+    ("ARC-Easy", "Easy science (ARC-Easy)", 150), ("ARC-Challenge", "Hard science (ARC-Challenge)", 150),
+    ("HumanEval", "Writing code (HumanEval)", 164), ("ToolProbes", "Picking the right tool", 25),
+    ("ChatProbes", "Remembering and following instructions", 12),
 ]
-# Key in comparison.json, name, and number of questions. The first four are stored as fractions, the rest as counts.
-CHECKS = [("GSM8K", "School maths (GSM8K)", 400), ("MMLU", "General knowledge (MMLU)", 400),
-          ("ARC-Easy", "Easy science (ARC-Easy)", 400), ("ARC-Challenge", "Hard science (ARC-Challenge)", 400),
-          ("probes", "Thinking and using a tool", 10), ("agent", "Tasks that need several tools", 100),
-          ("recall_2000", "Finding a fact in 2,000 tokens", 10), ("recall_4000", "Finding a fact in 4,000 tokens", 10),
-          ("recall_8000", "Finding a fact in 8,000 tokens", 10), ("recall_14000", "Finding a fact in 14,000 tokens", 10)]
+# Key in comparison.json, name, number of questions, and the early model's score with the same script
+# (report/chat-evaluation-sft.md on Hugging Face). The first four are stored as fractions, the rest as counts.
+CHECKS = [("GSM8K", "School maths (GSM8K)", 400, 6.75), ("MMLU", "General knowledge (MMLU)", 400, 36.3),
+          ("ARC-Easy", "Easy science (ARC-Easy)", 400, 64.48), ("ARC-Challenge", "Hard science (ARC-Challenge)", 400, 50.43),
+          ("probes", "Thinking and using a tool", 10, None), ("agent", "Tasks that need several tools", 100, None),
+          ("recall_2000", "Finding a fact in 2,000 tokens", 10, None), ("recall_4000", "Finding a fact in 4,000 tokens", 10, None),
+          ("recall_8000", "Finding a fact in 8,000 tokens", 10, None), ("recall_14000", "Finding a fact in 14,000 tokens", 10, None)]
+# Round 6 writes tool calls as plain text, which this job's engine never runs, and it was built for 4,096 tokens.
+# Its scores on these checks say nothing about it, so they are not shown.
+NOT_FOR_R6 = {"probes", "agent", "recall_4000", "recall_8000", "recall_14000"}
 
 
 def interval(passed: int, total: int, z: float = 1.96) -> tuple[float, float]:
     """95% Wilson interval, in percent."""
     p, z2 = passed / total, z * z
     centre, half = p + z2 / (2 * total), z * math.sqrt(p * (1 - p) / total + z2 / (4 * total * total))
-    return 100 * (centre - half) / (1 + z2 / total), 100 * (centre + half) / (1 + z2 / total)
+    return max(0.0, 100 * (centre - half) / (1 + z2 / total)), 100 * (centre + half) / (1 + z2 / total)
 
 
 def cells(scores: dict[str, tuple[int, int]]) -> dict:
@@ -109,7 +113,7 @@ def collect(runs: list[dict]) -> tuple[dict, list[str]]:
     """Newest usable score for each (test, round), and a note for each score left out."""
     scores, left_out = {}, []
     benchmarks = [r for r in runs if "column" in r]
-    full = {key: size for key, _, size, _ in TESTS}
+    full = {key: size for key, _, size in TESTS}
 
     def usable(run):
         """Why each benchmark in a run can't be used, or None if it can."""
@@ -134,7 +138,7 @@ def collect(runs: list[dict]) -> tuple[dict, list[str]]:
                 left_out.append((key, run["column"], problem))
             else:
                 scores[key, run["column"]] = (s["passed"], s["total"])
-    names = {key: name for key, name, _, _ in TESTS}
+    names = {key: name for key, name, _ in TESTS}
     notes = [f"{names[key]} for round {column[1:]} is left out because {problem}."
              for key, column, problem in dict.fromkeys(left_out) if (key, column) not in scores]
     return scores, notes
@@ -144,8 +148,9 @@ def training_checks(runs: list[dict]) -> dict[str, dict[str, tuple[int, int]]]:
     """Scores from the newest comparison of each round, as passed and total."""
     found = {}
     for run in runs:
-        for key, _, total in CHECKS if "pairs" in run else []:
-            pair = {c: v for c, v in (run["pairs"].get(key) or {}).items() if c in COLUMNS and v is not None}
+        for key, _, total, _ in CHECKS if "pairs" in run else []:
+            pair = {c: v for c, v in (run["pairs"].get(key) or {}).items()
+                    if c in COLUMNS and v is not None and not (c == "r6" and key in NOT_FOR_R6)}
             if pair:
                 found.setdefault(key, {}).update(
                     {c: (round(v * total) if total == 400 else v, total) for c, v in pair.items()})
@@ -173,13 +178,13 @@ def page_data(runs: list[dict]) -> dict[str, list[dict]]:
     for column, (name, goal) in NEXT.items():
         scored = any(column in t for t in everything)
         rounds.append({"round": name, "right": None, "total": None,
-                       "change": goal + (" Its scores are further down." if scored else " No results yet.")})
+                       "change": goal + (" Its scores are in the tables above." if scored else " No results yet.")})
     return {
         "rounds": rounds,
         "categories": [dict(category=a, round5=b, round6=c, questions=d, gain=c - b) for a, b, c, d in CATEGORIES],
         "live": [dict(zip(("question", "right_answer", "it_said", "why"), r)) for r in LIVE],
-        "tests": [{"test": name, "early": early, **cells(by_test[key])} for key, name, _, early in TESTS],
-        "checks": [{"check": name, **cells(checks[key])} for key, name, _ in CHECKS if key in checks],
+        "tests": [{"test": name, **cells(by_test[key])} for key, name, _ in TESTS],
+        "checks": [{"check": name, "early": early, **cells(checks[key])} for key, name, _, early in CHECKS if key in checks],
         "verdict": verdict(everything),
         "left_out": [{"note": n} for n in notes],
     }

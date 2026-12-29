@@ -55,9 +55,10 @@ def test_comparison_from_a_training_run(tmp_path):
     checks = {r["check"]: r for r in data["checks"]}
     assert (checks["School maths (GSM8K)"]["r6"], checks["School maths (GSM8K)"]["r7"]) == (6.5, 20.0)
     assert (checks["Tasks that need several tools"]["r7"], checks["Tasks that need several tools"]["r8"]) == (41.0, None)
+    assert checks["Tasks that need several tools"]["r6"] is None, "round 6 can't use tools in that job, so 4 is not a score"
     assert len(checks) == 3 and row["r6"] is None, "these are marked differently, so they stay out of the standard tests"
-    assert data["verdict"] == [{"round": "Round 7", "better": 2, "worse": 0, "close": 1, "compared": 3}]
-    assert "further down" in data["rounds"][-2]["change"] and "No results yet" in data["rounds"][-1]["change"]
+    assert data["verdict"] == [{"round": "Round 7", "better": 1, "worse": 0, "close": 0, "compared": 1}]
+    assert "tables above" in data["rounds"][-2]["change"] and "No results yet" in data["rounds"][-1]["change"]
 
 
 def test_a_worse_round_is_called_worse(tmp_path):

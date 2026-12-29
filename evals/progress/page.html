@@ -56,7 +56,7 @@
     <p class="sc-soft sc-small">This is the starting line that the next round has to beat.</p>
    </div>
    <div class="sc-v" data-when="next" hidden>
-    <p><span data-draw="v_round" data-source="verdict" data-field="round" data-row="0">—</span> against round 6: clearly better on <b data-draw="v_better" data-source="verdict" data-field="better" data-row="0">—</b> of <span data-draw="v_compared" data-source="verdict" data-field="compared" data-row="0">—</span> checks, clearly worse on <b data-draw="v_worse" data-source="verdict" data-field="worse" data-row="0">—</b>, and too close to call on <b data-draw="v_close" data-source="verdict" data-field="close" data-row="0">—</b>.</p>
+    <p><span class="sc-flat">No clear gain yet. </span><span data-draw="v_round" data-source="verdict" data-field="round" data-row="0">—</span> against round 6: clearly better on <b data-draw="v_better" data-source="verdict" data-field="better" data-row="0">—</b> of <span data-draw="v_compared" data-source="verdict" data-field="compared" data-row="0">—</span> checks, clearly worse on <b data-draw="v_worse" data-source="verdict" data-field="worse" data-row="0">—</b>, and too close to call on <b data-draw="v_close" data-source="verdict" data-field="close" data-row="0">—</b>.</p>
     <p class="sc-soft sc-small">“Clearly” means the two score ranges do not overlap, so the gap is unlikely to be luck.</p>
    </div>
   </section>
@@ -65,9 +65,9 @@
    <h2>Standard tests</h2>
    <p>The first five are public tests that other models are judged on, so they are the ones worth publishing. The rest are our own. Each score is the share of questions answered correctly. On general knowledge and both science tests, guessing gets about 25%.</p>
    <div class="sc-scroll"><table data-source="tests" data-row-key="test">
-    <thead><tr><th data-field="test">Test</th><th class="num" data-field="early">Early model,<br>March 2026</th><th class="num" data-field="r6">Round 6<br>(live)</th><th class="num" data-field="r7">Round 7</th><th class="num" data-field="r8">Round 8</th></tr></thead>
+    <thead><tr><th data-field="test">Test</th><th class="num" data-field="r6">Round 6<br>(live)</th><th class="num" data-field="r7">Round 7</th><th class="num" data-field="r8">Round 8</th></tr></thead>
     <tbody data-draw="tests"></tbody></table></div>
-   <p class="sc-soft" style="margin-top:14px;font-size:15px">The early model was marked in an easier way, by picking the likeliest option on multiple-choice questions. Don’t compare that column with the others. Where a score has a range under it, the true score is probably inside that range.</p>
+   <p class="sc-soft" style="margin-top:14px;font-size:15px">Where a score has a range under it, the true score is probably inside that range.</p>
    <p class="sc-soft" style="font-size:15px" data-draw="left_out" data-source="left_out"></p>
   </section>
 
@@ -75,10 +75,12 @@
    <h2>Checks made after training</h2>
    <p class="sc-c" data-when="none">No results yet. The round 7 training job scores round 6 as well, so the two can be compared here.</p>
    <div class="sc-c" data-when="some" hidden>
-    <p>All rounds in this table were scored by the same job. Answers are marked in a different way from the website tests above, so compare across a row, not between tables. Trust a gain only where the ranges do not overlap. Round 6 was built for 4,096 tokens, so the two longest searches are beyond what it was made for.</p>
+    <p>Everything in this table was marked by one program, which picks the likeliest option on multiple-choice questions. Compare across a row, not with the table above. Trust a gain only where the ranges do not overlap.</p>
+    <p>The early model from March did much better on the three multiple-choice tests than round 6. That skill was lost along the way, and finding out where is the best lead for making the next round better.</p>
     <div class="sc-scroll"><table data-source="checks" data-row-key="check">
-     <thead><tr><th data-field="check">Check</th><th class="num" data-field="r6">Round 6<br>(live)</th><th class="num" data-field="r7">Round 7</th><th class="num" data-field="r8">Round 8</th></tr></thead>
+     <thead><tr><th data-field="check">Check</th><th class="num" data-field="early">Early model,<br>March 2026</th><th class="num" data-field="r6">Round 6<br>(live)</th><th class="num" data-field="r7">Round 7</th><th class="num" data-field="r8">Round 8</th></tr></thead>
      <tbody data-draw="checks"></tbody></table></div>
+    <p class="sc-soft" style="margin-top:14px;font-size:15px">Round 6 has no score on tools and on the longer searches because this program cannot run its style of tool call, and it was built for 4,096 tokens. The tool tasks follow the same patterns as the practice data, so a high score there does not prove skill on real questions. The March scores cover each whole test, and the report does not name the exact model file.</p>
    </div>
   </section>
 
@@ -127,7 +129,7 @@
 <script>
 const ok = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
 const say = (name, id, pick) => dash.draw(name, (el) => { el.textContent = pick(ok(id) || []) ?? '—'; });
-const r6 = (test) => (rows) => { const v = rows.find((r) => r.test === test)?.r6; return v == null ? null : v + '%'; };
+const r6 = (test) => (rows) => { const v = rows.find((r) => r.test === test)?.r6; return v == null ? null : v.toFixed(1) + '%'; };
 say('mmlu', 'tests', r6('General knowledge (MMLU)'));
 say('gsm', 'tests', r6('School maths (GSM8K)'));
 for (const k of ['round', 'better', 'worse', 'close', 'compared']) say('v_' + k, 'verdict', (rows) => rows[0]?.[k]);
@@ -162,9 +164,9 @@ const table = (id, cells) => dash.draw(id, (body) => {
 });
 table('categories', (r) => [[r.category], [r.round5, 'num'], [r.round6, 'num'], [r.questions, 'num'], r.gain ? [(r.gain > 0 ? '+' : '−') + Math.abs(r.gain), 'num up'] : ['0', 'num none']]);
 table('live', (r) => [[r.question], [r.right_answer], [r.it_said], [r.why]]);
-const pct = (v, range) => (v == null ? ['No score', 'num none'] : [v + '%', 'num', range]);
-table('checks', (r) => [[r.check], pct(r.r6, r.r6_range), pct(r.r7, r.r7_range), pct(r.r8, r.r8_range)]);
-table('tests', (r) => [[r.test], pct(r.early), pct(r.r6, r.r6_range), pct(r.r7, r.r7_range), pct(r.r8, r.r8_range)]);
+const pct = (v, range) => (v == null ? ['No score', 'num none'] : [v.toFixed(1) + '%', 'num', range]);
+table('checks', (r) => [[r.check], pct(r.early), pct(r.r6, r.r6_range), pct(r.r7, r.r7_range), pct(r.r8, r.r8_range)]);
+table('tests', (r) => [[r.test], pct(r.r6, r.r6_range), pct(r.r7, r.r7_range), pct(r.r8, r.r8_range)]);
 
 // the dune has a day and a night painting: follow the page's own light or dark
 const night = () => document.querySelectorAll('.sc').forEach((el) => {
@@ -182,6 +184,7 @@ dash.onData(() => {
   document.querySelectorAll('.sc-c').forEach((p) => { p.hidden = p.dataset.when !== checked; });
   const known = (test) => (ok('tests') || []).some((r) => r.test === test && r.r6 != null);
   const state = (ok('verdict') || []).length ? 'next' : known('General knowledge (MMLU)') && known('School maths (GSM8K)') ? 'r6' : 'none';
+  document.querySelectorAll('.sc-flat').forEach((p) => { p.hidden = (ok('verdict') || [])[0]?.better !== 0; });
   document.querySelectorAll('.sc-v').forEach((p) => { p.hidden = p.dataset.when !== state; });
 });
 </script>
