@@ -33,9 +33,10 @@ function api() {
   return createServer(async (req, res) => {
     if (req.url.endsWith('/messages')) {
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
-      for (const token of REPLY) {
+      for (const [i, token] of REPLY.entries()) {
         res.write(`data: ${JSON.stringify({ token })}\n\n`);
-        await new Promise((r) => setTimeout(r, token.startsWith('<') ? 400 : 60));
+        // Each phase must last long enough for a slow machine to draw it before the next begins.
+        await new Promise((r) => setTimeout(r, i < 5 ? 600 : 60));
       }
       return res.end('data: {"done":true}\n\n');
     }
