@@ -1,257 +1,222 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PanelLeftOpen } from 'lucide-react';
+import { ArrowDown, Menu, SquarePen } from 'lucide-react';
 import MessageBubble from './MessageBubble';
-import EmptyState from './EmptyState';
+import Suggestions from './Suggestions';
 import ChatInput from './ChatInput';
 import { useChatStore } from '@/store/chatStore';
 import { useAuth } from '@/hooks/useAuth';
-import { authHeaders } from '@/lib/auth-client';
+import { stopReply, useReply, type ReplyOptions } from '@/hooks/useReply';
 import { parseSlashCommand } from '@/lib/slashCommands';
 import type { Message } from '@/types/chat';
+
+const NO_MESSAGES: Message[] = [];
+const NEAR_BOTTOM = 80;
 
 export default function ChatWindow() {
   const { user } = useAuth();
   const {
     conversations,
     currentConversationId,
-    temperature,
-    topK,
-    sidebarOpen,
     toggleSidebar,
     createConversation,
-    newConversation,
-    appendMessage,
-    updateMessage,
+    selectConversation,
+    fetchMessages,
     setTemperature,
     setTopK,
   } = useChatStore();
+  const { send, regenerate } = useReply();
 
   const [draft, setDraft] = useState('');
-  const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
-  const [thinkingMode, setThinkingMode] = useState(false);
-  const [webSearchMode, setWebSearchMode] = useState(false);
-  const streamingBufferRef = useRef('');
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [notice, setNotice] = useState('');
+  const [starting, setStarting] = useState(false);
+  const [thinking, setThinking] = useState(false);
+  const [search, setSearch] = useState(false);
 
   const active = useMemo(
     () => conversations.find((c) => c.id === currentConversationId) ?? null,
     [conversations, currentConversationId],
   );
+  const messages = active?.messages ?? NO_MESSAGES;
+  const last = messages[messages.length - 1];
+  const isStreaming = last?.status === 'streaming';
+  const isNew = !active || (active.load === 'ready' && messages.length === 0);
 
-  const messages: Message[] = active?.messages ?? [];
-  const isEmpty = messages.length === 0;
+  /* ---- scrolling: follow the reply, unless the reader has scrolled up ---- */
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  const [away, setAway] = useState(false);
 
-  const scrollToBottom = useCallback(() => {
+  const jumpToEnd = useCallback(() => {
+    following.current = true;
+    setAway(false);
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, []);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages.length, streamingMsgId, scrollToBottom]);
+    const el = scrollRef.current;
+    const content = contentRef.current;
+    if (!el || !content) return;
+    jumpToEnd();
+    let lastTop = el.scrollTop;
+    const onScroll = () => {
+      const near = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM;
+      if (near) following.current = true;
+      else if (el.scrollTop < lastTop) following.current = false;
+      lastTop = el.scrollTop;
+      setAway(!near && !following.current);
+    };
+    const observer = new ResizeObserver(() => {
+      if (following.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(content);
+    observer.observe(el);
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('scroll', onScroll);
+    };
+  }, [currentConversationId, isNew, jumpToEnd]);
 
-  const [isStreaming, setIsStreaming] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
+  /* ---- sending ---- */
+  const submit = useCallback(
+    async (raw: string, options: ReplyOptions) => {
+      const text = raw.trim();
+      if (!text) return;
 
-  const stop = useCallback(() => {
-    abortRef.current?.abort();
-    abortRef.current = null;
-    setIsStreaming(false);
-  }, []);
-
-  const streamFromApi = useCallback(async (convId: string, assistantMsgId: string, content: string, temp?: number, topk?: number, thinking?: boolean, forceSearch?: boolean) => {
-    stop();
-    const ac = new AbortController();
-    abortRef.current = ac;
-    setIsStreaming(true);
-
-    try {
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        ...authHeaders(),
-      };
-
-      // Call chat-api directly via nginx — no Next.js proxy
-      const res = await fetch(`/api/conversations/${convId}/messages`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          content,
-          temperature: temp,
-          max_tokens: 512,
-          top_k: topk,
-          thinking_mode: !!thinking,
-          force_web_search: !!forceSearch,
-        }),
-        signal: ac.signal,
-      });
-
-      if (!res.ok || !res.body) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        let nl: number;
-        while ((nl = buffer.indexOf('\n')) !== -1) {
-          const line = buffer.slice(0, nl).trim();
-          buffer = buffer.slice(nl + 1);
-          if (!line.startsWith('data:')) continue;
-          const payload = line.slice(5).trim();
-          if (!payload) continue;
-          try {
-            const data = JSON.parse(payload);
-            if (data.done) {
-              setStreamingMsgId(null);
-              streamingBufferRef.current = '';
-              setIsStreaming(false);
-              return;
-            }
-            if (typeof data.token === 'string') {
-              streamingBufferRef.current += data.token;
-              updateMessage(convId, assistantMsgId, streamingBufferRef.current);
-            }
-          } catch { /* skip malformed */ }
-        }
-      }
-
-      setStreamingMsgId(null);
-      streamingBufferRef.current = '';
-    } catch (err) {
-      if ((err as Error).name !== 'AbortError') {
-        console.error('[chat] stream error:', err);
-        if (assistantMsgId && convId) {
-          updateMessage(convId, assistantMsgId, `Error: ${(err as Error).message}`);
-        }
-      }
-      setStreamingMsgId(null);
-      streamingBufferRef.current = '';
-    } finally {
-      setIsStreaming(false);
-      abortRef.current = null;
-    }
-  }, [stop, updateMessage]);
-
-  const ensureConversation = useCallback(async () => {
-    if (currentConversationId) return currentConversationId;
-    // Try creating via the API first
-    const apiId = await createConversation();
-    if (apiId) return apiId;
-    // Fallback to local-only conversation (mock mode)
-    return newConversation();
-  }, [currentConversationId, createConversation, newConversation]);
-
-  const handleSend = useCallback(
-    async (rawInput?: string) => {
-      const text = (rawInput ?? draft).trim();
-      if (!text || isStreaming) return;
-
-      const convId = await ensureConversation();
-
+      const { temperature, topK } = useChatStore.getState();
       const slash = parseSlashCommand(text, { temperature, topK });
       if (slash.handled) {
         setDraft('');
         if (slash.setTemperature !== undefined) setTemperature(slash.setTemperature);
         if (slash.setTopK !== undefined) setTopK(slash.setTopK);
-        if (slash.clear) {
-          const apiId = await createConversation();
-          if (!apiId) newConversation();
-          return;
-        }
-        if (slash.consoleMessage) {
-          appendMessage(convId, { role: 'console', content: slash.consoleMessage });
-        }
+        if (slash.clear) selectConversation(null);
+        setNotice(slash.consoleMessage ?? '');
         return;
       }
 
+      setNotice('');
+      let id = useChatStore.getState().currentConversationId;
+      if (!id) {
+        setStarting(true);
+        id = await createConversation();
+        setStarting(false);
+        if (!id) {
+          setDraft(text);
+          setNotice('A new chat could not be started. Your message is still in the box, so you can try again.');
+          return;
+        }
+      }
       setDraft('');
-      appendMessage(convId, { role: 'user', content: text });
-
-      const assistantId = appendMessage(convId, { role: 'assistant', content: '' });
-      setStreamingMsgId(assistantId);
-      streamingBufferRef.current = '';
-
-      await streamFromApi(convId, assistantId, text, temperature, topK, thinkingMode, webSearchMode);
+      jumpToEnd();
+      void send(id, text, options);
     },
-    [
-      draft,
-      isStreaming,
-      ensureConversation,
-      temperature,
-      topK,
-      thinkingMode,
-      webSearchMode,
-      appendMessage,
-      streamFromApi,
-      setTemperature,
-      setTopK,
-      createConversation,
-      newConversation,
-    ],
+    [createConversation, jumpToEnd, selectConversation, send, setTemperature, setTopK],
   );
 
+  const retry = useCallback(() => {
+    if (!active || !last) return;
+    const options = { thinking, search };
+    // A stopped or failed reply was never saved, so asking the server to regenerate
+    // would delete the reply before it. Send the question again instead.
+    if (last.status === 'stopped' || last.status === 'failed') {
+      const question = [...messages].reverse().find((m) => m.role === 'user');
+      if (question) void submit(question.content, options);
+    } else {
+      void regenerate(active.id, last.id, options);
+    }
+  }, [active, last, messages, regenerate, search, submit, thinking]);
+
+  const composer = (
+    <>
+      {notice && (
+        <p role="status" className="mb-3 whitespace-pre-wrap rounded-xl border border-line bg-panel px-4 py-3 text-sm text-muted">
+          {notice}
+        </p>
+      )}
+      <ChatInput
+        value={draft}
+        onChange={setDraft}
+        onSubmit={() => submit(draft, { thinking, search })}
+        onStop={() => active && stopReply(active.id)}
+        isStreaming={isStreaming}
+        disabled={starting || active?.load === 'loading'}
+        thinking={thinking}
+        onToggleThinking={() => setThinking((v) => !v)}
+        search={search}
+        onToggleSearch={() => setSearch((v) => !v)}
+        focusKey={currentConversationId}
+      />
+    </>
+  );
+
+  const firstName = user?.name && !user.name.includes('@') ? user.name.split(' ')[0] : '';
+
   return (
-    <section className="flex-1 flex flex-col min-w-0 bg-white dark:bg-ink">
-      <header className="flex items-center justify-between px-4 md:px-6 py-3 border-b border-cream-border dark:border-ink-border">
-        <div className="flex items-center gap-3">
-          {!sidebarOpen && (
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              aria-label="Open sidebar"
-              className="p-1.5 rounded-md hover:bg-cream dark:hover:bg-ink-elev text-brown-light dark:text-ink-text-soft"
-            >
-              <PanelLeftOpen size={18} />
-            </button>
-          )}
-          <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-warm-grey dark:border-ink-border bg-cream-light dark:bg-ink-soft text-brown dark:text-ink-text-soft">
-            <span className="w-1.5 h-1.5 rounded-full bg-saffron" />
-            samosaChaat
-          </span>
-        </div>
-        <div className="text-sm text-gray-600 dark:text-ink-text-soft font-medium">
-          {user?.name ? `Hi, ${user.name.split(' ')[0]}` : ''}
-        </div>
+    <section className="relative flex min-w-0 flex-1 flex-col bg-page text-fg">
+      <header className="flex h-14 shrink-0 items-center justify-between px-2 md:hidden">
+        <button type="button" onClick={toggleSidebar} aria-label="Open sidebar" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:text-fg">
+          <Menu size={20} />
+        </button>
+        <span className="min-w-0 truncate font-medium">{isNew ? 'samosaChaat' : active?.title}</span>
+        <button type="button" onClick={() => selectConversation(null)} aria-label="New chat" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:text-fg">
+          <SquarePen size={19} />
+        </button>
       </header>
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto nice-scrollbar">
-        <div className="max-w-3xl mx-auto px-4 md:px-6 py-6 flex flex-col min-h-full">
-          {isEmpty ? (
-            <EmptyState onPick={(p) => handleSend(p)} />
-          ) : (
-            <div className="flex flex-col">
+      {isNew ? (
+        <div className="flex flex-1 flex-col overflow-y-auto px-4">
+          <div className="mx-auto my-auto w-full max-w-3xl pb-[12vh] pt-6">
+            <h1 className="mb-8 text-center text-[1.75rem] font-normal leading-tight tracking-tight md:text-[2rem]">
+              {firstName ? `What shall we cook up, ${firstName}?` : 'What shall we cook up?'}
+            </h1>
+            {composer}
+            <Suggestions onPick={(prompt, options) => submit(prompt, { thinking, search, ...options })} />
+          </div>
+        </div>
+      ) : (
+        <>
+          <div ref={scrollRef} className="nice-scrollbar flex-1 overflow-y-auto px-4 [overflow-anchor:none]">
+            <div ref={contentRef} className="mx-auto max-w-3xl pb-4 pt-6 md:pt-10">
+              {active?.load === 'loading' && <p className="shimmer w-fit">Opening the chat</p>}
+              {active?.load === 'failed' && (
+                <p className="text-muted">
+                  This chat could not be loaded.{' '}
+                  <button type="button" onClick={() => fetchMessages(active.id)} className="text-fg underline underline-offset-4">Try again</button>
+                </p>
+              )}
               {messages.map((m) => (
                 <MessageBubble
                   key={m.id}
                   message={m}
-                  isStreaming={streamingMsgId === m.id && isStreaming}
+                  onRetry={m === last && m.role === 'assistant' && !isStreaming ? retry : undefined}
                 />
               ))}
             </div>
-          )}
-        </div>
-      </div>
-
-      <ChatInput
-        value={draft}
-        onChange={setDraft}
-        onSubmit={() => handleSend()}
-        onStop={stop}
-        isStreaming={isStreaming}
-        thinkingMode={thinkingMode}
-        onToggleThinking={() => setThinkingMode((v) => !v)}
-        webSearchMode={webSearchMode}
-        onToggleWebSearch={() => setWebSearchMode((v) => !v)}
-      />
+          </div>
+          <div className="relative px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+            {away && (
+              <button
+                type="button"
+                onClick={jumpToEnd}
+                aria-label="Jump to the latest message"
+                className="absolute -top-12 left-1/2 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-raised text-fg shadow-lg"
+              >
+                <ArrowDown size={17} />
+              </button>
+            )}
+            <div className="mx-auto max-w-3xl">
+              {composer}
+              <p className="mt-2 text-center text-xs text-muted">
+                samosaChaat is a small open model and can be wrong. Type /help for commands.
+              </p>
+            </div>
+          </div>
+        </>
+      )}
     </section>
   );
 }

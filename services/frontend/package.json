@@ -9,7 +9,8 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test:session": "sh ../../scripts/test_session_request.sh",
-    "test": "npm run test:session"
+    "test:reply": "sh ../../scripts/test_reply_rendering.sh",
+    "test": "npm run test:session && npm run test:reply"
   },
   "dependencies": {
     "clsx": "^2.1.1",

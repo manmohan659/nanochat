@@ -29,6 +29,14 @@ const config: Config = {
         'ink-border': '#2a2a2e',
         'ink-text': '#e7e5e4',
         'ink-text-soft': '#9a9797',
+        // Chat screen. Values per theme are in globals.css.
+        page: 'rgb(var(--page) / <alpha-value>)',
+        panel: 'rgb(var(--panel) / <alpha-value>)',
+        raised: 'rgb(var(--raised) / <alpha-value>)',
+        line: 'rgb(var(--line) / <alpha-value>)',
+        fg: 'rgb(var(--fg) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
+        accent: 'rgb(var(--accent) / <alpha-value>)',
       },
       fontFamily: {
         display: ['var(--font-fraunces)', 'Fraunces', 'ui-serif', 'Georgia', 'serif'],

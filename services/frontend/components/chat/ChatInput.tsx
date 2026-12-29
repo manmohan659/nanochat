@@ -4,137 +4,120 @@ import { useEffect, useRef } from 'react';
 import { ArrowUp, Brain, Globe, Square } from 'lucide-react';
 import clsx from 'clsx';
 
+const MAX_LENGTH = 8000; // chat-api refuses longer messages
+
 interface Props {
   value: string;
   onChange: (v: string) => void;
   onSubmit: () => void;
-  onStop?: () => void;
-  isStreaming?: boolean;
+  onStop: () => void;
+  isStreaming: boolean;
   disabled?: boolean;
-  thinkingMode?: boolean;
-  onToggleThinking?: () => void;
-  webSearchMode?: boolean;
-  onToggleWebSearch?: () => void;
+  thinking: boolean;
+  onToggleThinking: () => void;
+  search: boolean;
+  onToggleSearch: () => void;
+  /** Changes when another chat opens, to put the cursor back in the box. */
+  focusKey: string | null;
 }
 
-export default function ChatInput({ value, onChange, onSubmit, onStop, isStreaming, disabled, thinkingMode, onToggleThinking, webSearchMode, onToggleWebSearch }: Props) {
+function ModeButton({ icon: Icon, label, hint, on, onClick }: {
+  icon: typeof Brain; label: string; hint: string; on: boolean; onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      aria-label={label}
+      title={hint}
+      className={clsx(
+        'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm transition-colors',
+        on ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-line/60 hover:text-fg',
+      )}
+    >
+      <Icon size={18} />
+      <span className="hidden sm:inline">{label}</span>
+    </button>
+  );
+}
+
+export default function ChatInput(props: Props) {
+  const { value, onChange, onSubmit, onStop, isStreaming, disabled, focusKey } = props;
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 200) + 'px';
+    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
   }, [value]);
 
   useEffect(() => {
-    ref.current?.focus();
-  }, []);
+    // On a phone, focusing would open the keyboard over the chat.
+    if (window.matchMedia('(pointer: fine)').matches) ref.current?.focus();
+  }, [focusKey]);
 
-  const canSend = value.trim().length > 0 && !disabled && !isStreaming;
+  const tooLong = value.length > MAX_LENGTH;
+  const canSend = value.trim().length > 0 && !tooLong && !disabled && !isStreaming;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       if (canSend) onSubmit();
     }
   };
 
   return (
-    <div className="sticky bottom-0 bg-white/85 dark:bg-ink/85 backdrop-blur pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] px-4">
-      <div className="max-w-3xl mx-auto">
-        {/* Input pod — textarea on top, tool row + send below, single rounded container */}
-        <div
-          className={clsx(
-            'flex flex-col rounded-[24px] border bg-white dark:bg-ink-soft transition-shadow',
-            'border-cream-border dark:border-ink-border',
-            'focus-within:border-saffron/60 dark:focus-within:border-saffron/50 focus-within:shadow-[0_8px_30px_rgba(255,153,51,0.12)]',
-          )}
-        >
-          <textarea
-            ref={ref}
-            rows={1}
-            placeholder="Ask anything…"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            disabled={disabled}
-            className="resize-none bg-transparent px-5 pt-4 pb-1 text-[0.95rem] leading-relaxed text-gray-900 dark:text-ink-text placeholder-gray-400 dark:placeholder-ink-text-soft focus:outline-none min-h-[48px] max-h-[200px]"
-          />
-
-          {/* Tool row: subtle inline pills on the left, send on the right */}
-          <div className="flex items-center justify-between gap-2 px-2 pb-2">
-            <div className="flex items-center gap-1">
-              {onToggleThinking && (
-                <button
-                  type="button"
-                  onClick={onToggleThinking}
-                  aria-pressed={!!thinkingMode}
-                  title={thinkingMode ? 'Thinking on — step-by-step reasoning' : 'Think step-by-step before answering'}
-                  className={clsx(
-                    'h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium transition-all',
-                    thinkingMode
-                      ? 'bg-saffron/10 text-saffron dark:text-saffron-soft ring-1 ring-saffron/40'
-                      : 'text-gray-500 dark:text-ink-text-soft hover:bg-gray-100 dark:hover:bg-ink-elev',
-                  )}
-                >
-                  <Brain size={14} />
-                  <span>Think</span>
-                </button>
-              )}
-              {onToggleWebSearch && (
-                <button
-                  type="button"
-                  onClick={onToggleWebSearch}
-                  aria-pressed={!!webSearchMode}
-                  title={webSearchMode ? 'Web search on — every message is searched online' : 'Force a web search'}
-                  className={clsx(
-                    'h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium transition-all',
-                    webSearchMode
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/40'
-                      : 'text-gray-500 dark:text-ink-text-soft hover:bg-gray-100 dark:hover:bg-ink-elev',
-                  )}
-                >
-                  <Globe size={14} />
-                  <span>Search</span>
-                </button>
-              )}
-            </div>
-
-            {isStreaming && onStop ? (
-              <button
-                type="button"
-                onClick={onStop}
-                className="w-9 h-9 rounded-full bg-chutney-red text-white flex items-center justify-center hover:brightness-110 transition shadow-md"
-                aria-label="Stop generating"
-              >
-                <Square size={12} fill="currentColor" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onSubmit}
-                disabled={!canSend}
-                className={clsx(
-                  'w-9 h-9 rounded-full flex items-center justify-center transition-all',
-                  canSend
-                    ? 'bg-gray-900 dark:bg-ink-text text-white dark:text-ink shadow-[0_6px_18px_rgba(0,0,0,0.2)] hover:-translate-y-px'
-                    : 'bg-gray-200 dark:bg-ink-elev text-gray-400 dark:text-ink-text-soft cursor-not-allowed',
-                )}
-                aria-label="Send message"
-              >
-                <ArrowUp size={16} strokeWidth={2.4} />
-              </button>
+    <div>
+      <div className="flex items-end gap-1 rounded-[28px] border border-line bg-raised p-2 pl-5 transition-colors focus-within:border-muted/60">
+        <textarea
+          ref={ref}
+          rows={1}
+          aria-label="Message samosaChaat"
+          placeholder="Ask samosaChaat"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          className="nice-scrollbar max-h-[220px] min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base leading-6 text-fg placeholder:text-muted focus:outline-none"
+        />
+        <ModeButton
+          icon={Globe} label="Search" on={props.search} onClick={props.onToggleSearch}
+          hint={props.search ? 'Every message is searched on the web' : 'Search the web for every message'}
+        />
+        <ModeButton
+          icon={Brain} label="Think" on={props.thinking} onClick={props.onToggleThinking}
+          hint={props.thinking ? 'The model thinks before it answers' : 'Think before answering'}
+        />
+        {isStreaming ? (
+          <button
+            type="button"
+            onClick={onStop}
+            aria-label="Stop the reply"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fg text-page transition-opacity hover:opacity-85"
+          >
+            <Square size={13} fill="currentColor" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onSubmit}
+            disabled={!canSend}
+            aria-label="Send message"
+            className={clsx(
+              'flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors',
+              canSend ? 'bg-saffron text-black hover:bg-saffron-soft' : 'bg-line text-muted',
             )}
-          </div>
-        </div>
-
-        <p className="mt-3 text-[11px] text-gray-400 dark:text-ink-text-soft text-center">
-          Tip: try <code className="text-brown dark:text-saffron-soft">/temperature 0.7</code>,{' '}
-          <code className="text-brown dark:text-saffron-soft">/topk 40</code>, or{' '}
-          <code className="text-brown dark:text-saffron-soft">/clear</code>.
-        </p>
+          >
+            <ArrowUp size={19} strokeWidth={2.25} />
+          </button>
+        )}
       </div>
+      {tooLong && (
+        <p role="alert" className="mt-2 px-5 text-sm text-muted">
+          {value.length.toLocaleString('en-US')} characters. The limit is {MAX_LENGTH.toLocaleString('en-US')}.
+        </p>
+      )}
     </div>
   );
 }
