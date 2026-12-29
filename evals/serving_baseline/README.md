@@ -56,6 +56,7 @@ A benchmark that did not finish has `"score": null`. Scores are never estimated.
 
 - **Settings** are what the website sends: temperature 0.8, top-k 50, 512 new tokens, and the
   chat-api system prompt. Each item has a fixed seed. Items are picked by hash, so they never change.
+  If the site's settings change, keep these for comparisons, or rerun every model with the new ones.
 - **Two arms.** `classifier_on` is production. `classifier_off` disables
   `modal/_query_classifier.py`, so every tool call is the model's own choice.
 - **Credit** goes only to text the model wrote. `serve.py` pastes search snippets and calculator

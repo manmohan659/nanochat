@@ -24,19 +24,25 @@ import serve  # noqa: E402  production image, volume, GPU type and model names
 TRAINING_DATA_REPO = "ManmohanSharma/nanochat-d24-training-data"
 
 app = modal.App("samosachaat-baseline")
-image = serve.base_image.pip_install("datasets>=4.0.0")
+image = serve.inference_image  # exactly the production packages
 if not IN_CONTAINER:
     for folder in ("modal", "nanochat", "scripts", "tasks", "evals/serving_baseline", "services/chat-api/src/routes"):
         image = image.add_local_dir(os.path.join(REPO, folder), f"/repo/{folder}", ignore=["**/__pycache__/**"])
 results_volume = modal.Volume.from_name("samosachaat-evals", create_if_missing=True)
 
 
+def prepare():
+    """Add the one package production lacks, then switch to the repository copy."""
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "datasets==5.2.0"], check=True)
+    sys.path.insert(0, REPO)
+    os.chdir(REPO)
+
+
 @app.function(image=image, cpu=8, memory=16384, timeout=6 * 3600, volumes={"/results": results_volume},
               secrets=[modal.Secret.from_name(serve.HF_SECRET_NAME)], ephemeral_disk=524288)
 def overlap(name: str, pretrain: bool) -> dict:
+    prepare()
     from huggingface_hub import snapshot_download
-    sys.path.insert(0, REPO)
-    os.chdir(REPO)
     from scripts import check_overlap
     token = os.environ.get("HF_TOKEN")
     folder = snapshot_download(serve.MODEL_REPO, allow_patterns=["datasets/**/*.jsonl", "datasets/*.jsonl"], token=token)
@@ -54,8 +60,7 @@ def overlap(name: str, pretrain: bool) -> dict:
 @app.function(image=image, gpu=serve.GPU_TYPE, timeout=24 * 3600,
               volumes={"/weights": serve.volume.read_only(), "/results": results_volume})
 def baseline(name: str, git: dict, limit: int, max_minutes: float) -> tuple[dict, str]:
-    sys.path.insert(0, REPO)
-    os.chdir(REPO)
+    prepare()
     from scripts import serving_baseline
     out = f"/results/{name}.json"
     summary = serving_baseline.run(

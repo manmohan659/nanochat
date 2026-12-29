@@ -19,7 +19,6 @@ import argparse
 import ast
 import asyncio
 import hashlib
-import importlib.util
 import json
 import math
 import os
@@ -80,15 +79,23 @@ def load_serving_module(weights_root):
     stub, previous = _ModalStub(), sys.modules.get("modal")
     sys.modules["modal"] = stub
     try:
-        spec = importlib.util.spec_from_file_location("samosa_serve", os.path.join(serving_dir, "serve.py"))
-        serve = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(serve)
+        path = os.path.join(serving_dir, "serve.py")
+        with open(path, encoding="utf-8") as f:
+            source = f.read()
+        if weights_root != "/weights":  # outside Modal: only the weights folder differs
+            model_dir = 'f"/weights/{MODEL_TAG}"'
+            if model_dir not in source:
+                raise RuntimeError("serve.py no longer builds its weights path the way this loader expects")
+            source = source.replace(model_dir, f"os.path.join({weights_root!r}, MODEL_TAG)")
+        serve = types.ModuleType("samosa_serve")
+        serve.__file__ = path
+        sys.modules["samosa_serve"] = serve
+        exec(compile(source, path, "exec"), serve.__dict__)
     finally:
         if previous is None:
             del sys.modules["modal"]
         else:
             sys.modules["modal"] = previous
-    serve.WEIGHTS_ROOT = weights_root
     return serve, stub.cls_options
 
 
@@ -167,7 +174,7 @@ class ServingModel:
         started = time.perf_counter()
         events = asyncio.run(collect())
         seconds = time.perf_counter() - started
-        if not events or events[-1] != {"done": True}:
+        if not events or events[-1].get("done") is not True:
             raise RuntimeError("serving stream ended without a done event")
         chunks = [e["token"] for e in events[:-1]]
         # serve.py sends the forced tool call, its result and a lead-in as one first event
@@ -176,6 +183,7 @@ class ServingModel:
             "forced_tool": self.forced_tool,
             "forced_text": forced_text,
             "model_text": "".join(chunks),
+            "finish_reason": events[-1].get("finish_reason"),  # None if serve.py does not report it
             "search_calls": self.search.calls,
             "seconds": round(seconds, 3),
         }
