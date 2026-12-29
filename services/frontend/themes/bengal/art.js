@@ -41,6 +41,6 @@ const D={
    if(p.phase!=='write'&&n.phase==='write'){app.dataset.pace='cross';const to=app.dataset.bank==='r'?'l':'r';set(to,to)}
    else if(n.phase==='idle'&&(p.chat!==n.chat||p.view!==n.view)){app.dataset.pace='';}
    else if(n.phase==='think'){app.dataset.face=app.dataset.bank==='r'?'l':'r'}
-  },destroy(){clearTimeout(t)}}}};
+  },destroy(){clearTimeout(t);delete app.dataset.pace;delete app.dataset.bank;delete app.dataset.face}}}};
 pack=(D)})();
 export default pack;

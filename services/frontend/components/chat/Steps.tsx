@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Brain, Calculator, ChevronDown, Globe, Wrench } from 'lucide-react';
 import clsx from 'clsx';
 import { Drawing } from './Art';
@@ -18,14 +18,19 @@ function StepRow({ icon: Icon, tool, label, running, open, onToggle, children }:
   children: React.ReactNode;
 }) {
   const art = useLookStore((s) => s.art);
-  const drawing = art && (tool ? art.tool(tool) : art.think());
+  const drawing = useMemo(() => {
+    if (!art) return null;
+    if (!tool) return art.think();
+    if (tool === 'web_search') return art.tool('search');
+    return tool === 'calculator' ? art.tool(tool) : null;
+  }, [art, tool]);
   return (
     <div className={clsx('step my-3 text-sm', running && 'run')}>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="group flex max-w-full items-center gap-2 py-1 text-left text-muted transition-colors hover:text-fg"
+        className="group flex min-h-11 max-w-full items-center gap-2 py-1 text-left text-muted transition-colors hover:text-fg"
       >
         {drawing ? <Drawing svg={drawing} className="g" /> : <Icon size={16} className="shrink-0" />}
         <span className={clsx('min-w-0 truncate', running && 'shimmer')}>{label}</span>

@@ -96,7 +96,9 @@
 @keyframes kanchi-go{0%{stroke-dashoffset:1}62%,74%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
 [data-dir=kanchi] .dock p{transition:opacity .4s .9s}
 @starting-style{[data-dir=kanchi] .dock:not([hidden]) p{opacity:0}}
-/* words wait for the cloth to clear the reading column */
-[data-dir=kanchi].k-away .reply{animation:kanchi-wait 1.15s linear both}
-@keyframes kanchi-wait{0%,68%{opacity:0}100%{opacity:1}}
+/* Keep the first tokens readable even while the silk is moving. */
+[data-dir=kanchi].k-away .reply{background:rgb(var(--page));box-shadow:0 0 0 8px rgb(var(--page));border-radius:8px}
+[data-dir=kanchi] .home .season-open{color:#fffaf4}
+[data-dir=kanchi] .season-bar .season-open{background:rgb(var(--panel));color:rgb(var(--fg));border-radius:12px}
+@container kmain (max-width:1007px){[data-dir=kanchi][data-view=chat] .top>span{color:#fffaf4}}
 @media(prefers-reduced-motion:reduce){[data-dir=kanchi] *{transition:none!important}}

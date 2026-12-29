@@ -23,6 +23,7 @@ function store(key: string, value: string) {
 }
 
 interface LookState {
+  started: boolean;
   /** The reader's own pick, or null while they have not picked. */
   picked: string | null;
   mode: Mode;
@@ -42,6 +43,7 @@ interface LookState {
 }
 
 export const useLookStore = create<LookState>()((set) => ({
+  started: false,
   picked: null,
   mode: 'night',
   festivals: true,
@@ -52,6 +54,7 @@ export const useLookStore = create<LookState>()((set) => ({
 
   start: () => {
     set({
+      started: true,
       picked: findTheme(stored('look'))?.slug ?? null,
       mode: stored('theme') === 'light' ? 'day' : 'night',
       festivals: stored('festivals') !== 'off',
@@ -63,8 +66,9 @@ export const useLookStore = create<LookState>()((set) => ({
     set((s) => (s.today?.id === today?.id ? s : { today }));
   },
   pick: (slug) => {
+    if (!findTheme(slug)) return;
     store('look', slug);
-    set({ picked: slug });
+    set((s) => selectTheme(s).slug === slug ? { picked: slug } : { picked: slug, art: null });
   },
   setMode: (mode) => {
     store('theme', mode === 'day' ? 'light' : 'dark');

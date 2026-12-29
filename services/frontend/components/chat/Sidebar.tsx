@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { LogOut, Moon, Palette, PanelLeft, Search, SquarePen, Sun, Trash2 } from 'lucide-react';
 import SamosaLogo from '@/components/svg/SamosaLogo';
@@ -23,7 +23,9 @@ function isMobileViewport() {
 
 export default function Sidebar() {
   const { user, logout, loggingOut, logoutError } = useAuth();
-  const { art, mode, setMode } = useLookStore();
+  const art = useLookStore(s => s.art);
+  const mode = useLookStore(s => s.mode);
+  const setMode = useLookStore(s => s.setMode);
   const [picking, setPicking] = useState(false);
   const {
     conversations,
@@ -34,6 +36,23 @@ export default function Sidebar() {
     deleteConversation,
     fetchConversations,
   } = useChatStore();
+
+  const mark = useMemo(() => sidebarOpen && art?.mark(), [sidebarOpen, art]);
+  const side = useMemo(() => sidebarOpen ? art?.side?.() ?? '' : '', [sidebarOpen, art]);
+  const [, refreshClock] = useState(0);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = () => {
+      clearTimeout(timer);
+      const next = new Date();
+      next.setHours(24, 0, 0, 0);
+      timer = setTimeout(refresh, next.getTime() - Date.now() + 100);
+      refreshClock(t => t + 1);
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, []);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -49,13 +68,9 @@ export default function Sidebar() {
 
   // On first mount on a mobile viewport, ensure the sidebar is closed so the
   // user lands directly on the chat area.
-  useEffect(() => {
-    if (isMobileViewport() && sidebarOpen) {
-      toggleSidebar();
-    }
-    // Run only on mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useLayoutEffect(() => {
+    if (isMobileViewport() && useChatStore.getState().sidebarOpen) toggleSidebar();
+  }, [toggleSidebar]);
 
   // Close the user menu on outside click.
   useEffect(() => {
@@ -127,8 +142,8 @@ export default function Sidebar() {
         ) : (
           <>
             <div className="flex h-14 shrink-0 items-center justify-between pl-4 pr-2">
-              <Link href="/" className="brand flex h-10 min-w-0 items-center gap-2.5">
-                {art ? <Drawing svg={art.mark()} className="mark h-7 w-7 shrink-0" /> : <SamosaLogo size={24} />}
+              <Link prefetch={false} href="/" className="brand flex h-10 min-w-0 items-center gap-2.5">
+                {mark ? <Drawing svg={mark} className="mark h-7 w-7 shrink-0" /> : <SamosaLogo size={24} />}
                 <span className="truncate">samosaChaat</span>
               </Link>
               <div className="flex">
@@ -151,7 +166,7 @@ export default function Sidebar() {
                   onKeyDown={(e) => e.key === 'Escape' && endSearch()}
                   aria-label="Search chats"
                   placeholder="Search chats"
-                  className="mt-2 h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm placeholder:text-muted focus:border-muted focus:outline-none"
+                  className="mt-2 h-11 w-full rounded-lg border border-line bg-panel px-3 text-base md:text-sm placeholder:text-muted focus:border-muted focus:outline-none"
                 />
               )}
               {deleteFailed && <p role="alert" className="px-3 pt-2 text-sm text-muted">The chat could not be deleted. Try again.</p>}
@@ -204,7 +219,7 @@ export default function Sidebar() {
               )}
             </nav>
 
-            <div className="side-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art?.side?.() ?? '' }} />
+            <div className="side-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: side }} />
 
             <div className="me border-t border-line p-2">
               <button
@@ -245,7 +260,7 @@ export default function Sidebar() {
           </>
         )}
       </aside>
-      {picking && <ThemePicker onClose={() => setPicking(false)} />}
+      {picking && <ThemePicker onClose={() => { setPicking(false); userBtnRef.current?.focus(); }} />}
     </>
   );
 }

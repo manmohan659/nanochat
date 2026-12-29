@@ -31,7 +31,7 @@ pack=({
  stage,
  mount({app}){let away;const first=setTimeout(()=>app.classList.remove('k-first'),3000);app.classList.add('k-first');
   return{change(n,p){if(n.view===p.view)return;app.classList.remove('k-first');clearTimeout(away);app.classList.toggle('k-away',n.view==='chat');if(n.view==='chat')away=setTimeout(()=>app.classList.remove('k-away'),1300)},
-   destroy(){clearTimeout(first);clearTimeout(away)}}}
+   destroy(){clearTimeout(first);clearTimeout(away);app.classList.remove('k-first','k-away')}}}
 });
 }
 export default pack;

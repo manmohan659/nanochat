@@ -1,5 +1,5 @@
 // Run with Playwright against a local production build: PORT=3000 node scripts/test_landing.cjs
-const { chromium } = require('playwright');
+const { chromium } = require('../services/frontend/node_modules/playwright-core');
 const assert = require('node:assert/strict');
 
 async function check(browser, width, javascript, signedIn) {

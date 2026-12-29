@@ -89,7 +89,7 @@ pack=({mark:()=>svg('0 0 30 30',`<path fill="#7a2a1c" d="M15.600 5.500C17 5.200 
   follow({view,phase:app.dataset.phase});
   return{change(now,prev){if(now.view!==view){view=now.view;view==='home'?(im.complete&&pour(520)):drain()}
     if(now.mode!==prev.mode)reduced()?(night=now.mode==='night'?1:0,paint()):wake();follow(now)},
-   destroy(){dead=true;cancelAnimationFrame(raf);clearInterval(poll);ro.disconnect();R?.free()}}}
+   destroy(){dead=true;cancelAnimationFrame(raf);clearInterval(poll);ro.disconnect();R?.free();delete stage.dataset.foot;stage.style.removeProperty('--foot-x');stage.style.removeProperty('--lvl')}}}
 });
 }
 export default pack;

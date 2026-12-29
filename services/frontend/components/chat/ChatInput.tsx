@@ -50,7 +50,7 @@ export default function ChatInput(props: Props) {
     const el = ref.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+    el.style.height = value ? `${Math.min(el.scrollHeight, 220)}px` : '40px';
   }, [value]);
 
   useEffect(() => {
@@ -75,7 +75,7 @@ export default function ChatInput(props: Props) {
           ref={ref}
           rows={1}
           aria-label="Message samosaChaat"
-          placeholder="Ask samosaChaat"
+          placeholder="Ask here…"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
