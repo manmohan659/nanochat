@@ -1,0 +1,136 @@
+/* The landing page. Every rule sits under .karavan, because Next keeps a page's styles after you move on to the chat. */
+.karavan{color-scheme:light;--page:246 188 174;--panel:255 240 218;--raised:211 232 222;--line:214 150 148;--fg:32 26 82;--muted:74 50 96;--accent:32 40 110;--on-accent:255 240 218;
+ --wall:#2b5c9e;--cream:#fff0d6;--display:"Rozha One","Bodoni 72",Didot,Georgia,serif;--text:Hind,"Noto Sans",system-ui,sans-serif;--h:100vh;--u:calc(var(--h)/900)}
+@supports(height:1svh){.karavan{--h:100svh}}
+.karavan *{box-sizing:border-box}
+.karavan{-webkit-text-size-adjust:100%;background:rgb(17 23 60)}
+.karavan{margin:0;font:400 18px/1.5 var(--text);color:rgb(var(--fg));background:rgb(var(--page));font-synthesis:none}
+.karavan h1,.karavan h2,.karavan h3,.karavan p,.karavan ol{margin:0;padding:0}.karavan ol{list-style:none}
+.karavan h1,.karavan h2{font:400 1em/1 var(--display);letter-spacing:-.012em;text-wrap:balance}
+.karavan img,.karavan svg,.karavan canvas{display:block}.karavan img{max-width:none}
+.karavan a{color:inherit}.karavan :focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:6px}
+.karavan .skip{position:absolute;left:16px;top:-80px;z-index:20;background:rgb(var(--panel));padding:12px 18px}.karavan .skip:focus{top:12px}
+.karavan main{overflow-x:clip}
+.karavan section,.karavan .hold,.karavan .road,.karavan .evening{position:relative}
+.karavan .art,.karavan .land{position:absolute;inset:0;overflow:hidden}
+.karavan .air{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.karavan .tiny{font-size:15px;line-height:1.35}
+/* the dunes run on beneath the wall's edge */
+.karavan .dawn .art{bottom:calc(var(--u)*-94)}.karavan .road{margin-top:calc(var(--u)*94)}
+.karavan canvas.walk{position:absolute;left:0;top:0;width:100%;display:none}.karavan canvas.sh{opacity:.42}.karavan.js canvas.walk{display:block}.karavan.js .dawn .still,.karavan.move .still{display:none}
+
+/* dawn */
+.karavan .dawn{height:var(--h);background:rgb(var(--page))}
+.karavan .name{position:absolute;left:max(24px,5.6vw);top:26px;display:flex;align-items:center;gap:10px;font:400 27px/1 var(--display)}
+.karavan .dawn .say{position:absolute;left:max(24px,5.6vw);top:calc(var(--u)*158);width:43vw}
+.karavan .dawn h1{font-size:min(6.3vw,calc(var(--u)*98),116px);line-height:.95}
+.karavan .dawn .say p{margin:calc(var(--u)*24) 0 calc(var(--u)*28);font-size:clamp(18px,1.46vw,28px);line-height:1.4;max-width:23em}
+.karavan .go{display:inline-flex;align-items:center;min-height:56px;padding:4px 30px 0;border-radius:28px;background:rgb(var(--accent));color:rgb(var(--on-accent));font-weight:600;font-size:19px;text-decoration:none}
+.karavan .go:hover{background:rgb(148 20 72)}
+.karavan .sun{position:absolute;width:calc(var(--u)*640);height:calc(var(--u)*640);left:calc(70.4vw - var(--u)*320);top:calc(var(--u)*128)}.karavan .sun img{width:100%;height:100%}
+.karavan .dawn .ridge{--w:max(100vw,calc(var(--u)*1100));position:absolute;top:calc(var(--h)*.6);width:var(--w);left:0}.karavan .dawn .ridge>img:first-child{width:100%;height:calc(var(--u)*490)}
+.karavan .dawn .still{position:absolute;left:36.1%;width:66.7%;height:calc(var(--u)*340);top:calc(var(--u)*-160)}
+
+/* the wall, and the road behind it */
+.karavan .road{z-index:2;background:var(--wall)}
+.karavan .merlon{position:absolute;left:0;right:0;bottom:100%;height:calc(var(--u)*96);margin-bottom:-2px;background:url(/karavan/merlon.webp) 50% 100%/auto 100% repeat-x}
+.karavan .land{background:#d3e8de}
+.karavan .sky,.karavan .noon-sky{position:absolute;inset:0}.karavan .noon-sky{background:#d3e8de}.karavan .two{background:#fad7a2;opacity:0}.karavan .three{background:#f2a084;opacity:0}
+.karavan .world{position:absolute;left:0;top:0;height:100%;width:calc(var(--u)*5520)}
+.karavan .sand{position:absolute;left:0;top:calc(var(--u)*560);display:flex;height:calc(var(--u)*345);width:100%}.karavan .sand img{width:33.34%;height:100%;flex:none}
+.karavan .thing{position:absolute;width:calc(var(--u)*var(--w));height:auto;left:calc(var(--u)*(var(--x) + 120 - var(--w)/2));top:calc(var(--u)*var(--y));transform:translateY(-100%)}
+.karavan .noon{color:var(--cream)}
+.karavan .noon .gate{position:absolute;box-shadow:0 0 0 220vmax var(--wall)}
+.karavan .wall-say h2{font-size:clamp(34px,5.4vw,96px)}
+.karavan .wall-say p{font-size:clamp(17px,1.28vw,25px);margin-top:22px;max-width:25em}
+.karavan .talk{color:rgb(27 31 85);line-height:1.4}
+.karavan .talk .ask{font-weight:600;font-size:1.12em}
+.karavan summary{cursor:pointer;font-weight:600;color:#9c1838;min-height:44px;display:flex;align-items:center;gap:8px;width:max-content}
+.karavan summary::-webkit-details-marker{display:none}.karavan summary::after{content:"";width:8px;height:8px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.karavan details[open] summary::after{transform:rotate(-135deg) translate(-3px,-2px)}
+.karavan details p{margin-top:-6px}.karavan .calc{margin-top:8px}.karavan .calc b{font-weight:600;color:#0b625b;margin-right:8px}.karavan .ans{font:400 64px/1 var(--display);margin:12px 0 0}.karavan .talk .tiny{opacity:.85}
+@media(min-width:900px) and (min-aspect-ratio:11/10){
+ .karavan .noon{--g:min(calc(var(--h)*.94),58vw)}
+ .karavan .noon .gate{width:var(--g);height:var(--g);right:4vw;top:calc((var(--h) - var(--g))/2 + 6px)}
+ .karavan .wall-say{position:absolute;left:5.6vw;right:calc(var(--g) + 7.500vw);top:calc(var(--h)*.22)}
+ .karavan .talk{position:absolute;right:calc(4vw + var(--g)*.205);width:calc(var(--g)*.56);top:calc((var(--h) - var(--g))/2 + var(--g)*.228);font-size:clamp(16.5px,calc(var(--g)*.0258),25px)}.karavan .ans{font-size:4.2em}.karavan summary{min-height:max(44px,2em)}}
+@media(max-width:899px),(max-aspect-ratio:11/10){
+ .karavan .noon{--g:min(100vw,calc(var(--h)*.5));--gh:min(calc(var(--g)*1.59),calc(var(--h)*.715))}
+ .karavan .noon .gate{width:var(--g);height:var(--gh);left:calc(50vw - var(--g)/2);bottom:calc(var(--gh)*-.07)}
+ .karavan .wall-say{position:absolute;left:24px;right:24px;top:28px}.karavan .wall-say p{margin-top:12px;font-size:17px;line-height:1.42;max-width:34em}.karavan .wall-say h2{font-size:34px}
+ .karavan .talk{position:absolute;left:calc(50vw - var(--g)*.345);width:calc(var(--g)*.72);top:calc(var(--h) - var(--gh)*.715);font-size:17px}
+ .karavan .talk .ask{font-size:18px}.karavan .ans{font-size:44px;margin:4px 0 0}.karavan .calc{margin-top:4px}.karavan .talk .tiny{font-size:14px}}
+@media(min-width:600px) and (max-aspect-ratio:11/10){.karavan .wall-say h2{font-size:8vw}.karavan .wall-say p{font-size:20px}}
+.karavan .trail{color:rgb(27 25 80)}
+.karavan .trail h2{font-size:clamp(38px,5vw,80px)}.karavan .trail h3{font:400 30px/1 var(--display);color:#8c1238}
+.karavan .trail .n{display:flex;align-items:baseline;gap:12px;font:400 clamp(84px,calc(var(--u)*150),180px)/.86 var(--display);margin:8px 0 10px}.karavan .trail .n small{font:500 21px/1 var(--text);letter-spacing:0;margin-left:2px}
+.karavan .trail .stop p:last-child{font-size:clamp(18px,1.4vw,27px);line-height:1.42;max-width:24em}.karavan .intro p{margin-top:18px}
+.karavan .trail .stop.intro p:last-child{font-size:clamp(17px,1.34vw,25px);max-width:29em}
+.karavan .dots{display:grid;gap:5px 6px;width:max-content;margin:0 0 14px}.karavan .dots i{width:11px;height:11px;border:3.500px solid #1b1950;border-radius:42% 48% 40% 50%;transform:rotate(4deg)}.karavan .dots i:nth-child(3n){transform:rotate(-7deg)}.karavan .dots .no{border:1.500px solid #8c1238;opacity:.75}
+
+/* evening */
+.karavan .evening{z-index:3;background:rgb(17 23 60)}
+.karavan .canopy{position:absolute;z-index:4;width:max(100vw,1000px);height:calc(max(100vw,1000px)*.2083);left:50%;margin-left:calc(max(100vw,1000px)/-2);top:calc(max(100vw,1000px)*-.075)}
+.karavan .dusk{height:var(--h);color:rgb(38 14 60)}.karavan .dusk .art{background:#ee9576}
+.karavan .head{position:absolute;height:calc(var(--u)*830);width:auto;right:-6vw;bottom:calc(var(--u)*-24)}
+.karavan .low{position:absolute;height:calc(var(--u)*345);width:calc(var(--u)*1840);right:0;bottom:calc(var(--u)*-205)}
+.karavan .dusk .say{position:absolute;left:max(24px,5.6vw);top:calc(max(100vw,1000px)*.133 + var(--u)*34);width:42vw}
+.karavan .dusk h2{font-size:min(5.200vw,calc(var(--u)*84),92px)}.karavan .dusk .say p{margin-top:calc(var(--u)*24);font-size:clamp(17px,1.36vw,26px);max-width:27em}
+.karavan .night{height:var(--h);min-height:600px;color:#f9ead0}.karavan .night .art{background:#11173c}
+.karavan .stars{position:absolute;left:0;top:0;width:max(100%,1100px);height:calc(var(--u)*300)}.karavan .moon{position:absolute;width:78px;height:78px;left:13%;top:calc(var(--u)*80)}
+.karavan .far,.karavan .near{position:absolute;--w:max(100vw,1040px);width:var(--w);left:calc((100vw - var(--w))*.62)}
+.karavan .far{top:calc(var(--u)*165);height:calc(var(--u)*900)}.karavan .far::after{content:"";position:absolute;inset:99% 0 auto;height:60%;background:#7d1530}.karavan .far>img{width:100%;height:100%}
+.karavan .near{top:calc(var(--u)*660);height:calc(var(--u)*430)}
+.karavan .camp{position:absolute;left:44.44%;width:40.9%;top:0;transform:translateY(-36%)}.karavan .camp img{width:100%;height:auto}
+.karavan .fire{position:absolute;left:40.4%;width:13%;top:44%;overflow:visible}.karavan .f{transform-origin:0 4px}
+.karavan .come{position:absolute;left:50%;top:calc(var(--u)*345);width:min(768px,calc(100vw - 40px));transform:translateX(-50%);text-align:center}
+.karavan .night h2{font-size:clamp(40px,4.700vw,72px)}
+.karavan .bar{display:flex;align-items:center;justify-content:space-between;height:64px;margin:26px 0 18px;padding:4px 8px 4px 28px;border-radius:32px;background:#161d49;text-decoration:none;font-size:20px;font-weight:500;text-align:left}.karavan .bar span{padding-top:3px}
+.karavan .bar svg{box-sizing:content-box;padding:12px;border-radius:50%;background:#5bceae;color:#09142c}.karavan .bar:hover{background:#222b62}
+.karavan .come p{max-width:35em;margin:8px auto 0}.karavan .come p a{text-underline-offset:4px;text-decoration-thickness:1px;padding:10px 2px}
+
+@media(max-width:899px),(max-aspect-ratio:11/10){
+ .karavan .name{top:18px;font-size:25px}
+ .karavan .dawn .say{top:78px;width:auto;right:20px;position:absolute;bottom:0}.karavan .dawn h1{font-size:min(13.400vw,calc(var(--u)*66));max-width:9em}.karavan .dawn .say p{font-size:18px;margin:12px 0 0;max-width:21em}
+ .karavan .dawn .go{position:absolute;bottom:calc(var(--u)*44);left:0}
+ .karavan .sun{--s:min(88vw,calc(var(--u)*440));width:var(--s);height:var(--s);left:calc(53vw - var(--s)/2);top:calc(var(--u)*325)}
+ .karavan .dawn .ridge{--w:max(160vw,calc(var(--u)*1000));left:calc(53vw - var(--w)*.7);top:calc(var(--h)*.64)}
+ .karavan .dawn .still{left:52%;width:36%;height:calc(var(--u)*190);top:calc(var(--u)*-90)}
+ .karavan .trail .n{display:flex;align-items:baseline;gap:12px;font-size:min(112px,calc(var(--u)*120))}.karavan .trail .stop p:last-child{font-size:18px}.karavan .trail .stop.intro p:last-child{font-size:17px;line-height:1.45}
+ .karavan .dusk .say{width:auto;right:22px;top:calc(max(100vw,1000px)*.105 + var(--u)*46)}.karavan .dusk h2{font-size:min(9.800vw,calc(var(--u)*56));max-width:11em}.karavan .dusk .say p{font-size:17px;margin-top:12px;max-width:32em}
+ .karavan .head{height:calc(var(--u)*520);right:max(-90px,-24vw);bottom:calc(var(--u)*-40)}.karavan .low{bottom:calc(var(--u)*-210)}
+ .karavan .canopy{top:-92px}
+ .karavan .far{left:max(100vw - var(--w),52vw - var(--w)*.645);top:calc(var(--u)*215)}.karavan .near{left:calc(100vw - var(--w));top:calc(var(--u)*742)}.karavan .moon{width:60px;height:60px;left:12%;top:calc(var(--u)*60)}
+ .karavan .come{top:calc(var(--u)*385)}.karavan .come p{font-size:17px}.karavan .camp{left:47%;width:36%}}
+
+/* with motion: two long scenes that hold still while the picture walks */
+.karavan.move .road{height:calc(var(--h)*5.050)}.karavan.move .evening{height:calc(var(--h)*2.250)}
+.karavan.move .hold{position:sticky;top:0;height:var(--h);overflow:hidden}
+.karavan.move .noon,.karavan.move .trail,.karavan.move .dusk,.karavan.move .night{position:absolute;inset:0;height:auto;min-height:0}
+.karavan.move .noon{will-change:transform;pointer-events:none}.karavan.move .noon.on .talk{pointer-events:auto}
+.karavan.move .wall-say,.karavan.move .talk{transition:opacity .16s}
+.karavan.move .gone{opacity:0!important}.karavan.move .gone,.karavan.move .gone *{pointer-events:none!important}
+.karavan.move .trail{pointer-events:none}
+.karavan.move .stop{position:absolute;left:max(24px,5.6vw);top:calc(var(--u)*92);width:min(max(620px,43vw),calc(100vw - 44px));opacity:0;transform:translateY(10px);transition:opacity .14s,transform .14s}
+.karavan.move .stop.on{opacity:1;transform:none;transition:opacity .3s .15s,transform .4s .15s}
+.karavan.move .note{position:absolute;left:max(24px,5.6vw);bottom:22px;background:rgb(255 240 218);padding:8px 14px 6px;border-radius:4px;max-width:calc(100vw - 48px);opacity:0;transition:opacity .25s}.karavan.move .note.on{opacity:1}
+.karavan.move .dusk .say,.karavan.move .come{transition:opacity .22s}
+.karavan.move .night .art{background:none}.karavan .veil{display:none;position:absolute;inset:0;background:#11173c}.karavan .mauve{background:#7d3a78}.karavan.move .veil{display:block}
+.karavan .world,.karavan .sun,.karavan .sky,.karavan .canopy,.karavan .head,.karavan .far,.karavan .near,.karavan .moon,.karavan .veil{will-change:transform}
+@keyframes karavan-lick{0%,100%{transform:scale(1,1)}22%{transform:scale(.93,1.13) skewX(3deg)}48%{transform:scale(1.050,.92) skewX(-3deg)}74%{transform:scale(.97,1.080) skewX(2deg)}}
+.karavan.move .burn .f{animation:karavan-lick 1.300s ease-in-out infinite}.karavan.move .burn .b{animation-duration:.940s;animation-delay:-.3s}.karavan.move .burn .c{animation-duration:.720s;animation-delay:-.5s}
+
+/* without motion: the same places, one after another */
+.karavan:not(.move) .noon,.karavan:not(.move) .land{--h:max(100vh,840px);--u:calc(var(--h)/900)}
+.karavan:not(.move) .noon{height:var(--h);overflow:hidden}
+.karavan:not(.move) .land{height:var(--h);bottom:auto}
+.karavan:not(.move) .world{left:calc(65vw - var(--u)*2000)}
+.karavan:not(.move) .world .still{position:absolute;left:calc(var(--u)*1600);top:calc(var(--u)*440);width:calc(var(--u)*840);height:calc(var(--u)*300)}
+.karavan:not(.move) .trail{background:#f9dcab;padding:90px max(24px,5.6vw) 0;overflow:hidden}
+.karavan:not(.move) .trail ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:48px 40px;margin-top:64px}
+.karavan:not(.move) .trail .note{margin-top:44px}
+.karavan:not(.move) .trail::after{content:"";display:block;height:calc(var(--u)*345);margin:40px calc(max(24px,5.6vw)*-1) 0;background:url(/karavan/world-2.webp) 40% 0/auto 100%}
+@media(max-width:899px),(max-aspect-ratio:11/10){.karavan:not(.move) .world{left:calc(50vw - var(--u)*2000);top:calc(var(--u)*140)}.karavan:not(.move) .world .still{display:none}}
+.karavan .dusk .air{opacity:.7}
+@media(max-aspect-ratio:11/10) and (max-width:899px) and (max-height:740px){.karavan .sun{--s:min(74vw,calc(var(--u)*350));top:calc(var(--u)*415)}}
+/* a phone held sideways is too short for the walking scenes, so it gets the still page, a little taller than the window */
+@media(max-height:500px){.karavan:not(.move){--h:640px}}

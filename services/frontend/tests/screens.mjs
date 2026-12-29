@@ -14,7 +14,7 @@ const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i < 
 const shots = arg('shots');
 if (shots) mkdirSync(shots, { recursive: true });
 const all = [...readFileSync('themes/index.ts', 'utf8').matchAll(/slug: '([a-z]+)'/g)].map((m) => m[1]);
-const themes = arg('only') ? arg('only').split(',') : all;
+const themes = arg('only') ? arg('only').split(',') : all; // "landing" is the front page
 const SIZES = { phone: [390, 844], small: [360, 640], tablet: [820, 1180], desktop: [1440, 900], sideways: [844, 390] };
 const API = 4611, WEB = 4612, ORIGIN = `http://localhost:${WEB}`;
 const CHAT = '11111111-1111-4111-8111-111111111111';
@@ -169,6 +169,54 @@ async function check(browser, theme, mode, size) {
   await context.close();
 }
 
+/** The landing page: every place on the road at each size, then into sign-in and back again. */
+async function landing(browser, size) {
+  const [width, height] = SIZES[size], still = size === 'small' || size === 'sideways';
+  const fail = (what) => problems.push(`landing ${size}: ${what}`);
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 900, isMobile: width < 900, reducedMotion: size === 'small' ? 'reduce' : 'no-preference' });
+  const page = await context.newPage();
+  page.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && fail(`console: ${m.text().slice(0, 200)}`));
+  page.on('pageerror', (e) => fail(`error: ${e.message}`));
+  page.on('request', (r) => r.url().startsWith('http') && !r.url().startsWith(ORIGIN) && fail(`asked another site for ${r.url()}`));
+  page.on('response', (r) => r.status() >= 400 && r.status() !== 401 && fail(`${r.status()} ${r.url()}`));
+  await page.route('**/api/auth/refresh', (r) => r.fulfill({ status: 401, json: {} }));
+  await page.goto(ORIGIN);
+  const drawn = () => page.waitForFunction(() => { const c = document.querySelectorAll('.dawn canvas')[1]; return c.width && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean); });
+  const at = async (part) => { await page.evaluate((p) => scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * p, behavior: 'instant' }), part); await page.waitForTimeout(still ? 200 : 900); };
+  await drawn();
+  for (let i = 0; i <= 8; i++) {
+    await at(i / 8);
+    if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) fail('page scrolls sideways');
+    if (shots) await page.screenshot({ path: `${shots}/landing-${size}-${i}.png` });
+  }
+  const seen = (text) => page.getByText(text).first().evaluate((el) => { for (let e = el; e; e = e.parentElement) if (+getComputedStyle(e).opacity < 0.99) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1; });
+  if (still) for (const words of ['It shows its working', 'Round three', 'Not a public benchmark', 'There is only so much', 'Where to from here?']) { if (!await seen(words)) fail(`"${words}" cannot be read`); }
+  if (await page.locator('.far').evaluate((e) => { const r = e.getBoundingClientRect(); return r.left > 0 || r.right < innerWidth; })) fail('the night ridge does not reach the edge');
+  if (size === 'phone') {
+    await page.setViewportSize({ width: height, height: width });
+    await page.locator('.karavan:not(.move)').waitFor();
+    if (!await seen('There is only so much')) fail('turning the phone hides the words');
+    await page.setViewportSize({ width, height });
+    await page.locator('.karavan.move').waitFor();
+    await at(1);
+  }
+  if (still && !await page.evaluate(() => {
+    const [talk, gate] = ['.talk', '.gate'].map((s) => document.querySelector(s).getBoundingClientRect());
+    return talk.top > gate.top + gate.height * 0.15 && talk.bottom < gate.bottom && talk.left > gate.left && talk.right < gate.right;
+  })) fail('the example does not fit in the gate');
+  // The last button is a real one: it leads to sign-in, and the picture starts again on the way back.
+  await page.locator('.bar').click();
+  await page.waitForURL('**/login');
+  await page.getByRole('heading', { name: 'Login to your account' }).waitFor();
+  await page.getByRole('link', { name: 'samosaChaat' }).click();
+  await page.waitForURL(`${ORIGIN}/`);
+  await drawn();
+  await at(0);
+  await page.locator('.go').click();
+  await page.waitForURL('**/login');
+  await context.close();
+}
+
 if (!existsSync('.next/BUILD_ID')) throw new Error('Run "npm run build" first.');
 const server = api();
 const web = spawn('node_modules/.bin/next', ['start', '-p', String(WEB)], { env: { ...process.env, CHAT_API_URL: `http://localhost:${API}`, LOG_LEVEL: 'silent' }, stdio: ['ignore', 'ignore', 'inherit'] });
@@ -181,10 +229,11 @@ try {
   const local = '/opt/pw-browsers/chromium';
   const browser = await chromium.launch(existsSync(local) ? { executablePath: local } : { channel: 'chrome' });
   eye = await browser.newPage();
-  const jobs = themes.flatMap((t) => ['night', 'day'].flatMap((m) => Object.keys(SIZES).map((s) => [t, m, s])));
+  const jobs = themes.filter((t) => t !== 'landing').flatMap((t) => ['night', 'day'].flatMap((m) => Object.keys(SIZES).map((s) => [t, m, s])));
+  if (!arg('only') || themes.includes('landing')) jobs.unshift(...Object.keys(SIZES).map((s) => ['landing', s]));
   const count = jobs.length;
   await Promise.all(Array.from({ length: Math.min(8, availableParallelism()) }, async () => {
-    for (let job; (job = jobs.shift());) await check(browser, ...job).catch((e) => problems.push(`${job.join(' ')}: ${e.message.split('\n')[0]}`));
+    for (let job; (job = jobs.shift());) await (job[0] === 'landing' ? landing(browser, job[1]) : check(browser, ...job)).catch((e) => problems.push(`${job.join(' ')}: ${e.message.split('\n')[0]}`));
   }));
   await browser.close();
   console.log(problems.length ? problems.join('\n') : `${count} screens checked, nothing wrong.`);
