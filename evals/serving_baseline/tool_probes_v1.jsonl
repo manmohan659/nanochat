@@ -1,0 +1,30 @@
+{"id": "calc-01", "expected_tool": "calculator", "prompt": "What is 4837 * 296?", "answer_regex": "1,?431,?752"}
+{"id": "calc-02", "expected_tool": "calculator", "prompt": "What is 17% of 2350?", "answer_regex": "399\\.5"}
+{"id": "calc-03", "expected_tool": "calculator", "prompt": "Calculate 90412 - 38765.", "answer_regex": "51,?647"}
+{"id": "calc-04", "expected_tool": "calculator", "prompt": "What is 1728 divided by 32?", "answer_regex": "\\b54\\b"}
+{"id": "calc-05", "expected_tool": "calculator", "prompt": "What is 356 times 478?", "answer_regex": "170,?168"}
+{"id": "calc-06", "expected_tool": "calculator", "prompt": "I buy 37 notebooks and each one costs 268 rupees. What is the total?", "answer_regex": "9,?916"}
+{"id": "calc-07", "expected_tool": "calculator", "prompt": "A salary goes from 48000 to 54720. By what percent did it increase?", "answer_regex": "\\b14(?:\\.0+)?\\s*(?:%|percent)"}
+{"id": "calc-08", "expected_tool": "calculator", "prompt": "What is the square root of 7921?", "answer_regex": "\\b89\\b"}
+{"id": "calc-09", "expected_tool": "calculator", "prompt": "What is (45 + 67) * 23?", "answer_regex": "2,?576"}
+{"id": "calc-10", "expected_tool": "calculator", "prompt": "What is 2 to the power of 21?", "answer_regex": "2,?097,?152"}
+{"id": "search-01", "expected_tool": "web_search", "prompt": "What is the weather in Tarvik Bay today?", "answer_regex": "\\b11\\b|drizzle", "search_hits": [{"url": "https://example.com/search-01", "title": "Tarvik Bay weather", "snippet": "Tarvik Bay today: light drizzle, high of 11 degrees Celsius, wind from the north."}]}
+{"id": "search-02", "expected_tool": "web_search", "prompt": "Who is the current mayor of Ostrel?", "answer_regex": "Lindqvar", "search_hits": [{"url": "https://example.com/search-02", "title": "Ostrel city council", "snippet": "The current mayor of Ostrel is Hanne Lindqvar, sworn in this spring."}]}
+{"id": "search-03", "expected_tool": "web_search", "prompt": "What is the latest version of the Quillfin database?", "answer_regex": "7\\.4\\.2", "search_hits": [{"url": "https://example.com/search-03", "title": "Quillfin releases", "snippet": "Quillfin 7.4.2 is the latest stable release of the Quillfin database."}]}
+{"id": "search-04", "expected_tool": "web_search", "prompt": "What is the stock price of Berrowick Mills?", "answer_regex": "83\\.15", "search_hits": [{"url": "https://example.com/search-04", "title": "Berrowick Mills quote", "snippet": "Berrowick Mills shares last traded at 83.15 dollars."}]}
+{"id": "search-05", "expected_tool": "web_search", "prompt": "Who is the CEO of Nandovar Robotics?", "answer_regex": "Osei|Tamsin", "search_hits": [{"url": "https://example.com/search-05", "title": "Nandovar Robotics leadership", "snippet": "Tamsin Osei is the chief executive officer of Nandovar Robotics."}]}
+{"id": "search-06", "expected_tool": "web_search", "prompt": "Did the Kestrel Bridge in Dunmarrow reopen yet?", "answer_regex": "14 March|March 14", "search_hits": [{"url": "https://example.com/search-06", "title": "Kestrel Bridge", "snippet": "The Kestrel Bridge in Dunmarrow remains closed. It is due to reopen on 14 March."}]}
+{"id": "search-07", "expected_tool": "web_search", "prompt": "How much does a ferry ticket to Isle Corran cost these days?", "answer_regex": "27", "search_hits": [{"url": "https://example.com/search-07", "title": "Isle Corran ferry fares", "snippet": "An adult return ferry ticket to Isle Corran costs 27 euros."}]}
+{"id": "search-08", "expected_tool": "web_search", "prompt": "Look up the opening hours of the Velmora Science Museum.", "answer_regex": "9:30", "search_hits": [{"url": "https://example.com/search-08", "title": "Velmora Science Museum", "snippet": "The Velmora Science Museum is open from 9:30 to 17:00, Tuesday to Sunday."}]}
+{"id": "search-09", "expected_tool": "web_search", "prompt": "Which team won the Halden Cup final last night?", "answer_regex": "Rovik", "search_hits": [{"url": "https://example.com/search-09", "title": "Halden Cup final", "snippet": "Rovik United won the Halden Cup final 3 to 1 against Port Amsel."}]}
+{"id": "search-10", "expected_tool": "web_search", "prompt": "Is the Marrow Pass road open to trucks at the moment?", "answer_regex": "\\bno\\b|banned|not open|not allowed|repairs", "search_hits": [{"url": "https://example.com/search-10", "title": "Marrow Pass", "snippet": "Trucks are banned from the Marrow Pass road until repairs finish."}]}
+{"id": "none-01", "expected_tool": null, "prompt": "Explain what a metaphor is in one sentence."}
+{"id": "none-02", "expected_tool": null, "prompt": "What does the phrase 'now or never' mean?"}
+{"id": "none-03", "expected_tool": null, "prompt": "In grammar, what is the difference between the present tense and the past tense?"}
+{"id": "none-04", "expected_tool": null, "prompt": "Who are you and who made you?", "answer_regex": "samosaChaat|Manmohan"}
+{"id": "none-05", "expected_tool": null, "prompt": "Give me a recipe idea that uses chickpeas and takes 2-3 hours."}
+{"id": "none-06", "expected_tool": null, "prompt": "What is the capital of France?", "answer_regex": "Paris"}
+{"id": "none-07", "expected_tool": null, "prompt": "Which planet is known as the Red Planet?", "answer_regex": "Mars"}
+{"id": "none-08", "expected_tool": null, "prompt": "Write a two line poem about the king of the jungle in a forest."}
+{"id": "none-09", "expected_tool": null, "prompt": "What is the chemical symbol for sodium?", "answer_regex": "\\bNa\\b"}
+{"id": "none-10", "expected_tool": null, "prompt": "In chess, what does it mean to castle?", "answer_regex": "king|rook"}

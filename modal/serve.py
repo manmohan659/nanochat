@@ -25,6 +25,7 @@ META_JSON  = "chatsft_checkpoints/d24-sft-r6/meta_000754.json"
 TOKENIZER_PKL = "tokenizer/tokenizer.pkl"
 TOKEN_BYTES   = "tokenizer/token_bytes.pt"
 MODEL_TAG  = "d24-sft-r6"
+WEIGHTS_ROOT = "/weights"                    # where the Modal volume is mounted
 GPU_TYPE   = "L4"                           # 24 GB VRAM — fits 4 GB bf16 model loaded as fp32
 VOLUME_NAME = "samosachaat-weights"
 HF_SECRET_NAME = "huggingface"              # Modal secret containing HF_TOKEN
@@ -36,7 +37,7 @@ TAVILY_SECRET_NAME = "tavily"                # Modal secret containing TAVILY_AP
 app = modal.App("samosachaat-inference")
 
 # Build the container image with all dependencies
-inference_image = (
+base_image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install(
         "torch==2.5.1",
@@ -48,6 +49,10 @@ inference_image = (
         "uvicorn>=0.30.0",
         extra_index_url="https://download.pytorch.org/whl/cu124",
     )
+)
+# Kept apart from base_image so modal/baseline.py can evaluate on the same packages.
+inference_image = (
+    base_image
     .add_local_file("modal/_model.py", "/root/_model.py")
     .add_local_file("modal/_tokenizer.py", "/root/_tokenizer.py")
     .add_local_file("modal/_tools.py", "/root/_tools.py")
@@ -131,7 +136,7 @@ class Inference:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.device = device
 
-        model_dir = f"/weights/{MODEL_TAG}"
+        model_dir = f"{WEIGHTS_ROOT}/{MODEL_TAG}"
         meta_path = os.path.join(model_dir, "meta.json")
         model_path = os.path.join(model_dir, "model.pt")
 
