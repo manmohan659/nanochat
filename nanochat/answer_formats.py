@@ -11,6 +11,14 @@ CHART_TYPES = ("bar", "line", "pie")
 MAX_SERIES, MIN_ROWS, MAX_ROWS = 4, 2, 24
 MIN_FACTS, MAX_FACTS = 2, 8
 
+WIDGETS = {  # type: {field: (lowest, highest)}. Keep in sync with services/frontend/lib/widget.ts
+    "projectile": {"speed": (1, 100), "angle": (5, 90), "gravity": (1, 25)},
+    "toss": {"train_speed": (0, 60), "throw_speed": (1, 15)},
+    "line": {"a": (-10, 10), "b": (-20, 20)},
+    "quadratic": {"a": (-5, 5), "b": (-10, 10), "c": (-20, 20)},
+    "interest": {"amount": (100, 1_000_000), "rate": (0, 30), "years": (1, 50)},
+}
+
 FENCE_RE = re.compile(r"^( *)```([\w+#-]*)[ \t]*\n(.*?)^\1```[ \t]*$", re.DOTALL | re.MULTILINE)
 NUMBER_RE = re.compile(r"-?\d+(\.\d+)?")
 TABLE_RULE_RE = re.compile(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$")
@@ -75,6 +83,29 @@ def parse_card(body: str) -> dict:
     return {"title": title, "facts": facts}
 
 
+def parse_widget(body: str) -> dict:
+    given = {}
+    for line in body.splitlines():
+        if not line.strip():
+            continue
+        key, colon, value = (part.strip() for part in line.partition(":"))
+        if not colon or not value or key in given:
+            raise FormatError(f"widget line is not 'field: value': {line!r}")
+        given[key] = value
+    kind, title = given.pop("type", None), given.pop("title", None)
+    if kind not in WIDGETS:
+        raise FormatError(f"unknown widget type: {kind}")
+    values = {}
+    for key, value in given.items():
+        if key not in WIDGETS[kind]:
+            raise FormatError(f"{kind} has no field {key!r}")
+        low, high = WIDGETS[kind][key]
+        if not NUMBER_RE.fullmatch(value) or not low <= float(value) <= high:
+            raise FormatError(f"{key} is not a number from {low} to {high}: {value!r}")
+        values[key] = float(value)
+    return {"type": kind, "title": title, "values": values}
+
+
 def parse_tables(text: str) -> list[dict]:
     """Markdown tables outside fences. A row of the wrong width is an error."""
     lines = FENCE_RE.sub("", text).splitlines()
@@ -102,15 +133,15 @@ def parse_tables(text: str) -> list[dict]:
 def parse_answer(answer: str) -> dict:
     """
     Read a final answer (thinking and tool markers already removed).
-    Returns {"kind", "error", "chart", "card", "table", "code", "language"}; error is None when the
+    Returns {"kind", "error", "chart", "card", "widget", "table", "code", "language"}; error is None when the
     block is well formed. kind is the format the reader sees:
-    chart, card, code, table, steps, bullets or plain.
+    chart, card, widget, code, table, steps, bullets or plain.
     """
-    out = {"kind": "plain", "error": None, "chart": None, "card": None, "table": None, "code": None, "language": None}
+    out = {"kind": "plain", "error": None, "chart": None, "card": None, "widget": None, "table": None, "code": None, "language": None}
     fences = [(lang, re.sub(f"^{indent}", "", body, flags=re.MULTILINE) if indent else body) for indent, lang, body in FENCE_RE.findall(answer)]
     rest = FENCE_RE.sub("", answer)
     try:
-        for name, parse in (("chart", parse_chart), ("card", parse_card)):
+        for name, parse in (("chart", parse_chart), ("card", parse_card), ("widget", parse_widget)):
             bodies = [body for lang, body in fences if lang == name]
             if bodies:
                 out["kind"] = name
@@ -123,7 +154,7 @@ def parse_answer(answer: str) -> dict:
             return out
         if "```" in rest:
             opened = re.search(r"```(\w*)", rest).group(1)
-            out["kind"] = opened if opened in ("chart", "card") else "code"
+            out["kind"] = opened if opened in ("chart", "card", "widget") else "code"
             raise FormatError("fence is never closed")
         if any(TABLE_RULE_RE.match(line.strip()) and "|" in line for line in rest.splitlines()):
             out["kind"] = "table"

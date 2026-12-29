@@ -185,6 +185,7 @@ _REWORK_RX = re.compile(
 
 def brings_own_data(text: str) -> bool:
     """True if the message already holds the figures or the text it asks about."""
+    text = text[:MAX_CLASSIFIED_CHARS]
     if len(_CSV_ROW_RX.findall(text)) >= 2:
         return True
     if sum(bool(_LABELLED_VALUE_RX.search(item)) for item in _ITEM_SPLIT_RX.split(text)) >= 3:

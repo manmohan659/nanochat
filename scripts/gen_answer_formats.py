@@ -420,6 +420,10 @@ PLAIN = [
     ("What is a trend?", "A trend is the general direction of something over time, such as sales that rise most months even if a few months dip."),
     ("Is a tomato a fruit?", "Yes, botanically it is a fruit, because it grows from a flower and holds seeds. Cooks usually treat it as a vegetable."),
     ("What is a recipe card?", "A recipe card is a small card with the ingredients and steps for one dish, kept so it is easy to find while cooking."),
+    ("What is projectile motion?", "Projectile motion is the curved path of something thrown or launched, when gravity is the main force on it. A kicked football is an everyday example."),
+    ("What is a parabola?", "A parabola is a U-shaped curve, such as the graph of y = x^2. The path of a thrown ball is close to one."),
+    ("Why is compound interest powerful?", "Because you earn interest on the interest already added, so growth speeds up the longer you leave the money alone."),
+    ("What does slope mean?", "Slope is how steep a line is: how far it goes up or down for each step to the right."),
     ("What is a spreadsheet good for?", "A spreadsheet is good for lists and calculations that change, such as a budget. It updates totals for you when a number changes."),
 ]
 
@@ -444,6 +448,56 @@ def knowledge_rows():
             yield turn(ask, f"This compares {'several' if len(rows) > 2 else 'a few'} things on the same points, so a table fits.", table(columns, rows), "table")
     for question, answer in PLAIN:
         yield turn(question, "This is a simple question or message. A short plain answer is best.", answer, "plain")
+
+
+PLAY = ["Let me play with {t}.", "Can I try {t} myself?", "Show me {t} so I can change the numbers.", "Simulate {t}.", "Make {t} interactive.", "I want to see {t} move.", "Give me something hands-on for {t}.", "Show me how {t} works, with sliders."]
+
+
+def signed(value) -> str:
+    return f"{'-' if value < 0 else '+'} {show(abs(value))}"
+
+
+def widget_turn(rng):
+    """The UI draws the widget and does the maths. The model picks one and copies the numbers it was given."""
+    kind = rng.choice(["projectile", "toss", "line", "quadratic", "interest"])
+    fields, ri = {}, rng.randint
+    given = rng.random() < 0.75
+    if kind == "projectile":
+        topic, press = rng.choice(["throwing a ball", "a ball being launched", "projectile motion", "a cannonball in flight"]), "Move the sliders and launch the ball to see its path."
+        takeaway = "The path is a curve called a parabola, and with no air a launch at 45 degrees goes furthest on level ground."
+        if given:
+            fields = {"speed": ri(2, 90), "angle": ri(6, 85)}
+            topic += f" at {fields['speed']} m/s and {fields['angle']} degrees"
+            if rng.random() < 0.3:
+                fields["gravity"], place = rng.choice([(1.6, "on the Moon"), (3.7, "on Mars"), (24.8, "on Jupiter")])
+                topic += f" {place}, where gravity is {fields['gravity']}"
+    elif kind == "toss":
+        topic, press = rng.choice(["tossing a ball inside a moving train", "a ball thrown straight up on a train", "how a toss looks from the train and from the platform"]), "Toss the ball, then switch between the train and the platform view."
+        takeaway = "On the train the ball goes straight up and down. From the platform it follows a curve, because it keeps the train's forward speed."
+        if given:
+            fields = {"train_speed": ri(1, 60), "throw_speed": ri(1, 15)}
+            topic += f", train at {fields['train_speed']} m/s and throw at {fields['throw_speed']} m/s"
+    elif kind == "line":
+        topic, press, takeaway = "a straight line graph", "Drag a and b to change the line.", "The number a sets how steep the line is, and b sets where it crosses the y axis."
+        if given:
+            fields = {"a": rng.choice([n for n in range(-10, 11) if n not in (0, 1, -1)]), "b": rng.choice([n for n in range(-20, 21) if n])}
+            topic = rng.choice(["y = {e}", "the graph of y = {e}", "the line y = {e}"]).format(e=f"{fields['a']}x {signed(fields['b'])}")
+    elif kind == "quadratic":
+        topic, press, takeaway = rng.choice(["a parabola", "a quadratic curve"]), "Drag a, b and c to change the curve.", "The curve opens upward when a is positive and downward when a is negative."
+        if given:
+            fields = {"a": rng.choice([-5, -4, -3, -2, 2, 3, 4, 5]), "b": rng.choice([n for n in range(-10, 11) if n not in (0, 1, -1)]), "c": rng.choice([n for n in range(-20, 21) if n])}
+            topic = rng.choice(["y = {e}", "the curve y = {e}", "the graph of y = {e}"]).format(e=f"{fields['a']}x^2 {signed(fields['b'])}x {signed(fields['c'])}")
+    else:
+        topic, press = rng.choice(["compound interest", "how savings grow with interest", "money growing in a deposit"]), "Change the amount, rate or years to see the balance grow."
+        takeaway = "Growth speeds up over time, because each year earns interest on the interest already added."
+        if given:
+            fields = {"amount": ri(1, 900) * 100, "rate": rng.choice([ri(1, 20), ri(10, 199) / 10]), "years": ri(2, 45)}
+            topic += f" on ${fields['amount']} at {show(fields['rate'])}% for {fields['years']} years"
+    ask = rng.choice(PLAY)
+    body = "\n".join([f"type: {kind}"] + [f"{k}: {show(v)}" for k, v in fields.items()])
+    copied = "I will copy the numbers they gave." if fields else "They gave no numbers, so the defaults are fine."
+    return turn(casual(rng, ask.format(t=topic)), f"They want to try it, not only read about it, so an interactive widget fits. The type is {kind}. {copied}",
+                f"{press}\n\n{fence('widget', body)}\n\n{takeaway}", "widget")
 
 
 def missing_data_turn(rng):
@@ -480,7 +534,7 @@ def follow_up(rng):
 
 MIX = [  # (builder, training rows at the default size)
     (chart_turn, 800), (multi_chart_turn, 250), (pie_turn, 250), (table_turn, 450), (records_turn, 450), (card_turn, 500), (json_turn, 200), (sql_turn, 200),
-    (steps_turn, 60), (outline_turn, 200), (plain_data_turn, 750), (missing_data_turn, 250), (follow_up, 600),
+    (steps_turn, 60), (outline_turn, 200), (plain_data_turn, 750), (missing_data_turn, 250), (widget_turn, 450), (follow_up, 600),
 ]
 
 

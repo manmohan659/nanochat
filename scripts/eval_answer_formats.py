@@ -6,7 +6,7 @@ The questions are hand written, with wording and topics that scripts/gen_answer_
 use, and they are blocked from training. Every question runs in normal and thinking mode, with the
 system prompts the server sends. Three scores, each needing the one before it:
 
-  intent   the answer is the right kind (chart, table, card, code, steps, bullets, plain)
+  intent   the answer is the right kind (chart, table, card, widget, code, steps, bullets, plain)
   valid    the block parses under docs/answer-formats.md, and the reply was not cut off
   correct  the values match the question, or the code passes its assertions
 
@@ -68,6 +68,12 @@ PROBES = [
            tests="assert total_over([[1, 5], [7]], 4) == 12"),
     _probe("code", 'Spread this out over several lines so I can read it: {"plan":"pro","seats":5,"addons":["sso","logs"]}', language="json", data={"plan": "pro", "seats": 5, "addons": ["sso", "logs"]}),
     _probe("code", "What would the SQL be to count rows in a table named members?", language="sql", contains=("count(", "from members")),
+    # interactive: the UI draws it, the model picks the type and copies the numbers
+    _probe("widget", "I'm a visual learner. Fire a pumpkin at 30 m/s, tilted 50 degrees, and let me adjust it.", types=("projectile",), data={"speed": 30, "angle": 50}),
+    _probe("widget", "If I throw my keys upward while riding a train, what does someone outside see? I'd like to experiment with it.", types=("toss",), data={}),
+    _probe("widget", "Let me drag things around on the graph of y = 3x^2 - 4x + 6", types=("quadratic",), data={"a": 3, "b": -4, "c": 6}),
+    _probe("widget", "an adjustable plot of y = -2x + 9 would be great", types=("line",), data={"a": -2, "b": 9}),
+    _probe("widget", "I put $2500 away at 6% for 18 years. Build me a little calculator where I can tweak that.", types=("interest",), data={"amount": 2500, "rate": 6, "years": 18}),
     # ordered steps and nested bullets
     _probe("steps", "How do I iron a shirt? Take me through it in order.", min_items=3),
     _probe("steps", "Number the stages of planting a tree.", min_items=3),
@@ -78,6 +84,7 @@ PROBES = [
     _probe("plain", "Of these heights, name the tallest only: oak 21, pine 34, birch 17", contains=("pine",), max_chars=200),
     _probe("plain", "Who invented bar graphs, roughly speaking, and why are they popular?", max_chars=900),
     _probe("plain", "Is a line graph the same as a histogram?", max_chars=900),
+    _probe("plain", "In plain words, why does a thrown ball come back down?", max_chars=900),
     _probe("plain", "My table at home wobbles, any idea why?", max_chars=900),
     _probe("plain", "hey, how's it going?", max_chars=400),
     _probe("plain", "Explain in two sentences what a business card is for.", max_chars=500),
@@ -127,6 +134,8 @@ def score(probe: dict, text: str, finished: bool = True, run_code: bool = True) 
         got = {label.lower(): values for label, values in parsed["chart"]["rows"]}
         ok = ok and parsed["chart"]["type"] in probe["types"] and len(parsed["chart"]["rows"]) == len(got)
         ok = ok and got == {label.lower(): [float(v) for v in values] for label, values in probe["data"].items()}
+    if parsed["widget"]:
+        ok = ok and parsed["widget"]["type"] in probe["types"] and all(parsed["widget"]["values"].get(k) == v for k, v in probe["data"].items())
     if parsed["table"] and probe["data"]:
         ok = ok and _rows_match(probe["data"], parsed["table"]["rows"])
     if parsed["code"] is not None:

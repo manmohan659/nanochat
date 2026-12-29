@@ -6,7 +6,7 @@
 #   bash runs/sft_r8.sh train   # GPU
 #   bash runs/sft_r8.sh eval    # GPU: intent test for r6, r7 and r8, then r7's probes and held-out tasks for r8
 #
-# FORMAT_WEIGHT repeats the format rows. NPROC and EXTRA work as in sft_r7.sh.
+# FORMAT_WEIGHT repeats the format rows. SEQ_LEN, NPROC and EXTRA work as in sft_r7.sh; use the same SEQ_LEN as r7.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,6 +17,7 @@ R7="${WORK:-$NANOCHAT_BASE_DIR/r7}"
 WORK="$NANOCHAT_BASE_DIR/r8"
 CHECKPOINTS="$NANOCHAT_BASE_DIR/chatsft_checkpoints"
 R6_STEP=754
+SEQ_LEN="${SEQ_LEN:-16384}"
 mkdir -p "$WORK"
 
 run() { # run <module> <args...> on NPROC processes
@@ -43,7 +44,7 @@ train() {
     # shellcheck disable=SC2086
     run scripts.chat_sft \
         --run=dummy --model-tag=d24-sft-r7-init --model-step=$R6_STEP --output-tag=d24-sft-r8 --tool-markers=special \
-        --load-optimizer=0 --max-seq-len=4096 --device-batch-size=4 --total-batch-size=131072 \
+        --load-optimizer=0 --max-seq-len="$SEQ_LEN" --device-batch-size=$((16384 / SEQ_LEN)) --total-batch-size=131072 \
         --init-lr-frac=0.2 --warmdown-ratio=0.5 \
         --eval-every=25 --eval-tokens=2097152 --chatcore-every=-1 \
         --smoltalk-rows=0 --spelling-epochs=0 --identity-epochs=0 --mmlu-epochs=0 --gsm8k-epochs=0 --builtin-val=0 \
@@ -59,8 +60,10 @@ evaluate() {
         read -r tag s <<<"$spec"
         TAG=$tag STEP=$s OUT="$WORK/intent_$tag.json" $PY -m scripts.eval_answer_formats | tee "$WORK/intent_$tag.log"
     done
-    # Did the format rows cost any tool use or knowledge? Compare with r7's logs from runs/sft_r7.sh eval
+    # Did the format rows cost any tool use, knowledge or recall? Compare with r7's logs from runs/sft_r7.sh eval
     TAG=d24-sft-r8 STEP=$r8 SOURCE=sft WITH_TOOLS=1 $PY -m scripts.eval_suite_v2 | tee "$WORK/probes_d24-sft-r8.log"
+    $PY -m scripts.eval_agent --tag d24-sft-r8 --step "$r8" --tasks "$R7/agent_eval.jsonl" | tee "$WORK/agent_d24-sft-r8.log"
+    $PY -m scripts.context_recall_eval --tag d24-sft-r8 --step "$r8" --lengths 2000 4000 8000 14000 --out "$WORK/recall_d24-sft-r8.json"
     run scripts.chat_eval -i sft -g d24-sft-r8 -s "$r8" -a "ARC-Easy|ARC-Challenge|MMLU|GSM8K" -x "${MAX_PROBLEMS:-400}" | tee "$WORK/heldout_d24-sft-r8.log"
 }
 

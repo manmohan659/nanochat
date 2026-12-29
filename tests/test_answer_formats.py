@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from nanochat.answer_formats import FormatError, parse_answer, parse_card, parse_chart
+from nanochat.answer_formats import WIDGETS, FormatError, parse_answer, parse_card, parse_chart, parse_widget
 from scripts import eval_answer_formats as ev
 from scripts import gen_answer_formats as gen
 from scripts import mix_r7_data as mix
@@ -30,6 +30,28 @@ def test_chart_and_card_parse():
 def test_bad_charts_are_rejected(old, new):
     with pytest.raises(FormatError):
         parse_chart(CHART.replace(old, new))
+
+
+def test_widget_parse_and_limits():
+    assert parse_widget("type: line\na: -2\nb: 9.5")["values"] == {"a": -2.0, "b": 9.5}
+    for bad in ("speed: 3", "type: volcano", "type: line\nspeed: 3", "type: line\na: 11", "type: line\na: 2x"):
+        with pytest.raises(FormatError):
+            parse_widget(bad)
+
+
+def test_widgets_match_the_frontend():
+    import re
+    from pathlib import Path
+
+    source = Path(__file__).parent.parent / "services/frontend/lib/widget.ts"
+    if not source.exists():
+        pytest.skip("the frontend widgets are not on this branch yet")
+    blocks = re.findall(r"^  (\w+): \{\n    title:.*?^  \},", source.read_text(), re.DOTALL | re.MULTILINE)
+    assert set(blocks) == set(WIDGETS)
+    for name in WIDGETS:
+        block = re.search(rf"^  {name}: \{{\n(.*?)^  \}},", source.read_text(), re.DOTALL | re.MULTILINE).group(1)
+        fields = re.findall(r"field\('(\w+)', '[^']*', '[^']*', (-?[\d_.]+), (-?[\d_.]+)", block)
+        assert {k: (float(a), float(b)) for k, a, b in fields} == WIDGETS[name]
 
 
 def test_answer_kinds():
@@ -67,6 +89,9 @@ def test_every_row_is_valid_and_copied_from_the_question(rows):
             if parsed["card"]:
                 for _, value in parsed["card"]["facts"]:
                     assert ev._has(value, asked), (value, asked)
+            if parsed["widget"]:
+                values = parsed["widget"]["values"].values()
+                assert all(ev._has(f"{abs(v):g}", asked.replace("x", " ")) for v in values), (asked, answer)
             if parsed["table"] and not group.startswith("knowledge"):
                 assert all(cell in asked for row in parsed["table"]["rows"] for cell in row), (asked, answer)
             if parsed["language"] == "json":
@@ -75,7 +100,7 @@ def test_every_row_is_valid_and_copied_from_the_question(rows):
 
 def test_mix_is_varied_and_modes_match_the_server(rows):
     kinds = collections.Counter(parse_answer(ev.final_answer(m[-1]["content"]))["kind"] for _, m in rows)
-    assert set(kinds) == {"chart", "table", "card", "code", "steps", "bullets", "plain"}
+    assert set(kinds) == {"chart", "table", "card", "code", "steps", "bullets", "plain", "widget"}
     assert kinds["plain"] > 0.15 * len(rows) and max(kinds.values()) < 0.45 * len(rows)
     for _, messages in rows:
         think = messages[0]["content"].startswith(gen.SYS_JOINT)
@@ -108,6 +133,8 @@ def _ideal(probe):
         return gen.table(["Label", *[f"C{i}" for i in range(len(next(iter(data.values()))))]], [(k, *v) for k, v in data.items()])
     if probe["expect"] == "card":
         return gen.card("T", [(f"Fact {i}", v) for i, v in enumerate(probe["contains"])])
+    if probe["expect"] == "widget":
+        return gen.fence("widget", "\n".join([f"type: {probe['types'][0]}", *[f"{k}: {v}" for k, v in probe["data"].items()]]))
     if probe["expect"] == "steps":
         return "1. a\n2. b\n3. c"
     if probe["expect"] == "bullets":
