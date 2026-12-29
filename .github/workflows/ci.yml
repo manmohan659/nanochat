@@ -26,6 +26,7 @@ jobs:
       db: ${{ steps.filter.outputs.db }}
       terraform: ${{ steps.filter.outputs.terraform }}
       helm: ${{ steps.filter.outputs.helm }}
+      modal: ${{ steps.filter.outputs.modal }}
     steps:
       - uses: actions/checkout@v4
 
@@ -49,6 +50,10 @@ jobs:
               - 'terraform/**'
             helm:
               - 'helm/**'
+            modal:
+              - 'modal/**'
+              - 'tests/test_modal_serving.py'
+              - 'services/inference/src/context_window.py'
 
   commitlint:
     name: PR commits — conventional commit lint
@@ -209,6 +214,20 @@ jobs:
           uv pip install --require-hashes --only-binary :all: -r requirements.railway.lock
       - run: uv pip install pytest==9.1.1 pytest-asyncio==1.4.0
       - run: .venv/bin/python -m pytest tests -q
+
+  test-modal:
+    name: Modal server — pytest
+    needs: changes
+    if: needs.changes.outputs.modal == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install pytest numpy tiktoken fastapi requests
+      - run: python -m pytest tests/test_modal_serving.py -q
 
   terraform-validate:
     name: Terraform — validate
