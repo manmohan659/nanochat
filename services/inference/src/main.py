@@ -14,6 +14,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel
 
 from config import Settings, get_settings
+from context_window import encode_prompt, grow_reply, plan_reply
 from logging_setup import (
     configure_logging,
     get_logger,
@@ -29,8 +30,11 @@ logger = get_logger(__name__)
 
 # Abuse prevention limits
 MAX_MESSAGES_PER_REQUEST = 500
-MAX_MESSAGE_LENGTH = 8000
-MAX_TOTAL_CONVERSATION_LENGTH = 32000
+# These must admit what chat-api sends, or a long reply blocks its conversation:
+# a stored reply can hold 4096 thinking + 4096 answer tokens and a tool result, and
+# the history is about 8000 estimated tokens (4 characters each) or one message.
+MAX_MESSAGE_LENGTH = 64000
+MAX_TOTAL_CONVERSATION_LENGTH = 128000
 MIN_TEMPERATURE = 0.0
 MAX_TEMPERATURE = 2.0
 MIN_TOP_K = 0
@@ -50,6 +54,8 @@ class GenerateRequest(BaseModel):
     max_tokens: int | None = None
     top_k: int | None = None
     force_web_search: bool = False
+    thinking_max_tokens: int | None = None
+    system_prompt: str | None = None
 
 
 class SwapModelRequest(BaseModel):
@@ -102,37 +108,45 @@ def validate_generate_request(request: GenerateRequest) -> None:
             detail=f"max_tokens must be between {MIN_MAX_TOKENS} and {MAX_MAX_TOKENS}",
         )
 
+    if request.thinking_max_tokens is not None and not (0 <= request.thinking_max_tokens <= MAX_MAX_TOKENS):
+        raise HTTPException(
+            status_code=400,
+            detail=f"thinking_max_tokens must be between 0 and {MAX_MAX_TOKENS}",
+        )
+
 
 def format_sse(payload: dict[str, object]) -> str:
     return f"data: {json.dumps(payload, ensure_ascii=False, separators=(',', ':'))}\n\n"
 
 
-def build_conversation_tokens(worker, messages: list[ChatMessage]) -> list[int]:
-    bos = worker.tokenizer.get_bos_token_id()
-    user_start = worker.tokenizer.encode_special("<|user_start|>")
-    user_end = worker.tokenizer.encode_special("<|user_end|>")
-    assistant_start = worker.tokenizer.encode_special("<|assistant_start|>")
-    assistant_end = worker.tokenizer.encode_special("<|assistant_end|>")
+def build_conversation_tokens(
+    worker, messages: list[ChatMessage], *, system_prompt: str = "", max_tokens: int
+) -> list[int]:
+    def special(name: str) -> int:
+        return worker.tokenizer.get_bos_token_id() if name == "<|bos|>" else worker.tokenizer.encode_special(name)
 
-    conversation_tokens = [bos]
-    for message in messages:
-        if message.role == "user":
-            conversation_tokens.append(user_start)
-            conversation_tokens.extend(worker.tokenizer.encode(message.content))
-            conversation_tokens.append(user_end)
-        else:
-            conversation_tokens.append(assistant_start)
-            conversation_tokens.extend(worker.tokenizer.encode(message.content))
-            conversation_tokens.append(assistant_end)
-
-    conversation_tokens.append(assistant_start)
-    return conversation_tokens
+    return encode_prompt(
+        [message.model_dump() for message in messages],
+        system_prompt=system_prompt,
+        encode=worker.tokenizer.encode,
+        special=special,
+        max_tokens=max_tokens,
+    )
 
 
 async def generate_stream(worker, request: GenerateRequest, settings: Settings) -> AsyncGenerator[str, None]:
     temperature = request.temperature if request.temperature is not None else settings.default_temperature
     max_new_tokens = request.max_tokens if request.max_tokens is not None else settings.default_max_tokens
     top_k = request.top_k if request.top_k is not None else settings.default_top_k
+    # The local engine has one limit per reply, so here the two budgets are added up.
+    # Only the Modal server (modal/_generate.py) enforces them separately.
+    context_len = worker.engine.model.config.sequence_len
+    thinking = request.thinking_max_tokens or 0
+    plan = plan_reply(context_len, answer=max_new_tokens, thinking=thinking)
+    prompt = build_conversation_tokens(
+        worker, request.messages, system_prompt=request.system_prompt or "", max_tokens=plan.prompt
+    )
+    plan = grow_reply(plan, context_len, used=len(prompt), answer=max_new_tokens, thinking=thinking)
 
     assistant_end = worker.tokenizer.encode_special("<|assistant_end|>")
     bos = worker.tokenizer.get_bos_token_id()
@@ -140,9 +154,9 @@ async def generate_stream(worker, request: GenerateRequest, settings: Settings) 
     last_clean_text = ""
 
     for token_column, _ in worker.engine.generate(
-        build_conversation_tokens(worker, request.messages),
+        prompt,
         num_samples=1,
-        max_tokens=max_new_tokens,
+        max_tokens=plan.answer + plan.thinking,
         temperature=temperature,
         top_k=top_k,
         seed=random.randint(0, 2**31 - 1),
@@ -183,6 +197,15 @@ async def demo_fallback_generate(request: GenerateRequest, reason: str) -> Async
     yield format_sse({"done": True})
 
 
+def upstream_headers(upstream_generate_url: str, settings: Settings) -> dict[str, str]:
+    headers = {"Content-Type": "application/json"}
+    host = urlparse(upstream_generate_url).hostname or ""
+    if host.endswith(".modal.run") and settings.modal_proxy_key and settings.modal_proxy_secret:
+        headers["Modal-Key"] = settings.modal_proxy_key
+        headers["Modal-Secret"] = settings.modal_proxy_secret
+    return headers
+
+
 def normalize_upstream_generate_url(upstream_generate_url: str | None) -> str | None:
     upstream_url = (upstream_generate_url or "").strip()
     if not upstream_url:
@@ -193,6 +216,25 @@ def normalize_upstream_generate_url(upstream_generate_url: str | None) -> str | 
         return None
 
     return upstream_url
+
+
+def interrupted_ending() -> str:
+    """End a reply that broke off after part of it was sent.
+
+    It starts with a blank line because the upstream may have stopped mid-event.
+    """
+    return (
+        "\n\n"
+        + format_sse({"error": "upstream_stream_interrupted"})
+        + format_sse({"done": True, "finish_reason": "interrupted"})
+    )
+
+
+def ends_with_done(tail: str) -> bool:
+    try:
+        return bool(json.loads(tail.rsplit("data:", 1)[-1]).get("done"))
+    except (ValueError, AttributeError):
+        return False
 
 
 async def proxy_upstream_generate(request: GenerateRequest, settings: Settings) -> AsyncGenerator[str, None]:
@@ -207,6 +249,7 @@ async def proxy_upstream_generate(request: GenerateRequest, settings: Settings) 
         return
 
     payload = request.model_dump(exclude_none=True)
+    tail = ""  # end of what was sent to the client; empty until the reply starts
     timeout = httpx.Timeout(settings.upstream_read_timeout_seconds, connect=10.0)
 
     try:
@@ -214,7 +257,7 @@ async def proxy_upstream_generate(request: GenerateRequest, settings: Settings) 
             async with client.stream(
                 "POST",
                 upstream_generate_url,
-                headers={"Content-Type": "application/json"},
+                headers=upstream_headers(upstream_generate_url, settings),
                 json=payload,
             ) as response:
                 if response.status_code >= 400:
@@ -234,9 +277,18 @@ async def proxy_upstream_generate(request: GenerateRequest, settings: Settings) 
 
                 async for chunk in response.aiter_text():
                     if chunk:
+                        tail = (tail + chunk)[-200:]
                         yield chunk
+                if tail and not ends_with_done(tail):
+                    logger.error("upstream_generate_interrupted", error="stream ended without done")
+                    yield interrupted_ending()
     except Exception as exc:  # pragma: no cover - network safety net
-        logger.error("upstream_generate_error", error=str(exc))
+        logger.error("upstream_generate_error", error=str(exc), reply_started=bool(tail))
+        if tail:
+            # Never add the demo text to a reply that is already partly written
+            if not ends_with_done(tail):
+                yield interrupted_ending()
+            return
         if settings.demo_fallback_enabled:
             async for chunk in demo_fallback_generate(request, "upstream_generate_failed"):
                 yield chunk

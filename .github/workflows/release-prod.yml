@@ -139,6 +139,8 @@ jobs:
           GITHUB_GRAFANA_CLIENT_SECRET: ${{ secrets.OAUTH_GRAFANA_CLIENT_SECRET }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          MODAL_PROXY_KEY: ${{ secrets.MODAL_PROXY_KEY }}
+          MODAL_PROXY_SECRET: ${{ secrets.MODAL_PROXY_SECRET }}
         run: ./scripts/sync-runtime-env.sh prod
 
       - name: Resolve deployment config

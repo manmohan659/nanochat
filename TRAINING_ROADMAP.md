@@ -138,6 +138,8 @@ Six phases, ordered by impact-per-cost. Each phase is independently shippable: y
 
 ### Phase A — Joint Think + Tool SFT ⏱️ 2 hours ~$15
 
+> **Use [docs/r7-training.md](docs/r7-training.md) to run this phase.** It replaces the data, launch command and cost below, which are kept for history.
+
 **Goal**: fix the #1 visible bug: the model picks *either* `<think>` *or* `<|python_start|>` but never both. Fixes temporal reasoning on current-event queries too, because the model learns to think *about* whether to search.
 
 **Data generation** — synthesize 3,000 conversations via gpt-4o-mini:
@@ -409,7 +411,7 @@ After running all phases, the model should:
 
 ## 7. Non-goals
 
-- Tool-use RL (attempted, yielded zero-variance rewards — SFT is strong enough).
+- Tool-use RL as first attempted (it yielded zero-variance rewards). `dev/TOOL_RL.md` has the likely cause and a reworked version that is ready to try.
 - Long-context evaluation on 16K+ — nice to have, not critical.
 - Multi-language support — English-only for now.
 - T4 / int8 quantisation for cheaper serving — only matters once model is mature.

@@ -263,12 +263,14 @@ class RustBPETokenizer:
             pickle.dump(self.enc, f)
         print(f"Saved tokenizer encoding to {pickle_path}")
 
-    def render_conversation(self, conversation, max_tokens=2048):
+    def render_conversation(self, conversation, max_tokens=None):
         """
         Tokenize a single Chat conversation (which we call a "doc" or "document" here).
         Returns:
         - ids: list[int] is a list of token ids of this rendered conversation
         - mask: list[int] of same length, mask = 1 for tokens that the Assistant is expected to train on.
+        By default nothing is cut. Passing max_tokens truncates from the right, which drops the final
+        answer and <|assistant_end|> of long conversations, so SFT uses render_for_sft instead.
         """
         from nanochat.tools import serialize_tool_call, serialize_tool_result
         # ids, masks that we will return and a helper function to help build them up.
@@ -324,13 +326,14 @@ class RustBPETokenizer:
                     add_tokens(value_ids, 1)
                 elif isinstance(content, list):
                     for part in content:
-                        value_ids = self.encode(part["text"])
+                        # tool_call / tool_result parts carry structured fields instead of "text"
+                        value_ids = self.encode(part["text"]) if "text" in part else []
                         if part["type"] == "text":
                             # string part => simply add the tokens
                             add_tokens(value_ids, 1)
                         elif part["type"] in {"python", "tool_call"}:
                             # python tool call => add the tokens inside <|python_start|> and <|python_end|>
-                            if part["type"] == "tool_call":
+                            if part["type"] == "tool_call" and "tool_name" in part:
                                 payload = serialize_tool_call(
                                     tool_name=part["tool_name"],
                                     arguments=part.get("arguments") or {},
@@ -342,7 +345,7 @@ class RustBPETokenizer:
                         elif part["type"] in {"python_output", "tool_result"}:
                             # python output => add the tokens inside <|output_start|> and <|output_end|>
                             # none of these tokens are supervised because the tokens come from Python at test time
-                            if part["type"] == "tool_result":
+                            if part["type"] == "tool_result" and "tool_name" in part:
                                 payload = serialize_tool_result(
                                     tool_name=part["tool_name"],
                                     output=part.get("output"),
@@ -360,9 +363,10 @@ class RustBPETokenizer:
                     raise ValueError(f"Unknown content type: {type(content)}")
                 add_tokens(assistant_end, 1)
 
-        # truncate to max_tokens tokens MAX (helps prevent OOMs)
-        ids = ids[:max_tokens]
-        mask = mask[:max_tokens]
+        # optional hard truncation
+        if max_tokens is not None:
+            ids = ids[:max_tokens]
+            mask = mask[:max_tokens]
         return ids, mask
 
     def visualize_tokenization(self, ids, mask, with_token_id=False):
@@ -399,6 +403,15 @@ class RustBPETokenizer:
         assistant_start = self.encode_special("<|assistant_start|>")
         ids.append(assistant_start)
         return ids
+
+def render_for_sft(tokenizer, conversation, max_tokens):
+    """
+    Tokenize a conversation for SFT, or return None if it does not fit in max_tokens.
+    A truncated conversation has no final answer and no <|assistant_end|>, which teaches the
+    model to never finish, so the caller should skip overlong conversations, not cut them.
+    """
+    ids, mask = tokenizer.render_conversation(conversation)
+    return (ids, mask) if len(ids) <= max_tokens else None
 
 # -----------------------------------------------------------------------------
 # nanochat-specific convenience functions

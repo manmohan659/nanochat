@@ -13,7 +13,7 @@ from ..config import Settings, get_settings
 from ..database import get_session_factory
 from ..logging_setup import get_logger
 from ..middleware.auth_guard import AuthenticatedUser, require_user
-from ..services import conversation_service
+from ..services import conversation_service, usage_limits
 from ..services.inference_client import InferenceClient
 from ..services.stream_proxy import StreamResult, proxy_inference_stream
 
@@ -54,13 +54,17 @@ _SYS_THINK = (
 )
 
 
+def _system_prompt(thinking_mode: bool) -> str:
+    return _SYS_THINK if thinking_mode else _SYS_DEFAULT
+
+
 def _inject_system_prompt(history: list[dict[str, str]], thinking_mode: bool) -> list[dict[str, str]]:
     """Merge a system prompt into the first user message. Upstream Modal serve
     ignores role='system', so we prepend the system prompt inline to the first
     user turn — mirroring nanochat's tokenizer convention."""
     if not history:
         return history
-    sys_prompt = _SYS_THINK if thinking_mode else _SYS_DEFAULT
+    sys_prompt = _system_prompt(thinking_mode)
     out = [dict(m) for m in history]
     for m in out:
         if m.get("role") == "user":
@@ -104,6 +108,7 @@ async def _stream_and_persist(
     first_message_preview: str | None,
     settings: Settings,
     force_web_search: bool = False,
+    thinking_mode: bool = False,
 ) -> AsyncIterator[dict]:
     """Generator that streams inference SSE events to the client and, after the
     stream closes, persists the full assistant message in a fresh DB session.
@@ -123,6 +128,8 @@ async def _stream_and_persist(
             max_tokens=max_tokens,
             top_k=top_k,
             force_web_search=force_web_search,
+            thinking_mode=thinking_mode,
+            system_prompt=_system_prompt(thinking_mode),
         ) as response:
             async for event in proxy_inference_stream(response, on_complete=_capture):
                 yield event
@@ -185,6 +192,7 @@ async def send_message(
     body: SendMessageRequest,
     request: Request,
     user: Annotated[AuthenticatedUser, Depends(require_user)],
+    reply_slot: Annotated[usage_limits.ReplySlot, Depends(usage_limits.reply_slot)],
     settings: Annotated[Settings, Depends(get_settings)] = None,  # type: ignore[assignment]
 ):
     # We own our DB sessions explicitly here so the background task that
@@ -199,6 +207,9 @@ async def send_message(
             db_session, user_id=user_uuid, conversation_id=conv_uuid
         )
         model_tag = convo.model_tag or "default"
+        await usage_limits.charge_message(
+            db_session, user_uuid, force_web_search=body.force_web_search
+        )
 
         existing = await conversation_service.get_conversation_messages(
             db_session, conversation_id=conv_uuid, limit=1
@@ -243,8 +254,11 @@ async def send_message(
         first_message_preview=first_preview,
         settings=settings,
         force_web_search=body.force_web_search,
+        thinking_mode=body.thinking_mode,
     )
-    return EventSourceResponse(generator, media_type="text/event-stream")
+    return EventSourceResponse(
+        usage_limits.release_when_done(generator, reply_slot), media_type="text/event-stream"
+    )
 
 
 @router.post("/{conversation_id}/regenerate")
@@ -253,6 +267,7 @@ async def regenerate(
     body: RegenerateRequest,
     request: Request,
     user: Annotated[AuthenticatedUser, Depends(require_user)],
+    reply_slot: Annotated[usage_limits.ReplySlot, Depends(usage_limits.reply_slot)],
     settings: Annotated[Settings, Depends(get_settings)] = None,  # type: ignore[assignment]
 ):
     conv_uuid = _parse_uuid(conversation_id)
@@ -264,6 +279,9 @@ async def regenerate(
             db_session, user_id=user_uuid, conversation_id=conv_uuid
         )
         model_tag = convo.model_tag or "default"
+        await usage_limits.charge_message(
+            db_session, user_uuid, force_web_search=body.force_web_search
+        )
         await conversation_service.delete_last_assistant_message(
             db_session, conversation_id=conv_uuid
         )
@@ -299,5 +317,8 @@ async def regenerate(
         first_message_preview=None,
         settings=settings,
         force_web_search=body.force_web_search,
+        thinking_mode=body.thinking_mode,
     )
-    return EventSourceResponse(generator, media_type="text/event-stream")
+    return EventSourceResponse(
+        usage_limits.release_when_done(generator, reply_slot), media_type="text/event-stream"
+    )

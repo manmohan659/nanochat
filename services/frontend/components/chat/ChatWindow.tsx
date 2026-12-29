@@ -8,6 +8,7 @@ import ChatInput from './ChatInput';
 import { useChatStore } from '@/store/chatStore';
 import { useAuth } from '@/hooks/useAuth';
 import { authHeaders } from '@/lib/auth-client';
+import { buildSendMessageBody } from '@/lib/chat-request';
 import { parseSlashCommand } from '@/lib/slashCommands';
 import type { Message } from '@/types/chat';
 
@@ -77,19 +78,13 @@ export default function ChatWindow() {
       const res = await fetch(`/api/conversations/${convId}/messages`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          content,
-          temperature: temp,
-          max_tokens: 512,
-          top_k: topk,
-          thinking_mode: !!thinking,
-          force_web_search: !!forceSearch,
-        }),
+        body: JSON.stringify(buildSendMessageBody({ content, temperature: temp, topK: topk, thinking, forceSearch })),
         signal: ac.signal,
       });
 
       if (!res.ok || !res.body) {
-        throw new Error(`HTTP ${res.status}`);
+        const limited = res.status === 429 ? await res.json().catch(() => null) : null;
+        throw new Error(typeof limited?.detail === 'string' ? limited.detail : `HTTP ${res.status}`);
       }
 
       const reader = res.body.getReader();

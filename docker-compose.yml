@@ -63,6 +63,8 @@ services:
       # External inference (Modal, etc.). Set in `.env` — see `.env.example`.
       INFERENCE_SERVICE_URL: ${INFERENCE_SERVICE_URL:-http://inference:8003}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-}
+      MODAL_PROXY_KEY: ${MODAL_PROXY_KEY:-}
+      MODAL_PROXY_SECRET: ${MODAL_PROXY_SECRET:-}
     depends_on:
       - postgres
       - auth

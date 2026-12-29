@@ -24,7 +24,7 @@ import sys
 from nanochat.common import autodetect_device_type, compute_cleanup, compute_init, print0
 from nanochat.checkpoint_manager import load_model
 from nanochat.engine import Engine
-from nanochat.tools import TOOL_CALL_END, TOOL_CALL_START, build_default_tool_registry, parse_tool_call_payload
+from nanochat.tools import TOOL_CALL_END, TOOL_CALL_START, TOOL_RESULT_END, build_default_tool_registry, parse_tool_call_payload
 
 TOOL_BLOCK_RE = re.compile(re.escape(TOOL_CALL_START) + r"(.*?)" + re.escape(TOOL_CALL_END), re.DOTALL)
 THINK_CLOSE = "</think>"
@@ -50,15 +50,22 @@ def _tool_calls(assistant_response: str) -> list[str]:
     return calls
 
 
+def _final_answer(text: str) -> str:
+    """What the user reads: text after the last tool result and after the think block."""
+    text = text.rsplit(TOOL_RESULT_END, 1)[-1]
+    return text.split(THINK_CLOSE, 1)[-1]
+
+
 def _after_think(text: str) -> str | None:
     if THINK_CLOSE not in text:
         return None
     return text.split(THINK_CLOSE, 1)[1]
 
 
-def probe_reward(checks: dict, assistant_response: str) -> float:
-    total = 0.0
-    passed = 0.0
+def probe_reward(checks: dict, assistant_response: str, finished: bool = True) -> float:
+    total = 1.0
+    passed = float(finished)  # hitting the token limit means the reply was cut off
+    final_answer = _final_answer(assistant_response)
     tool_calls = _tool_calls(assistant_response)
 
     must_call = checks.get("must_call")
@@ -72,12 +79,12 @@ def probe_reward(checks: dict, assistant_response: str) -> float:
 
     for needle in checks.get("answer_contains", []):
         total += 1.0
-        passed += float(needle in assistant_response)
+        passed += float(needle in final_answer)
 
     answer_regex = checks.get("answer_regex")
     if answer_regex:
         total += 1.0
-        passed += float(re.search(answer_regex, assistant_response) is not None)
+        passed += float(re.search(answer_regex, final_answer) is not None)
 
     if checks.get("citation_required", False):
         total += 1.0
@@ -87,11 +94,16 @@ def probe_reward(checks: dict, assistant_response: str) -> float:
         total += 1.0
         passed += float(THINK_CLOSE in assistant_response)
 
+    if checks.get("think_before_tool", False):
+        total += 1.0
+        think_end = assistant_response.find(THINK_CLOSE)
+        call_start = assistant_response.find(TOOL_CALL_START)
+        passed += float(0 <= think_end < call_start)
+
     min_after = checks.get("min_chars_after_think")
     if min_after:
         total += 1.0
-        tail = _after_think(assistant_response)
-        passed += float(tail is not None and len(tail.strip()) >= int(min_after))
+        passed += float(THINK_CLOSE in assistant_response and len(final_answer.strip()) >= int(min_after))
 
     for needle in checks.get("answer_after_think_contains", []):
         total += 1.0
@@ -129,6 +141,7 @@ def default_probes() -> list[dict]:
             },
             "checks": {
                 "must_call": "web_search",
+                "think_before_tool": True,
                 "must_close_think": True,
                 "min_chars_after_think": 20,
             },
@@ -146,6 +159,7 @@ def default_probes() -> list[dict]:
             },
             "checks": {
                 "must_call": "web_search",
+                "think_before_tool": True,
                 "must_close_think": True,
             },
         },
@@ -181,8 +195,46 @@ def default_probes() -> list[dict]:
             },
             "checks": {
                 "must_call": "calculator",
+                "think_before_tool": True,
                 "must_close_think": True,
                 "answer_regex": r"10\.8",
+            },
+        },
+        # The three gate probes of Phase A in TRAINING_ROADMAP.md
+        {
+            "name": "gate_seoul_weather",
+            "category": "r7_gate",
+            "conversation": {
+                "messages": [{"role": "user", "content": SYS_THINK + "\n\nwhat's the weather in Seoul"}]
+            },
+            "checks": {
+                "must_call": "web_search",
+                "think_before_tool": True,
+                "min_chars_after_think": 20,
+            },
+        },
+        {
+            "name": "gate_tip_17_percent",
+            "category": "r7_gate",
+            "conversation": {
+                "messages": [{"role": "user", "content": SYS_THINK + "\n\ncalculate a 17% tip on $45"}]
+            },
+            "checks": {
+                "must_call": "calculator",
+                "think_before_tool": True,
+                "answer_regex": r"7\.65",
+            },
+        },
+        {
+            "name": "gate_airplanes_no_tool",
+            "category": "r7_gate",
+            "conversation": {
+                "messages": [{"role": "user", "content": SYS_THINK + "\n\nhow do airplanes fly"}]
+            },
+            "checks": {
+                "must_not_call": ["web_search", "calculator"],
+                "must_close_think": True,
+                "min_chars_after_think": 60,
             },
         },
     ]
@@ -206,7 +258,11 @@ def run_probes(
         conv = probe["conversation"]
         checks = probe.get("checks", {})
 
-        encoded = tokenizer.render_for_completion(conv)
+        # render_for_completion drops the last assistant message, so give it one to drop
+        messages = conv["messages"]
+        if messages[-1]["role"] == "user":
+            messages = messages + [{"role": "assistant", "content": ""}]
+        encoded = tokenizer.render_for_completion({"messages": messages})
         results, _ = engine.generate_batch(
             encoded,
             num_samples=1,
@@ -216,7 +272,8 @@ def run_probes(
             seed=42,
         )
         completion = tokenizer.decode(results[0][len(encoded) :])
-        r = probe_reward(checks, completion)
+        finished = len(results[0]) - len(encoded) < max_new_tokens
+        r = probe_reward(checks, completion, finished)
         scores.append(r)
         by_cat.setdefault(category, []).append((name, r))
         print0(f"[{category}] {name}: reward={r:.3f}\n---\n{completion[:1200]}\n---")
@@ -256,13 +313,15 @@ def main():
         tokenizer=tokenizer,
         engine=engine,
         probes=probes,
-        max_new_tokens=int(os.environ.get("MAX_NEW_TOKENS", "512")),
+        max_new_tokens=int(os.environ.get("MAX_NEW_TOKENS", "1024")),
         temperature=float(os.environ.get("TEMPERATURE", "0.2")),
         top_k=int(os.environ.get("TOP_K", "50")),
     )
 
     print0("=" * 60)
+    all_rows = [row for rows in by_cat.values() for row in rows]
     print0(f"Overall mean reward: {mean:.4f}")
+    print0(f"Fully passed: {sum(r == 1.0 for _, r in all_rows)}/{len(all_rows)}")
     for cat, rows in sorted(by_cat.items()):
         m = sum(r for _, r in rows) / len(rows)
         print0(f"  {cat}: {m:.4f} ({len(rows)} probes)")

@@ -17,6 +17,8 @@ namespace:
 config:
   LOG_LEVEL: "info"
   ENVIRONMENT: "dev"
+  ## The ALB appends the visitor address here; auth counts sign-in limits by it.
+  CLIENT_IP_HEADER: "x-forwarded-for"
 
 configMap:
   create: true
