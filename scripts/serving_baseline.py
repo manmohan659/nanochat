@@ -82,15 +82,11 @@ def load_serving_module(weights_root):
         path = os.path.join(serving_dir, "serve.py")
         with open(path, encoding="utf-8") as f:
             source = f.read()
-        if weights_root != "/weights":  # outside Modal: only the weights folder differs
-            model_dir = 'f"/weights/{MODEL_TAG}"'
-            if model_dir not in source:
-                raise RuntimeError("serve.py no longer builds its weights path the way this loader expects")
-            source = source.replace(model_dir, f"os.path.join({weights_root!r}, MODEL_TAG)")
         serve = types.ModuleType("samosa_serve")
         serve.__file__ = path
         sys.modules["samosa_serve"] = serve
         exec(compile(source, path, "exec"), serve.__dict__)
+        serve.WEIGHTS_ROOT = weights_root
     finally:
         if previous is None:
             del sys.modules["modal"]
