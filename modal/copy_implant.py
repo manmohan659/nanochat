@@ -27,25 +27,16 @@ if modal.is_local():
 @app.function(image=image, gpu=serve.GPU_TYPE, timeout=1800, volumes={"/weights": serve.volume.read_only()})
 def evaluate(n: int) -> dict:
     import torch
-    from _model import GPT, GPTConfig
+    from _load import load_model
     from _tokenizer import get_tokenizer
     from _tools import build_default_tool_registry
     from experiments.copy_implant.evaluate import run
 
-    folder = f"/weights/{serve.MODEL_TAG}"
+    folder = f"{serve.WEIGHTS_ROOT}/{serve.MODEL_TAG}"
     with open(f"{folder}/meta.json") as f:
-        meta = json.load(f)
-    raw = dict(meta.get("model_config", meta))
-    raw.setdefault("sequence_len", raw.get("n_positions") or raw.get("n_ctx") or 2048)
-    raw.setdefault("window_pattern", "L")
-    config = GPTConfig(**{k: v for k, v in raw.items() if k in GPTConfig.__dataclass_fields__})
-    state = torch.load(f"{folder}/model.pt", map_location="cuda", weights_only=True)
-    state = {k.removeprefix("_orig_mod."): v.float() if v.is_floating_point() else v for k, v in state.items()}
-    host = GPT(config)
-    host.load_state_dict(state, strict=True, assign=True)
-    host.to("cuda").eval()
-    host.init_rotary(device="cuda", dtype=torch.float32)
-    report = run(host, get_tokenizer(folder), build_default_tool_registry(), "cuda", n=n)
+        markers = json.load(f).get("tool_markers", "text")
+    host, _ = load_model(folder, torch.device("cuda"))
+    report = run(host, get_tokenizer(folder, markers), build_default_tool_registry(), "cuda", n=n)
     return {"model": serve.MODEL_TAG, "gpu": torch.cuda.get_device_name(), "torch": torch.__version__, **report}
 
 

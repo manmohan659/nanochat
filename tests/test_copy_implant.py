@@ -16,6 +16,7 @@ rustbpe = pytest.importorskip("rustbpe")
 import tiktoken
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+torch.set_num_threads(1)
 sys.path[:0] = [ROOT, os.path.join(ROOT, "modal")]
 from _model import GPT, GPTConfig
 from _tokenizer import SPLIT_PATTERN
@@ -115,6 +116,8 @@ def test_evaluation_arms_end_to_end(setup, monkeypatch):
 
     class Tok:  # the stand-in vocabulary has no special tokens, so borrow ordinary ids
         encode = staticmethod(enc.encode_ordinary)
+        encode_reply = encode
+        clean_result = staticmethod(lambda text: text)
         decode = staticmethod(enc.decode)
         encode_special = staticmethod(lambda name: [0])
 

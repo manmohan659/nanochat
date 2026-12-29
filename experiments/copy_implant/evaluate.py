@@ -2,6 +2,7 @@
 Does the copy circuit fix r6's miscopied calculator results? Builds the same token sequence that
 modal/serve.py builds for a calculator question, then lets the model write the answer under each arm.
 """
+import json
 import random
 import re
 import time
@@ -49,12 +50,11 @@ def chat_ids(tok, user):
 
 
 def calculator_ids(tok, registry, expression):
-    import json
     result = registry.execute("calculator", {"expression": expression})
     call = json.dumps({"arguments": {"expression": expression}, "tool": "calculator"}, separators=(",", ":"))
-    forced = ("Let me calculate that. <|python_start|>" + call + "<|python_end|><|output_start|>" + result.to_payload()
+    forced = ("Let me calculate that. <|python_start|>" + call + "<|python_end|><|output_start|>" + tok.clean_result(result.to_payload())
               + "<|output_end|>\nThe result is ")
-    return chat_ids(tok, f"What is {expression}?") + tok.encode(forced), result.output["value"]
+    return chat_ids(tok, f"What is {expression}?") + tok.encode_reply(forced), result.output["value"]
 
 
 @torch.no_grad()
