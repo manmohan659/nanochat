@@ -1,0 +1,27 @@
+[data-dir="kutch"] .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* wool twill, and by day the slightly uneven salt-washed cotton; gone while reading */
+[data-dir="kutch"] .k-cloth{position:absolute;inset:0;background-size:320px 320px;opacity:.9;transition:opacity .9s ease}
+[data-dir="kutch"][data-mode=day] .k-cloth{opacity:.4}
+[data-dir="kutch"][data-view=chat] .k-cloth{opacity:0}
+[data-dir="kutch"] .k-still{position:absolute;display:none;background:url(/themes/kutch/still.webp) 0 0/100% 100% no-repeat;aspect-ratio:1100/930;height:112%;right:-18%;top:-3%;transition:opacity .9s ease}
+[data-dir="kutch"][data-kutch=still] .k-still{display:block}[data-dir="kutch"][data-kutch=still] canvas{display:none}[data-dir="kutch"][data-kutch=still][data-view=chat] .k-still{opacity:0}
+[data-dir="kutch"] .brand{font:400 27px/1 Farsan,Rasa,serif}
+[data-dir="kutch"] .reply h2{font-size:25px}[data-dir="kutch"] .box h3{font-size:23px}[data-dir="kutch"] .box header b{font-size:19px;font-weight:500}
+[data-dir="kutch"] .home h1{margin-bottom:22px}
+[data-dir="kutch"] .home .composer{box-shadow:0 0 0 6px rgb(var(--page)/.55)}
+[data-dir="kutch"] .row{position:relative}
+[data-dir="kutch"] .row::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2.500px;border-radius:2px;background:repeating-linear-gradient(var(--k-rose) 0 6px,transparent 6px 10px);transform:scaleY(0);transform-origin:top;transition:transform .5s var(--ease)}
+[data-dir="kutch"] .row[aria-current=true]::before{transform:none}
+[data-dir="kutch"] .k-flock{position:absolute;left:0;bottom:0;width:272px;height:150px;display:block}
+[data-dir="kutch"] .k-peck{transform-origin:-7px -31px}
+[data-dir="kutch"][data-phase=think] .k-peck,[data-dir="kutch"][data-phase=tool] .k-peck{animation:kutch-peck 2.4s ease-in-out infinite}
+@keyframes kutch-peck{0%,100%{transform:none}45%,60%{transform:rotate(-13deg)}}
+/* running stitch while thinking: four beats, then the thread is drawn away */
+[data-dir="kutch"] .k-think .k-st{opacity:1}[data-dir="kutch"] .run .k-think .k-st{animation:kutch-st 2.800s linear infinite both}
+@keyframes kutch-st{0%,8%{opacity:0}16%,80%{opacity:1}92%,100%{opacity:0}}
+[data-dir="kutch"] .k-think .k-nd{opacity:0}[data-dir="kutch"] .run .k-think .k-nd{opacity:1;animation:kutch-nd 2.800s cubic-bezier(.5,0,.3,1) infinite}
+@keyframes kutch-nd{0%{transform:translate(-9px,0)}12%,20%{transform:translate(1px,0)}32%,40%{transform:translate(7px,0)}52%,60%{transform:translate(13px,0)}72%,80%{transform:translate(19px,0)}96%,100%{transform:translate(34px,0)}}
+[data-dir="kutch"] .run .k-calc .k-dot{animation:kutch-dot 2.200s ease both infinite}
+@keyframes kutch-dot{0%{opacity:.15}12%,80%{opacity:1}100%{opacity:.15}}
+[data-dir="kutch"] .run .k-search .k-glint{animation:kutch-gl 2s ease-in-out infinite}[data-dir="kutch"] .k-search .k-glint{transform:translateX(6px)}
+@keyframes kutch-gl{from{transform:translateX(-4px)}to{transform:translateX(22px)}}

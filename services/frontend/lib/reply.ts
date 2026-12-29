@@ -256,3 +256,10 @@ export function settlePartial(piece: string): string {
   else if ((out.match(/\*\*/g) ?? []).length % 2) out = out.trimEnd() + '**';
   return out;
 }
+
+/** What the model is doing at the end of a reply that is still being written. */
+export function replyPhase(raw: string): 'think' | 'tool' | 'write' {
+  if (!raw.trim()) return 'think';
+  if (raw.lastIndexOf(CALL_START) > raw.lastIndexOf(RESULT_END)) return 'tool';
+  return raw.lastIndexOf(THINK_START) > raw.lastIndexOf(THINK_END) ? 'think' : 'write';
+}

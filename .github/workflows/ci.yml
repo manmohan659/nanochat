@@ -37,6 +37,8 @@ jobs:
           filters: |
             frontend:
               - 'services/frontend/**'
+              - 'scripts/test_looks*'
+              - 'scripts/test_season_calendar.cjs'
             auth:
               - 'services/auth/**'
             chat-api:
@@ -119,6 +121,12 @@ jobs:
 
       - name: Test
         run: npm test --if-present
+
+      - name: Build
+        run: npm run build
+
+      - name: Open every theme in a browser
+        run: npm run test:screens
 
   test-auth:
     name: Auth — pytest
