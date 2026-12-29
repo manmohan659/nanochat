@@ -24,7 +24,7 @@
 [data-dir="thar"] .home .sug:hover{background:rgb(255 253 247/.55)}[data-dir="thar"][data-mode=night] .home .sug:hover{background:rgb(24 31 78/.4)}
 [data-dir="thar"][data-mode=night] .home .sug{--k-red:#ee6d88;--k-cloth:#48bda4;--k-blue:#9fb0ff}
 /* type: Rozha is all black and hairline, so it only speaks at size */
-[data-dir="thar"] .brand{font:400 21px/1 var(--display)}[data-dir="thar"] .me i{font-weight:400}
+[data-dir="thar"] .brand{font:400 19px/1 var(--display)}[data-dir="thar"] .me i{font-weight:400}
 [data-dir="thar"] .reply h2{font:400 25px/1.25 var(--display)}[data-dir="thar"] .box header b{font-weight:400;font-size:19px}[data-dir="thar"] .box h3{font:400 23px/1.25 var(--display)}[data-dir="thar"] .calc b{font-weight:400;font-size:27px}[data-dir="thar"] .ctl b{font-weight:400;font-size:24px}
 [data-dir="thar"] .box header b[style]{font:14px ui-monospace,Menlo,monospace!important}
 [data-dir="thar"] .user p{background:rgb(160 22 62);color:rgb(255 247 236);border-radius:22px 22px 6px 22px}[data-dir="thar"][data-mode=night] .user p{background:rgb(125 21 48);color:rgb(250 232 214)}

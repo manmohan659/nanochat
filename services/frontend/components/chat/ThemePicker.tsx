@@ -25,7 +25,7 @@ export default function ThemePicker({ onClose }: { onClose: () => void }) {
       className="m-auto max-h-[88dvh] w-[min(680px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-line bg-page p-0 text-fg backdrop:bg-black/50"
     >
       <div className="flex max-h-[88dvh] flex-col">
-        <div className="flex items-center justify-between pl-5 pr-2 pt-2">
+        <div className="flex shrink-0 items-center justify-between pl-5 pr-2 pt-2">
           <h2 id="themes-title" className="text-xl [font-family:var(--display)]">Themes</h2>
           <button type="button" aria-label="Close" onClick={() => ref.current?.close()} className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:text-fg">
             <X size={20} />
@@ -48,11 +48,11 @@ export default function ThemePicker({ onClose }: { onClose: () => void }) {
             );
           })}
         </div>
-        <label className="flex min-h-14 cursor-pointer items-center gap-3 border-t border-line px-5 py-3">
+        <label className="flex min-h-14 shrink-0 cursor-pointer items-center gap-3 border-t border-line px-5 py-3">
           <input type="checkbox" checked={festivals} onChange={(e) => setFestivals(e.target.checked)} className="h-5 w-5 shrink-0 accent-[rgb(var(--accent))]" />
           <span>
-            Celebrate festivals and months
-            <span className="block text-sm text-muted">Adds a small guest to your theme on festival days.</span>
+            Celebrate festivals and crafts
+            <span className="block text-sm text-muted">A small guest joins your theme, with a few facts about the day.</span>
           </span>
         </label>
       </div>

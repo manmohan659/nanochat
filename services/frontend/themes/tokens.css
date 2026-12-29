@@ -29,14 +29,14 @@
  --home-top:36vh;--home-top-phone:32vh;--r:16px;--code-k:#b0142e;--code-s:#176a58;
  --bg-ink:17 27 62;--bg-red:196 22 44;--bg-lamp:255 201 87;--bg-paper:247 250 248;--bg-rainink:52 82 130;font-synthesis:none}
 [data-dir="bengal"][data-mode=night]{--page:9 22 46;--panel:13 29 58;--raised:23 43 78;--line:42 66 106;--fg:232 239 243;--muted:153 174 200;--accent:255 201 87;--on-accent:28 20 4;
- --series-1:#5b8fd8;--series-2:#d9485f;--series-3:#33b096;--series-4:#c98f22;--series-5:#a874cf;--series-6:#7fa3c4;--code-k:#ff97a2;--code-s:#7fd0b8;
+ --series-1:#5b8fd8;--series-2:#d9485f;--series-3:#33b096;--series-4:#c98f22;--series-5:#a874cf;--series-6:#8f9c33;--code-k:#ff97a2;--code-s:#7fd0b8;
  --bg-ink:150 180 210;--bg-red:206 44 62;--bg-paper:20 38 70;--bg-rainink:120 156 196}
 [data-dir="kashmir"]{--page:242 244 238;--panel:233 238 230;--raised:221 229 220;--line:199 210 201;--fg:26 38 45;--muted:75 90 95;--accent:166 47 24;--on-accent:255 250 240;
  --series-1:#c63d1f;--series-2:#4a66ad;--series-3:#1f8a6d;--series-4:#c98a12;--series-5:#8a4fa3;--series-6:#c9707c;
  --display:Gotu,"Gill Sans",Optima,sans-serif;--greet:400 clamp(38px,4.7vw,60px)/1.06 var(--display);--home-top:7.500vh;--home-top-phone:clamp(84px,13.500vh,116px);--home-text:left;--r:12px;--code-k:#a62f18;--code-s:#1c6b57;
  --k-sky:#cfe0d6;--k-lake:#c3d8d2;--k-verm:#cf3f20;--k-gold:#ffd58a;--k-gold2:#e2a336;--k-snow:#fbf8ee;--k-slate:#6c7ba6;--k-ink:#38304a;--k-green:#2f7560}
 [data-dir="kashmir"][data-mode=night]{--page:17 26 36;--panel:13 21 30;--raised:29 41 54;--line:46 60 75;--fg:232 238 236;--muted:156 172 180;--accent:240 134 92;--on-accent:36 12 8;
- --series-1:#e0603c;--series-2:#6286d6;--series-3:#2f9e80;--series-4:#bd8a25;--series-5:#a56cc4;--series-6:#d57f8c;--code-k:#f0a07c;--code-s:#86c9b2;
+ --series-1:#e0603c;--series-2:#6286d6;--series-3:#2f9e80;--series-4:#bd8a25;--series-5:#a56cc4;--series-6:#8f9c33;--code-k:#f0a07c;--code-s:#86c9b2;
  --k-verm:#de6240;--k-gold:#ffdf9f;--k-gold2:#e0a94a;--k-snow:#e8eef0;--k-slate:#8c9fca;--k-ink:#c3cdd8;--k-green:#5aa88d}
 [data-dir="kutch"]{--page:244 245 241;--panel:236 239 238;--raised:225 230 232;--line:203 211 216;--fg:20 30 62;--muted:78 88 114;--accent:158 40 38;--on-accent:255 252 246;
  --series-1:#b23a30;--series-2:#2d5796;--series-3:#b07a12;--series-4:#008f7e;--series-5:#8a4a86;--series-6:#5c6f2c;

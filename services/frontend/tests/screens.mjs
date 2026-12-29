@@ -6,6 +6,7 @@
  */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
+import { availableParallelism } from 'node:os';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
@@ -23,7 +24,7 @@ const REPLY = [
   '<|python_start|>{"tool":"calculator","arguments":{"expression":"6*160"}}<|python_end|>',
   '<|output_start|>{"tool":"calculator","success":true,"output":{"expression":"6*160","value":960},"error":null}<|output_end|>',
   '\n\n## What you need\n\n| Item | Amount |\n|---|---|\n| Water | 600 ml |\n| Milk | 360 ml |\n\n',
-  '```chart\ntype: bar\ntitle: Litres\nlabels: Water, Milk\nSeries: 0.6, 0.36\n```\n\n',
+  '```chart\ntype: bar\ntitle: Litres\nItem | Litres\nWater | 0.6\nMilk | 0.36\n```\n\n',
   '1. Boil the ginger.\n2. Add the tea.\n', ...Array.from({ length: 14 }, (_, i) => `\nStep ${i + 3} keeps the pot moving so that nothing sticks to the bottom.\n`),
 ];
 
@@ -34,7 +35,7 @@ function api() {
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
       for (const token of REPLY) {
         res.write(`data: ${JSON.stringify({ token })}\n\n`);
-        await new Promise((r) => setTimeout(r, 90));
+        await new Promise((r) => setTimeout(r, token.startsWith('<') ? 400 : 60));
       }
       return res.end('data: {"done":true}\n\n');
     }
@@ -48,6 +49,7 @@ const jwt = ['{}', JSON.stringify({ sub: CHAT, name: 'Asha Rao', email: 'asha@ex
 
 async function check(browser, theme, mode, size) {
   const [width, height] = SIZES[size];
+  const festival = arg('festival') ?? 'gangaur';
   const at = `${theme} ${mode} ${size}`;
   const fail = (what) => problems.push(`${at}: ${what}`);
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 900, isMobile: width < 900, reducedMotion: size === 'small' ? 'reduce' : 'no-preference' });
@@ -61,7 +63,10 @@ async function check(browser, theme, mode, size) {
     const from = r.url().match(/\/themes\/([a-z]+)\//); if (from) art.add(from[1]);
   });
   await page.route('**/api/auth/refresh', (r) => r.fulfill({ json: { access_token: jwt } }));
-  await page.addInitScript(([look, light]) => { localStorage.setItem('look', look); localStorage.setItem('theme', light); }, [theme, mode === 'day' ? 'light' : 'dark']);
+  await page.addInitScript(([look, light]) => { localStorage.setItem('look', look); localStorage.setItem('theme', light);
+    window.phases = [];
+    new MutationObserver(() => { const p = document.documentElement.dataset.phase; if (p && p !== window.phases.at(-1)) window.phases.push(p); }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-phase'] });
+  }, [theme, mode === 'day' ? 'light' : 'dark']);
 
   const settle = () => page.waitForTimeout(size === 'small' ? 200 : 2300);
   const shoot = (name) => shots && page.screenshot({ path: `${shots}/${theme}-${mode}-${size}-${name}.png` });
@@ -84,7 +89,7 @@ async function check(browser, theme, mode, size) {
     found.forEach((f) => fail(`${screen}: ${f}`));
   };
 
-  await page.goto(`${ORIGIN}/chat`);
+  await page.goto(`${ORIGIN}/chat?festival=${festival}`);
   await page.waitForSelector('.composer');
   if (theme !== 'plain') await page.waitForSelector('.stage > *', { state: 'attached' });
   await settle();
@@ -93,24 +98,34 @@ async function check(browser, theme, mode, size) {
   const box = await page.locator('.composer').boundingBox();
   if (!box || box.y + box.height > height - 40) fail('the message box is not in view on a new chat');
 
+  // The day is fixed to a festival, so there is always a guest and a card to look at.
+  await page.waitForSelector('.season-guest svg');
+  await page.locator('.season-open').click();
+  await page.waitForTimeout(400);
+  const card = await page.locator('.season-card').boundingBox();
+  if (card.y < 0 || card.y + card.height > height || card.x < 0 || card.x + card.width > width) fail('the festival card does not fit');
+  await shoot('1season');
+  await page.keyboard.press('Escape');
+
   await page.locator('.sug').first().click();
   await page.waitForSelector('html[data-phase=think]');
   await shoot('2think');
-  await page.waitForSelector('html[data-phase=tool]');
-  await page.waitForSelector('html[data-phase=write]');
-  await page.waitForSelector('html[data-phase=idle]');
+  await page.waitForFunction(() => window.phases.at(-1) === 'idle' && window.phases.includes('write'));
+  const phases = await page.evaluate(() => window.phases.join(' '));
+  if (!phases.endsWith('think write tool write idle')) fail(`the art was told: ${phases}`);
   await page.waitForSelector('.reply table');
+  await page.waitForSelector('.reply figure svg');
   await settle();
   await sound('chat');
   await shoot('3chat');
   if ((await page.locator('.dock .composer').boundingBox()).y > height - 60) fail('the message box is cut off in a chat');
 
   if (width < 768) {
-    await page.getByLabel('Open sidebar').click();
+    await page.locator('.top').getByLabel('Open sidebar').click();
     await page.waitForTimeout(300);
     await sound('sidebar');
     await shoot('4side');
-    await page.getByLabel('Close sidebar').last().click();
+    await page.locator('.side').getByLabel('Close sidebar').click();
   }
   if (outside.length) fail(`asked another site for ${outside[0]}`);
   const others = [...art].filter((t) => t !== theme);
@@ -131,7 +146,7 @@ try {
   const browser = await chromium.launch(existsSync(local) ? { executablePath: local } : { channel: 'chrome' });
   const jobs = themes.flatMap((t) => ['night', 'day'].flatMap((m) => Object.keys(SIZES).map((s) => [t, m, s])));
   const count = jobs.length;
-  await Promise.all(Array.from({ length: 4 }, async () => {
+  await Promise.all(Array.from({ length: Math.min(8, availableParallelism()) }, async () => {
     for (let job; (job = jobs.shift());) await check(browser, ...job).catch((e) => problems.push(`${job.join(' ')}: ${e.message.split('\n')[0]}`));
   }));
   await browser.close();

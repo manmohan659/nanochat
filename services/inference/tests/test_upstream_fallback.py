@@ -130,6 +130,7 @@ def test_generate_proxies_to_upstream_when_local_model_missing(monkeypatch):
                 "force_web_search": True,
                 "thinking_max_tokens": 8,
                 "system_prompt": "Be kind.",
+                "tool_classifier": False,
             },
         )
 
@@ -141,6 +142,7 @@ def test_generate_proxies_to_upstream_when_local_model_missing(monkeypatch):
         "force_web_search": True,
         "thinking_max_tokens": 8,
         "system_prompt": "Be kind.",
+        "tool_classifier": False,
     }
 
 

@@ -100,3 +100,5 @@
 [data-dir=kanchi].k-away .reply{animation:kanchi-wait 1.15s linear both}
 @keyframes kanchi-wait{0%,68%{opacity:0}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){[data-dir=kanchi] *{transition:none!important}}
+[data-dir=kanchi] .home .season-open{color:#fffaf4}
+@container kmain (max-width:1007px){[data-dir=kanchi][data-view=chat] .top>span{color:#fffaf4}}

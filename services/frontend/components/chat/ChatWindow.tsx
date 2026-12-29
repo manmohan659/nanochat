@@ -171,7 +171,8 @@ export default function ChatWindow() {
 
   const firstName = user?.name && !user.name.includes('@') ? user.name.split(' ')[0] : '';
 
-  const greeting = moment?.greeting ?? theme.greeting;
+  // A month lasts too long to take the theme's own words away.
+  const greeting = moment?.kind === 'festival' ? moment.greeting : theme.greeting;
   const season = <Season place={isNew ? 'home' : 'bar'} onAsk={(m) => submit(m.ask, { thinking, search })} />;
 
   return (
@@ -194,7 +195,7 @@ export default function ChatWindow() {
       {isNew ? (
         <div className="scroll-y nice-scrollbar flex-1 overflow-y-auto">
           <div className="home">
-            <h1 className="rise">{theme.load || moment || !firstName ? greeting : `${greeting.replace('?', '')}, ${firstName}?`}</h1>
+            <h1 className="rise">{firstName && moment?.kind === 'festival' ? `${greeting}, ${firstName}` : greeting}</h1>
             {season}
             {composer}
             <Suggestions onPick={(prompt, options) => submit(prompt, { thinking, search, ...options })} />

@@ -104,7 +104,7 @@ function mount({app,stage,side,reduced}){
   if(!reduced()&&z.x===0&&!cam.on){const to=cam.x;cam.set(to-.16);cam.go(to,1300,performance.now());start()}
   const later=()=>{if(!dead)need(st.mode==='night'?'d':'n').then(()=>!dead&&draw())};window.requestIdleCallback?requestIdleCallback(later,{timeout:3000}):setTimeout(later,900)});
  document.fonts?.load?.('700 16px Laila').then(()=>!dead&&draw()).catch(()=>{});
- return{change,destroy(){dead=true;cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener('visibilitychange',vis)}}}
+ return{change,destroy(){dead=true;cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener('visibilitychange',vis);delete app.dataset.region;delete app.dataset.ink}}}
 
 const V=(b,p='')=>`<svg viewBox="0 0 28 28" fill="none" stroke-linecap="round" stroke-linejoin="round" ${p}>${b}</svg>`;
 const ink='var(--sf-ink)',blue='var(--sf-blue)',sun='var(--sf-sun)',rose='var(--sf-rose)',leaf='var(--sf-leaf)';

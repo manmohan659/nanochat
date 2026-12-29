@@ -1,7 +1,7 @@
 /** Which festival or month the chat celebrates on a given day. Pure functions, so every rule can be tested. */
 
 export interface Fact { text: string; source: string }
-interface Span { start: string; end: string; source?: string; provisional?: boolean }
+interface Span { start: string; end: string; main?: string; source?: string; provisional?: boolean }
 
 export interface Moment {
   id: string;
@@ -18,7 +18,7 @@ export interface Moment {
   /** Festivals that move: YYYY-MM-DD in India, end day included, one entry for each year. */
   dates?: Record<string, Span>;
   /** Fixed days: MM-DD, end day included. May run over the new year. */
-  yearly?: { start: string; end: string };
+  yearly?: { start: string; end: string; main?: string; source?: string };
   /** A theme to wear for the festival, for readers who have not picked one themselves. */
   theme?: string;
 }
@@ -39,9 +39,11 @@ export function isOn(moment: Moment, day: string): boolean {
 }
 
 export function momentOn(moments: Moment[], day: string): Moment | null {
-  return moments
-    .filter((m) => isOn(m, day))
-    .sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id))[0] ?? null;
+  const on = moments.filter((m) => isOn(m, day));
+  const top = Math.max(...on.map((m) => m.priority));
+  const equals = on.filter((m) => m.priority === top).sort((a, b) => a.id.localeCompare(b.id));
+  // Pongal and Magh Bihu share days: they take turns, one day each.
+  return equals[Math.round(Date.parse(day) / 86_400_000) % equals.length] ?? null;
 }
 
 /** What to show now. ?festival=gangaur or ?day=2027-04-10 in the address previews another one. */
