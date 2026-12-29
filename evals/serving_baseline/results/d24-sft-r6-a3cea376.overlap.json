@@ -1,0 +1,577 @@
+{
+  "method": {
+    "window_words": 13,
+    "min_words": 8,
+    "threshold": 0.5
+  },
+  "sources": [
+    {
+      "source": "HuggingFaceTB/smol-smoltalk:train",
+      "kind": "hub",
+      "documents": 460341,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 17,
+        "ARC-Easy": 1,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 1,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "cais/mmlu:auxiliary_train:train",
+      "kind": "hub",
+      "documents": 99842,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 10,
+        "ARC-Easy": 16,
+        "ARC-Challenge": 7,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "cpt_docs.jsonl",
+      "kind": "jsonl",
+      "documents": 40,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "creative.jsonl",
+      "kind": "jsonl",
+      "documents": 224,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "creator_convs.jsonl",
+      "kind": "jsonl",
+      "documents": 50,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "distilled_all.jsonl",
+      "kind": "jsonl",
+      "documents": 1424,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "external_sft_val.jsonl",
+      "kind": "jsonl",
+      "documents": 1891,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 1,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "focused_sft_train.jsonl",
+      "kind": "jsonl",
+      "documents": 35794,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "focused_sft_val.jsonl",
+      "kind": "jsonl",
+      "documents": 585,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "fun_facts.jsonl",
+      "kind": "jsonl",
+      "documents": 500,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "india.jsonl",
+      "kind": "jsonl",
+      "documents": 300,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "mega_sft_train.jsonl",
+      "kind": "jsonl",
+      "documents": 70945,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 4,
+        "ARC-Easy": 1,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "mega_sft_val.jsonl",
+      "kind": "jsonl",
+      "documents": 585,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "merged_sft_val.jsonl",
+      "kind": "jsonl",
+      "documents": 2476,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 1,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "openai/gsm8k:main:train",
+      "kind": "hub",
+      "documents": 7473,
+      "overlapping_questions": {
+        "GSM8K": 1,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "persona.jsonl",
+      "kind": "jsonl",
+      "documents": 200,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "quality_all.jsonl",
+      "kind": "jsonl",
+      "documents": 50000,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 5,
+        "ARC-Easy": 1,
+        "ARC-Challenge": 1,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "quality_deita.jsonl",
+      "kind": "jsonl",
+      "documents": 5000,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 4,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 1,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "quality_magpie_pro.jsonl",
+      "kind": "jsonl",
+      "documents": 12000,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "quality_slimorca.jsonl",
+      "kind": "jsonl",
+      "documents": 10000,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 3,
+        "ARC-Easy": 1,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "quality_ultrachat.jsonl",
+      "kind": "jsonl",
+      "documents": 15000,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "quality_wildchat.jsonl",
+      "kind": "jsonl",
+      "documents": 8000,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 1,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "r6_train.jsonl",
+      "kind": "jsonl",
+      "documents": 24111,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "r6_val.jsonl",
+      "kind": "jsonl",
+      "documents": 585,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "reasoning.jsonl",
+      "kind": "jsonl",
+      "documents": 200,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "reasoning_v2.jsonl",
+      "kind": "jsonl",
+      "documents": 597,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "rl_train.jsonl",
+      "kind": "jsonl",
+      "documents": 1778,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "rl_val.jsonl",
+      "kind": "jsonl",
+      "documents": 314,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "sft_qa.jsonl",
+      "kind": "jsonl",
+      "documents": 87,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "sft_train.jsonl",
+      "kind": "jsonl",
+      "documents": 950,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "sft_train.jsonl",
+      "kind": "jsonl",
+      "documents": 1778,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "sft_val.jsonl",
+      "kind": "jsonl",
+      "documents": 168,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    },
+    {
+      "source": "sft_val.jsonl",
+      "kind": "jsonl",
+      "documents": 314,
+      "overlapping_questions": {
+        "GSM8K": 0,
+        "MMLU": 0,
+        "ARC-Easy": 0,
+        "ARC-Challenge": 0,
+        "HumanEval": 0,
+        "ToolProbes": 0,
+        "ChatProbes": 0
+      }
+    }
+  ],
+  "benchmarks": {
+    "GSM8K": {
+      "questions": 1319,
+      "too_short_to_check": 0,
+      "overlapping": 1,
+      "overlapping_ids": [
+        "849c7cd3b8acb6ff"
+      ]
+    },
+    "MMLU": {
+      "questions": 13937,
+      "too_short_to_check": 1082,
+      "overlapping": 26,
+      "overlapping_ids": [
+        "0fd0990b01283716",
+        "211b43ce4b0cab1e",
+        "3502ec5f2f81708f",
+        "42abd88fc1884084",
+        "42b5432653b61624",
+        "4d7f7736a0b0a420",
+        "4e62ac04958914ce",
+        "58067b76f4c5e2cc",
+        "681803f807339bf3",
+        "685acf4204aead62",
+        "73086e3f30393d3c",
+        "8b645becd881eae7",
+        "931e32d583c03700",
+        "9e9a5d2b87d695f1",
+        "a68f4ef05033bb90",
+        "ac7adbda73523776",
+        "afc397c18259094d",
+        "bb354d5f513188e1",
+        "c0a590a042f6a0c0",
+        "ce20b47e993ca405",
+        "cf61e992f28da5d8",
+        "ec9ab86b3b74a59d",
+        "ed62a2dc0ee84ffd",
+        "f034ccdf6db00a86",
+        "f91ac8f1c8e3458f",
+        "f95cc8459fca6ee7"
+      ]
+    },
+    "ARC-Easy": {
+      "questions": 2376,
+      "too_short_to_check": 170,
+      "overlapping": 18,
+      "overlapping_ids": [
+        "07900fe2d7a14ce8",
+        "0e919d79a0946104",
+        "17e07cd6a352501e",
+        "27c81c5b73c9246b",
+        "2be31427a50c7285",
+        "3292c1a6df6c6493",
+        "41fa04d4d691b449",
+        "5619fbef79743d3c",
+        "5a37ea866ad9498e",
+        "62e428819b51b66a",
+        "703406f721ee3dbc",
+        "a2794f54bfecf209",
+        "be6b02ef1efb75ba",
+        "c0310483d7056414",
+        "c0d582282da22471",
+        "c473d96b8d5bc7ff",
+        "f3ae57884e99d907",
+        "fa6745b1add3fb58"
+      ]
+    },
+    "ARC-Challenge": {
+      "questions": 1172,
+      "too_short_to_check": 64,
+      "overlapping": 8,
+      "overlapping_ids": [
+        "23688de963b6602b",
+        "2bf88d3cd0653de5",
+        "542f4b238c4d6b89",
+        "5559b3a6c310febb",
+        "8319ec2fdd91c253",
+        "b497c3f1ca9594b4",
+        "c704fd9184f1be64",
+        "f82b9f9f99b4b6a6"
+      ]
+    },
+    "HumanEval": {
+      "questions": 164,
+      "too_short_to_check": 0,
+      "overlapping": 0,
+      "overlapping_ids": []
+    },
+    "ToolProbes": {
+      "questions": 30,
+      "too_short_to_check": 12,
+      "overlapping": 1,
+      "overlapping_ids": [
+        "none-07"
+      ]
+    },
+    "ChatProbes": {
+      "questions": 12,
+      "too_short_to_check": 7,
+      "overlapping": 0,
+      "overlapping_ids": []
+    }
+  },
+  "not_checked": [
+    "the pretraining shards"
+  ]
+}
