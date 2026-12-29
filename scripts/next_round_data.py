@@ -144,6 +144,16 @@ def count_tokens(rows, seq_len):
     return kept, tokens
 
 
+def check_fences(messages):
+    """Live r6 often drops the opening code fence. Never train on a reply whose fences do not pair up."""
+    from scripts.mix_r7_data import Rejected
+    for m in messages[1::2]:
+        parts = m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": m["content"]}]
+        if "".join(p["text"] for p in parts if p["type"] == "text").count("```") % 2:
+            raise Rejected("code fences do not pair up")
+    return messages
+
+
 def build(work, seq_len, smoltalk, gsm8k_epochs, workers, max_steps, mmlu=40000, batch_tokens=131072):
     from huggingface_hub import hf_hub_download
     os.makedirs(work, exist_ok=True)
@@ -167,11 +177,11 @@ def build(work, seq_len, smoltalk, gsm8k_epochs, workers, max_steps, mmlu=40000,
     # tool calls and results that alternate. Public rows are dropped when they fail.
     from scripts.mix_r7_data import Rejected, normalize_row
     rejected = collections.Counter()
-    for name in ("smoltalk", "mmlu_auxiliary_train", "gsm8k_train"):
+    for name in sources:  # our rows were normalized by mix_r7_data already; the fence check is new for all
         kept = []
         for row in sources[name]:
             try:
-                kept.append(normalize_row(row))
+                kept.append(check_fences(row if name == "ours" else normalize_row(row)))
             except Rejected as exc:
                 rejected[f"{name}: {exc}"] += 1
         sources[name] = kept

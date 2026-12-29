@@ -121,3 +121,13 @@ def test_next_round_probes_and_gate():
     assert ev.probe_reward(probes[1]["checks"], "12 - 5 - 8 = 1", True) < 1.0
     result = g.decide(None, None, None, None, {"probes": 9, "agent": 50, "recall_2000": 4, "extra_probes": {"passed": 2, "total": 3}})
     assert result["checks"]["extra_probes"] is False and result["decision"] == "failed"
+
+
+def test_unpaired_code_fences_are_rejected():
+    import pytest
+    from scripts.mix_r7_data import Rejected
+    from scripts.next_round_data import check_fences
+    ok = [{"role": "user", "content": "code?"}, {"role": "assistant", "content": "```python\nprint(1)\n```"}]
+    assert check_fences(ok) == ok
+    with pytest.raises(Rejected):
+        check_fences([{"role": "user", "content": "code?"}, {"role": "assistant", "content": "print(1)\n```"}])
