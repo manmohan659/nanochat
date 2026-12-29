@@ -78,5 +78,7 @@ reads charts and cards. Both are plain functions, tested by `npm run test:reply`
 - A `chart` code block draws a bar, line or pie chart, and a `card` block draws a fact card. The
   format is one item per line, so a small model can write it. A block that cannot be read is
   shown as a table or as code.
+- A `widget` block opens an interactive widget from `lib/widget.ts`: `projectile`, `toss`, `line`,
+  `quadratic` or `interest`. The model names it and gives numbers. It never supplies code.
 - Model text is untrusted. HTML is shown as text, only http(s) links work, and images become
   links, so that text from a web page cannot send a chat to another server through an image address.

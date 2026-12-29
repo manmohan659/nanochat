@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { parseReply, advanceReveal, splitMarkdown, settlePartial, safeHttpUrl } = require(path.join(process.argv[2], 'reply.js'));
 const { parseChart, parseCard, chartsFromTable, parseNumber, pieSlices, axisTicks, formatValue } = require(path.join(process.argv[2], 'chart.js'));
+const { parseWidget, projectile, interest } = require(path.join(process.argv[2], 'widget.js'));
 
 const call = (tool, args) => `<|python_start|>${JSON.stringify({ tool, arguments: args })}<|python_end|>`;
 const result = (value) => `<|output_start|>${typeof value === 'string' ? value : JSON.stringify(value)}<|output_end|>`;
@@ -111,4 +112,21 @@ test('axis steps are round and cover the data', () => {
   assert.deepEqual(axisTicks(0, 97), [0, 25, 50, 75, 100]);
   assert.deepEqual(axisTicks(0, 0), [0, 0.25, 0.5, 0.75, 1]);
   const ticks = axisTicks(-3, 8); assert.ok(ticks[0] <= -3 && ticks.at(-1) >= 8 && ticks.includes(0));
+});
+
+test('widget: defaults, limits, units and unknown types', () => {
+  assert.deepEqual(parseWidget('type: projectile\nspeed: 30 m/s\nangle: 400').values, { speed: 30, angle: 90, gravity: 9.8 });
+  assert.deepEqual(parseWidget('type: toss\ntrain speed: fast').values, { train_speed: 15, throw_speed: 5 });
+  assert.equal(parseWidget('type: interest\namount: $5,000').values.amount, 5000);
+  assert.equal(parseWidget('type: quadratic\na: -2').values.a, -2);
+  assert.equal(parseWidget('type: constructor'), null);
+  assert.equal(parseWidget('speed: 3'), null);
+});
+
+test('widget maths', () => {
+  const flight = projectile({ speed: 20, angle: 45, gravity: 10 });
+  assert.ok(Math.abs(flight.range - 40) < 1e-9); assert.ok(Math.abs(flight.height - 10) < 1e-9);
+  assert.ok(Math.abs(flight.at(flight.time).y) < 1e-9);
+  assert.equal(projectile({ speed: 10, angle: 90, gravity: 10 }).range, 0);
+  assert.deepEqual(interest({ amount: 100, rate: 10, years: 2 }).map((v) => Math.round(v * 100) / 100), [100, 110, 121]);
 });

@@ -8,7 +8,9 @@ import type { Element, ElementContent, Root, RootContent } from 'hast';
 import 'highlight.js/styles/github-dark.css';
 import CopyButton from './CopyButton';
 import DataView from './DataView';
+import Widget from './Widget';
 import { chartRows, chartsFromTable, parseCard, parseChart, type ChartSpec } from '@/lib/chart';
+import { parseWidget } from '@/lib/widget';
 import { safeHttpUrl, settlePartial, splitMarkdown } from '@/lib/reply';
 
 type HastNode = Root | RootContent | ElementContent;
@@ -116,6 +118,11 @@ const components = (live: boolean): Components => ({
     const text = textOf(code).replace(/\n$/, '');
     if (language === 'chart') return live ? waiting('Drawing the chart') : <ChartBlock code={text} />;
     if (language === 'card') return live ? waiting('Laying out the card') : <CardBlock code={text} />;
+    if (language === 'widget') {
+      if (live) return waiting('Setting up');
+      const widget = parseWidget(text);
+      if (widget) return <Widget spec={widget} />;
+    }
     return <CodeBlock code={text} language={language}>{children}</CodeBlock>;
   },
   table: ({ node, children }) => {
@@ -127,7 +134,7 @@ const components = (live: boolean): Components => ({
 
 const LIVE = components(true);
 const FINISHED = components(false);
-const highlight: [typeof rehypeHighlight, { plainText: string[] }] = [rehypeHighlight, { plainText: ['chart', 'card'] }];
+const highlight: [typeof rehypeHighlight, { plainText: string[] }] = [rehypeHighlight, { plainText: ['chart', 'card', 'widget'] }];
 
 const Piece = memo(function Piece({ text, typing, live }: { text: string; typing: boolean; live: boolean }) {
   return (
