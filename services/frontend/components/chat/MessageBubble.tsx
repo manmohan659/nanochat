@@ -46,10 +46,10 @@ const retryButton = 'inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-s
 
 function Reply({ message, onRetry }: Props) {
   const { shown, typing } = useSmoothText(message.content, message.status === 'streaming');
-  const blocks = useMemo(() => parseReply(shown, typing), [shown, typing]);
+  const incomplete = message.status === 'stopped' || message.status === 'failed';
+  const blocks = useMemo(() => parseReply(shown, typing, !typing && !incomplete), [shown, typing, incomplete]);
   const answer = blocks.flatMap((b) => (b.kind === 'text' ? [b.content.trim()] : [])).join('\n\n');
   const cutShort = message.finishReason ? CUT_SHORT[message.finishReason] : undefined;
-  const incomplete = message.status === 'stopped' || message.status === 'failed';
 
   return (
     <article aria-label="samosaChaat's reply" aria-busy={typing} className="reply group mb-8">

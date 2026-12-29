@@ -38,7 +38,8 @@ const RESULT_END = '<|output_end|>';
 const MARKERS = [THINK_START, THINK_END, CALL_START, CALL_END, RESULT_START, RESULT_END];
 const MARKER_SPLIT = /(<think>|<\/think>|<\|(?:python|output)_(?:start|end)\|>)/;
 
-export function parseReply(raw: string, streaming = false): ReplyBlock[] {
+/** `finished` means the model ended the reply itself: not still writing, stopped or failed. */
+export function parseReply(raw: string, streaming = false, finished = !streaming): ReplyBlock[] {
   const blocks: ReplyBlock[] = [];
   let thinking = false;
   let collecting: 'call' | 'result' | null = null;
@@ -92,6 +93,12 @@ export function parseReply(raw: string, streaming = false): ReplyBlock[] {
 
   if (collecting === 'call') blocks.push(describeTool(buffer, null));
   if (collecting === 'result' && !streaming) addResult(buffer);
+
+  // The model sometimes writes its whole answer as thinking and ends there. Show that as the answer.
+  const last = blocks[blocks.length - 1];
+  if (finished && last?.kind === 'think' && !blocks.some((b) => b.kind === 'text' && b.content.trim())) {
+    blocks[blocks.length - 1] = { kind: 'text', content: last.content };
+  }
 
   return blocks
     .map((block): ReplyBlock => {

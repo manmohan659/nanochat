@@ -41,6 +41,15 @@ test('tool states: running, failed, interrupted; repeated results collapse', () 
   assert.equal(blocks.length, 1); assert.equal(blocks[0].status, 'failed');
 });
 
+test('a reply that is only thinking shows it as the answer, once the model has ended', () => {
+  const raw = '<think>Rinse the rice.\n\n1. **Boil** it.';
+  assert.deepEqual(parseReply(raw), [{ kind: 'text', content: 'Rinse the rice.\n\n1. **Boil** it.' }]);
+  assert.deepEqual(kinds(parseReply(raw + '</think>')), ['text']);
+  assert.deepEqual(kinds(parseReply(raw, true)), ['think']); // still writing
+  assert.deepEqual(kinds(parseReply(raw, false, false)), ['think']); // stopped by the user, or failed
+  assert.deepEqual(kinds(parseReply('Let me see. <think>hm')), ['text', 'think']);
+});
+
 test('several steps: calls that return the same result each finish, and thinking resumes', () => {
   const refused = result({ success: false, error: 'No tool calls left.' });
   const blocks = parseReply(`<think>first ${call('calculator', { expression: '1+1' })}${refused} then ${call('calculator', { expression: '2+2' })}${refused} so</think>Done.`);
