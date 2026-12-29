@@ -4,10 +4,12 @@ import { Suspense } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import Sidebar from '@/components/chat/Sidebar';
 import ChatWindow from '@/components/chat/ChatWindow';
+import { useLook } from '@/hooks/useLook';
 import { redirect } from 'next/navigation';
 
 function ChatContent() {
   const { authenticated, loading } = useAuth();
+  useLook();
 
   if (loading) {
     return <div className="flex h-dvh items-center justify-center bg-page text-muted">Loading…</div>;

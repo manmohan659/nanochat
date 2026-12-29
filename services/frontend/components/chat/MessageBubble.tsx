@@ -38,7 +38,7 @@ function Reply({ message, onRetry }: Props) {
   const incomplete = message.status === 'stopped' || message.status === 'failed';
 
   return (
-    <article aria-label="samosaChaat's reply" aria-busy={typing} className="group mb-8">
+    <article aria-label="samosaChaat's reply" aria-busy={typing} className="reply group mb-8">
       <div className="markdown-body">
         {blocks.length === 0 && typing && <p className="shimmer w-fit">Warming up</p>}
         {blocks.map((block, i) => {
@@ -78,10 +78,10 @@ function Reply({ message, onRetry }: Props) {
 export default memo(function MessageBubble(props: Props) {
   if (props.message.role !== 'user') return <Reply {...props} />;
   return (
-    <div className="mb-8 flex justify-end">
-      <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl bg-raised px-5 py-2.5 leading-7 text-fg [overflow-wrap:anywhere] md:max-w-[75%]">
+    <div className="user mb-8 flex justify-end">
+      <p className="max-w-[85%] whitespace-pre-wrap rounded-3xl bg-raised px-5 py-2.5 leading-7 text-fg [overflow-wrap:anywhere] md:max-w-[75%]">
         {props.message.content}
-      </div>
+      </p>
     </div>
   );
 });

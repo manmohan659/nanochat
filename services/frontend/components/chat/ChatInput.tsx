@@ -32,7 +32,7 @@ function ModeButton({ icon: Icon, label, hint, on, onClick }: {
       aria-label={label}
       title={hint}
       className={clsx(
-        'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm transition-colors',
+        'tog inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm transition-colors',
         on ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-line/60 hover:text-fg',
       )}
     >
@@ -70,7 +70,7 @@ export default function ChatInput(props: Props) {
 
   return (
     <div>
-      <div className="flex items-end gap-1 rounded-[28px] border border-line bg-raised p-2 pl-5 transition-colors focus-within:border-muted/60">
+      <div className="composer flex items-end gap-1 rounded-[30px] border border-line bg-raised p-2 pl-5">
         <textarea
           ref={ref}
           rows={1}
@@ -106,7 +106,7 @@ export default function ChatInput(props: Props) {
             aria-label="Send message"
             className={clsx(
               'flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors',
-              canSend ? 'bg-saffron text-black hover:bg-saffron-soft' : 'bg-line text-muted',
+              canSend ? 'send hover:opacity-90' : 'bg-line text-muted',
             )}
           >
             <ArrowUp size={19} strokeWidth={2.25} />
