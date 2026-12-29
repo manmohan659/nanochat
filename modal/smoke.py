@@ -4,7 +4,7 @@ Send fixed chats to the real model through modal/serve.py, without deploying any
   modal run modal/smoke.py
 
 This is a temporary app with one L4 and no web address: it ends with the command, and at the
-latest after 15 minutes. The live app is not touched. The requests in modal/smoke_requests.json are what
+latest after 25 minutes. The live app is not touched. The requests in modal/smoke_requests.json are what
 chat-api sends, and replies are printed and written to smoke_replies.json.
 """
 import json
@@ -23,7 +23,7 @@ app = modal.App("samosachaat-smoke")
 image = serve.inference_image.add_local_file(os.path.join(HERE, "serve.py"), "/root/serve.py")
 
 
-@app.function(image=image, gpu=serve.GPU_TYPE, timeout=900, max_containers=1, scaledown_window=2,
+@app.function(image=image, gpu=serve.GPU_TYPE, timeout=1500, max_containers=1, scaledown_window=2,
               volumes={"/weights": serve.volume.read_only()},
               secrets=[modal.Secret.from_name(serve.TAVILY_SECRET_NAME)])
 async def chat(cases: list[dict]):
