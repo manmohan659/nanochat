@@ -409,7 +409,7 @@ After running all phases, the model should:
 
 ## 7. Non-goals
 
-- Tool-use RL (attempted, yielded zero-variance rewards — SFT is strong enough).
+- Tool-use RL as first attempted (it yielded zero-variance rewards). `dev/TOOL_RL.md` has the likely cause and a reworked version that is ready to try.
 - Long-context evaluation on 16K+ — nice to have, not critical.
 - Multi-language support — English-only for now.
 - T4 / int8 quantisation for cheaper serving — only matters once model is mature.

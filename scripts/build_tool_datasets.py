@@ -112,13 +112,13 @@ def build_eval_rows():
             "conversation": {
                 "messages": [
                     {"role": "user", "content": "What is 12% of 250?"},
-                    {"role": "assistant", "content": "45"},
+                    {"role": "assistant", "content": "30"},
                 ]
             },
             "checks": {
                 "must_call": "calculator",
                 "must_not_call": ["web_search"],
-                "answer_contains": ["45"],
+                "answer_contains": ["30"],
             },
         },
         {

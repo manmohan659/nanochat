@@ -143,7 +143,7 @@ def parse_tool_call_payload(text: str) -> ToolInvocation:
         return ToolInvocation(tool_name="calculator", arguments={"expression": ""}, raw_text=text)
     try:
         payload = json.loads(stripped)
-    except json.JSONDecodeError:
+    except (ValueError, RecursionError): # RecursionError: deeply nested brackets
         return ToolInvocation(tool_name="calculator", arguments={"expression": stripped}, raw_text=text)
     if isinstance(payload, dict):
         tool_name = payload.get("tool") or payload.get("tool_name") or payload.get("name")
@@ -209,12 +209,28 @@ def _emi(principal: float, annual_rate: float, months: float) -> float:
     return principal * monthly_rate * growth / (growth - 1.0)
 
 
+MAX_INT_BITS = 1024
+
+
+def _safe_pow(a: Any, b: Any) -> Any:
+    # Integer powers are exact, so keep them to a printable size
+    if isinstance(a, int) and isinstance(b, int) and abs(a) > 1 and b * abs(a).bit_length() > MAX_INT_BITS:
+        raise ValueError("power too large")
+    return a ** b
+
+
+def _safe_round(value: Any, digits: Any = None) -> Any:
+    if digits is not None and abs(digits) > 300:
+        raise ValueError("too many digits")
+    return round(value, digits)
+
+
 ALLOWED_BINOPS = {
     ast.Add: lambda a, b: a + b,
     ast.Sub: lambda a, b: a - b,
     ast.Mult: lambda a, b: a * b,
     ast.Div: lambda a, b: a / b,
-    ast.Pow: lambda a, b: a ** b,
+    ast.Pow: _safe_pow,
     ast.Mod: lambda a, b: a % b,
 }
 ALLOWED_UNARYOPS = {
@@ -228,7 +244,7 @@ ALLOWED_NAMES = {
 }
 ALLOWED_FUNCTIONS = {
     "abs": abs,
-    "round": round,
+    "round": _safe_round,
     "floor": math.floor,
     "ceil": math.ceil,
     "sqrt": math.sqrt,
@@ -302,6 +318,11 @@ class _SafeMathEvaluator:
 
 
 def _normalize_numeric_output(value: Any) -> Any:
+    # Only real numbers of a printable size can be serialized
+    if not isinstance(value, (int, float)):
+        raise ValueError("result is not a real number")
+    if isinstance(value, int) and value.bit_length() > MAX_INT_BITS:
+        raise ValueError("result is too large")
     if isinstance(value, float):
         if not math.isfinite(value):
             raise ValueError("result is not finite")
