@@ -17,7 +17,7 @@ import time
 import wandb
 import torch
 from nanochat.common import compute_init, compute_cleanup, print0, DummyWandb, get_base_dir, autodetect_device_type, get_peak_flops, COMPUTE_DTYPE, COMPUTE_DTYPE_REASON, is_ddp_initialized
-from nanochat.tokenizer import get_token_bytes
+from nanochat.tokenizer import get_token_bytes, render_for_sft
 from nanochat.checkpoint_manager import save_checkpoint, load_model, load_optimizer_state
 from nanochat.loss_eval import evaluate_bpb
 import torch.distributed as dist
@@ -44,6 +44,7 @@ parser.add_argument("--device-type", type=str, default="", help="cuda|cpu|mps (e
 parser.add_argument("--model-tag", type=str, default=None, help="model tag to load from")
 parser.add_argument("--model-step", type=int, default=None, help="model step to load from")
 parser.add_argument("--load-optimizer", type=int, default=1, help="warm-start optimizer from pretrained checkpoint (0=no, 1=yes)")
+parser.add_argument("--output-tag", type=str, default=None, help="chatsft_checkpoints directory to save to (default: --model-tag)")
 # Training horizon
 parser.add_argument("--num-iterations", type=int, default=-1, help="number of optimization steps (-1 = full epoch)")
 # Batch sizes (default: inherit from pretrained checkpoint)
@@ -67,6 +68,10 @@ parser.add_argument("--chatcore-max-sample", type=int, default=24, help="max pro
 # Data mixture
 parser.add_argument("--mmlu-epochs", type=int, default=3, help="number of epochs of MMLU in training mixture (teaches Multiple Choice)")
 parser.add_argument("--gsm8k-epochs", type=int, default=4, help="number of epochs of GSM8K in training mixture (teaches Math and Tool Use)")
+parser.add_argument("--smoltalk-rows", type=int, default=-1, help="number of SmolTalk rows in the training mixture (-1 = all 460K, 0 = none)")
+parser.add_argument("--spelling-epochs", type=int, default=1, help="number of epochs of the 280K spelling rows in the training mixture")
+parser.add_argument("--identity-epochs", type=int, default=2, help="number of epochs of identity_conversations.jsonl in the training mixture")
+parser.add_argument("--builtin-val", type=int, default=1, help="include SmolTalk/MMLU/GSM8K in the val mixture (0 = only --extra-val-jsonl)")
 parser.add_argument("--extra-train-jsonl", type=str, default="", help="comma-separated JSONL conversation files to append to the SFT train mixture")
 parser.add_argument("--extra-val-jsonl", type=str, default="", help="comma-separated JSONL conversation files to append to the SFT val mixture")
 args = parser.parse_args()
@@ -168,25 +173,26 @@ identity_conversations_filepath = os.path.join(base_dir, "identity_conversations
 extra_train_jsonl = [path for path in args.extra_train_jsonl.split(",") if path]
 extra_val_jsonl = [path for path in args.extra_val_jsonl.split(",") if path]
 train_tasks = [
-    SmolTalk(split="train"), # 460K rows of general conversations
-    CustomJSON(filepath=identity_conversations_filepath), # 1000 rows of synthetic identity conversations
-    CustomJSON(filepath=identity_conversations_filepath), # 2 epochs of these
+    *([SmolTalk(split="train", stop=None if args.smoltalk_rows < 0 else args.smoltalk_rows)] if args.smoltalk_rows != 0 else []), # up to 460K rows of general conversations
+    *[CustomJSON(filepath=identity_conversations_filepath) for _ in range(args.identity_epochs)], # 1000 rows of synthetic identity conversations per epoch
     *[MMLU(subset="auxiliary_train", split="train") for _ in range(args.mmlu_epochs)], # 100K rows per epoch
     *[GSM8K(subset="main", split="train") for _ in range(args.gsm8k_epochs)], # 8K rows per epoch
-    SimpleSpelling(size=200000, split="train"), # 200K rows of Simple Spelling (e.g. spell the word 'apple')
-    SpellingBee(size=80000, split="train"), # 80K rows of Spelling Bee (e.g. how many 'r' are in 'strawberry'?)
+    *[SimpleSpelling(size=200000, split="train") for _ in range(args.spelling_epochs)], # 200K rows of Simple Spelling (e.g. spell the word 'apple')
+    *[SpellingBee(size=80000, split="train") for _ in range(args.spelling_epochs)], # 80K rows of Spelling Bee (e.g. how many 'r' are in 'strawberry'?)
 ]
+for path in extra_train_jsonl + extra_val_jsonl:
+    assert os.path.exists(path), f"JSONL file not found: {path}" # CustomJSON only warns, which would silently train without the data
 train_tasks.extend(CustomJSON(filepath=path) for path in extra_train_jsonl)
 train_dataset = TaskMixture(train_tasks)
 print0(
     f"Training mixture: {len(train_dataset):,} rows "
-    f"(MMLU x{args.mmlu_epochs}, GSM8K x{args.gsm8k_epochs}, extra_jsonl={len(extra_train_jsonl)})"
+    f"(SmolTalk rows={args.smoltalk_rows}, spelling x{args.spelling_epochs}, MMLU x{args.mmlu_epochs}, GSM8K x{args.gsm8k_epochs}, extra_jsonl={len(extra_train_jsonl)})"
 )
-val_dataset = TaskMixture([
+val_dataset = TaskMixture(([
     SmolTalk(split="test"), # 24K rows in test set
     MMLU(subset="all", split="test", stop=5200), # 14K rows in test set, use only 5.2K to match the train ratios
     GSM8K(subset="main", split="test", stop=420), # 1.32K rows in test set, use only 420 to match the train ratios
-] + [CustomJSON(filepath=path) for path in extra_val_jsonl]) # total: 24K + 14K + 1.32K ~= 39K rows plus custom validation
+] if args.builtin_val else []) + [CustomJSON(filepath=path) for path in extra_val_jsonl]) # total: 24K + 14K + 1.32K ~= 39K rows plus custom validation
 # DataLoader is defined here, it emits inputs, targets : 2D tensors of shape (device_batch_size, max_seq_len)
 # A big problem is that we don't know the final num_iterations in advance. So we create
 # these two global variables and update them from within the data generator.
@@ -216,13 +222,25 @@ def sft_data_generator_bos_bestfit(split, buffer_size=100):
     consumed = ddp_rank  # Track actual consumption separately from buffering
     epoch = 1
     it = 0  # iteration counter
+    num_skipped = 0  # conversations longer than a row
+    skipped_in_a_row = 0
 
     def refill_buffer():
-        nonlocal cursor, epoch
+        nonlocal cursor, epoch, consumed, num_skipped, skipped_in_a_row
         while len(conv_buffer) < buffer_size:
             conversation = dataset[cursor]
-            ids, mask = tokenizer.render_conversation(conversation)
-            conv_buffer.append((ids, mask))
+            rendered = render_for_sft(tokenizer, conversation, max_tokens=row_capacity)
+            if rendered is not None:
+                conv_buffer.append(rendered)
+                skipped_in_a_row = 0
+            else:
+                # Skip rather than truncate: a cut conversation loses its answer and end token
+                consumed += ddp_world_size
+                num_skipped += 1
+                skipped_in_a_row += 1
+                assert skipped_in_a_row <= dataset_size, f"No {split} conversation fits in {row_capacity} tokens"
+                if num_skipped in (1, 10, 100) or num_skipped % 1000 == 0:
+                    print0(f"WARNING: skipped {num_skipped} {split} conversations longer than {row_capacity} tokens; raise --max-seq-len to keep them")
             cursor += ddp_world_size
             if cursor >= dataset_size:
                 cursor = cursor % dataset_size
@@ -406,7 +424,7 @@ while True:
 
     # save checkpoint at the end of the run (all ranks participate so each saves its optimizer shard)
     if last_step:
-        output_dirname = args.model_tag if args.model_tag else f"d{depth}" # e.g. d12
+        output_dirname = args.output_tag or args.model_tag or f"d{depth}" # e.g. d12
         checkpoint_dir = os.path.join(base_dir, "chatsft_checkpoints", output_dirname)
         save_checkpoint(
             checkpoint_dir,
@@ -452,7 +470,7 @@ while True:
         else:
             loss.backward()
         x, y = next(train_loader) # prefetch the next batch while the GPU is busy with forward/backward
-        progress = max(progress, approx_progress) # only increase progress monotonically
+        progress = min(1.0, max(progress, approx_progress)) # only increase progress monotonically; past 1.0 the LR would go negative
     # step the optimizer
     lrm = get_lr_multiplier(progress)
     muon_momentum = get_muon_momentum(step)
