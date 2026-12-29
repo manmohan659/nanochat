@@ -137,3 +137,73 @@ test('widget maths', () => {
   assert.equal(projectile({ speed: 10, angle: 90, gravity: 10 }).range, 0);
   assert.deepEqual(interest({ amount: 100, rate: 10, years: 2 }).map((v) => Math.round(v * 100) / 100), [100, 110, 121]);
 });
+
+/* The reply from the live site that showed as one paragraph and a heading. */
+const COUNT_WORDS = `def count_words_in_file(file_path):
+    try:
+        with open(file_path, 'r') as file:
+            words = file.read().split()
+            return len(words)
+    except FileNotFoundError:
+        print(f"File {file_path} not found.")
+        return None
+
+# Example usage:
+file_path = 'example.txt'
+print(count_words_in_file(file_path))`;
+const text = (raw, streaming) => parseReply(raw, streaming).map((b) => b.content).join('');
+const fenced = (code, language = 'python') => '```' + language + '\n' + code + '\n```';
+
+test('code without a fence gets one, and the words around it stay words', () => {
+  const note = 'Note: This function counts words until it reaches a blank line. If you want more, use a dedicated word counter.';
+  assert.equal(text(`${COUNT_WORDS}\n${note}`), `${fenced(COUNT_WORDS)}\n\n${note}`);
+  assert.equal(text(`Here is the code:\n${COUNT_WORDS}\n\n${note}`), `Here is the code:\n\n${fenced(COUNT_WORDS)}\n\n${note}`);
+  assert.equal(text(`python\n${COUNT_WORDS}`), fenced(COUNT_WORDS));
+  assert.equal(text(`${COUNT_WORDS}\n\`\`\`\n\n${note}`), `${fenced(COUNT_WORDS)}\n\n${note}`); // closed, never opened
+  // Lost indentation can't be brought back, but the lines stay lines.
+  const flat = COUNT_WORDS.replace(/^ +/gm, '');
+  assert.equal(text(flat), fenced(flat));
+});
+
+test('unfenced code in other languages', () => {
+  for (const [language, code] of [
+    ['javascript', 'const fs = require("fs");\n\nfunction count(path) {\n  return fs.readFileSync(path, "utf8").split(/\\s+/).length;\n}\n\nconsole.log(count("a.txt"));'],
+    ['java', 'public class Main {\n  public static void main(String[] args) {\n    System.out.println("hi");\n  }\n}'],
+    ['cpp', '#include <iostream>\nusing namespace std;\n\nint main() {\n  cout << "hi";\n  return 0;\n}'],
+    ['sql', 'SELECT name, COUNT(*)\nFROM users\nWHERE age > 30\nGROUP BY name;'],
+    ['html', '<!DOCTYPE html>\n<html>\n<body>\n  <b>Hi</b>\n</body>\n</html>'],
+    ['bash', 'pip install requests'],
+    ['python', 'import os\nimport numpy as np\n\nx = [\n    1,\n]\n"""\nPlain words in a string.\n"""\nfor i in range(3):\n    print(i)'],
+  ]) assert.equal(text(`Try this.\n\n${code}\n\nThat is all.`), `Try this.\n\n${fenced(code, language)}\n\nThat is all.`);
+});
+
+test('prose, sums, lists and fenced code are not taken for code', () => {
+  for (const raw of [
+    '# Masala chai\n\n## You need\n- 2 cups of water\n- ginger (fresh)\n\n1. Boil the water.\n2. Add the tea; wait.',
+    'x = 5\ny = 3\nx + y = 8',
+    'Import taxes rose.\nimport duties are high in many places.\nfrom Delhi to Mumbai by train.',
+    'Select the file you want, then print it.\nReturn to the menu (see above).',
+    'For each city in this list:\n- Delhi\n- Mumbai',
+    'class sizes are small: about ten.\nlet us begin.',
+    '# Heading\n\nSome words.\n\n# Another heading\n\nMore words.',
+    'def is a keyword in Python. print is a function.',
+    '| a | b |\n|---|---|\n| 1 | 2 |',
+    `Here:\n\n${fenced('def f():\n  return 1')}\n\nand\n\n\`\`\`chart\ntype: bar\nA | 1\n\`\`\``,
+    '```python\nprint(1)',
+  ]) {
+    assert.equal(text(raw), raw);
+    for (let n = 1; n <= raw.length; n++) if (!raw.includes('def f')) assert.ok(!text(raw.slice(0, n), true).startsWith('```python\n#'));
+  }
+  assert.equal(text(`${fenced('a = 1')}\n\n# Why it works\n\nIt just does.`), `${fenced('a = 1')}\n\n# Why it works\n\nIt just does.`);
+});
+
+test('while it is written, unfenced code never falls back into prose', () => {
+  let inCode = false;
+  for (let n = 1; n <= COUNT_WORDS.length; n++) {
+    const now = text(COUNT_WORDS.slice(0, n), true);
+    const code = now.startsWith('```python\n') && now.endsWith('\n```');
+    if (inCode) assert.ok(code, `left the code block at ${JSON.stringify(COUNT_WORDS.slice(0, n).slice(-20))}`);
+    inCode ||= code;
+    if (n >= 4) assert.ok(code, String(n));
+  }
+});

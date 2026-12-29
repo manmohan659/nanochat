@@ -1,3 +1,5 @@
+import { fenceBareCode } from './code';
+
 /** Turns the raw text of a reply into blocks the chat can draw.
  *
  *  The model writes its thinking and tool use inline, between markers. All of it
@@ -95,7 +97,7 @@ export function parseReply(raw: string, streaming = false): ReplyBlock[] {
 
   return blocks
     .map((block): ReplyBlock => {
-      if (block.kind === 'text') return { ...block, content: cleanText(block.content) };
+      if (block.kind === 'text') return { ...block, content: cleanText(fenceBareCode(block.content, streaming)) };
       if (block.kind === 'think') return { ...block, content: block.content.trim(), closed: block.closed || !streaming };
       if (block.status === 'running' && !streaming) return { ...block, status: 'interrupted' };
       return block;
