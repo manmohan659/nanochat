@@ -7,6 +7,7 @@ import {
   textWithTrace,
   upstreamHeaders,
 } from '@/lib/logger';
+import { boundedJSON } from '@/lib/request-guard';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -98,13 +99,15 @@ export async function POST(req: NextRequest) {
 
   let body: StreamBody;
   try {
-    body = (await req.json()) as StreamBody;
+    body = (await boundedJSON(req.body)) as unknown as StreamBody;
+    if (!Array.isArray(body.messages)) throw new Error('Missing messages');
   } catch {
     return textWithTrace('Invalid JSON', { status: 400 }, traceId, sessionTraceId);
   }
 
   const upstream = process.env.CHAT_API_URL;
   const hasAuth = Boolean(req.headers.get('authorization'));
+  if (upstream && !hasAuth) return textWithTrace('Unauthorized', { status: 401 }, traceId, sessionTraceId);
 
   if (upstream) {
     try {
@@ -119,7 +122,7 @@ export async function POST(req: NextRequest) {
         };
         return await proxyUpstream(
           chatApiBody,
-          `${upstream.replace(/\/$/, '')}/api/conversations/${convId}/messages`,
+          `${upstream.replace(/\/$/, '')}/api/conversations/${encodeURIComponent(convId)}/messages`,
           req,
           traceId,
           sessionTraceId,

@@ -6,6 +6,7 @@ loads them on a GPU, and exposes an SSE streaming endpoint compatible
 with the samosaChaat chat-api service.
 
 Deploy:  modal deploy modal/serve.py
+         Callers must send Modal proxy auth credentials; see docs/security-hardening.md.
 Dev:     modal serve modal/serve.py
 """
 from __future__ import annotations
@@ -115,6 +116,7 @@ def download_weights():
     image=inference_image,
     volumes={"/weights": volume},
     gpu=GPU_TYPE,
+    max_containers=2,                # spending cap: each container is one GPU, one reply at a time
     scaledown_window=300,            # keep warm for 5 min after last request
     # concurrency handled by @modal.concurrent below
     timeout=REQUEST_TIMEOUT_SECONDS,
@@ -163,10 +165,11 @@ class Inference:
         # Initialize tool registry (Tavily web_search + calculator)
         import sys as _sys
         if '/root' not in _sys.path: _sys.path.insert(0, '/root')
-        from _tools import build_default_tool_registry, parse_tool_call_payload
+        from _tools import build_default_tool_registry, escape_markers, parse_tool_call_payload
         from _query_classifier import needs_web_search, needs_web_search_contextual, needs_calculator
         self.tool_registry = build_default_tool_registry()
         self._parse_tool_call = parse_tool_call_payload
+        self._escape_markers = escape_markers
         self._needs_web_search = needs_web_search
         self._needs_web_search_contextual = needs_web_search_contextual
         self._needs_calculator = needs_calculator
@@ -181,7 +184,7 @@ class Inference:
         dt = time.time() - t0
         print(f"Model loaded in {dt:.1f}s on {device} | tools: {[t for t in self.tool_registry._tools.keys()] if hasattr(self.tool_registry, '_tools') else 'registered'}")
 
-    @modal.fastapi_endpoint(method="POST", docs=True)
+    @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
     async def generate(self, request: dict):
         """
         Streaming chat endpoint — SSE compatible with samosaChaat format.
@@ -284,7 +287,7 @@ class Inference:
             # Grounding suffix: seed the model with the actual snippet text so its
             # next tokens continue from real content — not meta-commentary on the JSON.
             if grounding_snippet:
-                suffix = "Here's what I found: " + grounding_snippet + "\n\n"
+                suffix = "Here's what I found: " + self._escape_markers(grounding_snippet) + "\n\n"
             else:
                 suffix = "Based on the search results above, "
             forced_prefix_text = (
@@ -392,7 +395,7 @@ class Inference:
             },
         )
 
-    @modal.fastapi_endpoint(method="GET", docs=True)
+    @modal.fastapi_endpoint(method="GET", requires_proxy_auth=True)
     def health(self):
         return {
             "status": "ok",

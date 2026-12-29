@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { authHeader, getSessionTraceId, getTraceId, jsonWithTrace, logRouteError, upstreamHeaders } from '@/lib/logger';
+import { boundedJSON } from '@/lib/request-guard';
 
 export const runtime = 'nodejs';
 
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
   if (!authHeader(req)) return jsonWithTrace({ error: 'Unauthorized' }, { status: 401 }, traceId, sessionTraceId);
 
   try {
-    const res = await fetch(`${CHAT_API}/api/conversations/${id}`, {
+    const res = await fetch(`${CHAT_API}/api/conversations/${encodeURIComponent(id)}`, {
       headers: upstreamHeaders(req, traceId, { contentType: false }),
     });
     return jsonWithTrace(await res.json(), { status: res.status }, res.headers.get('x-trace-id') || traceId, sessionTraceId);
@@ -30,9 +31,10 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
   const sessionTraceId = getSessionTraceId(req);
   if (!authHeader(req)) return jsonWithTrace({ error: 'Unauthorized' }, { status: 401 }, traceId, sessionTraceId);
 
-  const body = await req.json();
+  const body = await boundedJSON(req.body).catch(() => null);
+  if (!body) return jsonWithTrace({ error: 'Invalid or oversized request' }, { status: 400 }, traceId, sessionTraceId);
   try {
-    const res = await fetch(`${CHAT_API}/api/conversations/${id}`, {
+    const res = await fetch(`${CHAT_API}/api/conversations/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: upstreamHeaders(req, traceId),
       body: JSON.stringify(body),
@@ -51,7 +53,7 @@ export async function DELETE(req: NextRequest, { params }: RouteContext) {
   if (!authHeader(req)) return jsonWithTrace({ error: 'Unauthorized' }, { status: 401 }, traceId, sessionTraceId);
 
   try {
-    const res = await fetch(`${CHAT_API}/api/conversations/${id}`, {
+    const res = await fetch(`${CHAT_API}/api/conversations/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: upstreamHeaders(req, traceId, { contentType: false }),
     });

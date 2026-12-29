@@ -197,6 +197,15 @@ async def demo_fallback_generate(request: GenerateRequest, reason: str) -> Async
     yield format_sse({"done": True})
 
 
+def upstream_headers(upstream_generate_url: str, settings: Settings) -> dict[str, str]:
+    headers = {"Content-Type": "application/json"}
+    host = urlparse(upstream_generate_url).hostname or ""
+    if host.endswith(".modal.run") and settings.modal_proxy_key and settings.modal_proxy_secret:
+        headers["Modal-Key"] = settings.modal_proxy_key
+        headers["Modal-Secret"] = settings.modal_proxy_secret
+    return headers
+
+
 def normalize_upstream_generate_url(upstream_generate_url: str | None) -> str | None:
     upstream_url = (upstream_generate_url or "").strip()
     if not upstream_url:
@@ -248,7 +257,7 @@ async def proxy_upstream_generate(request: GenerateRequest, settings: Settings) 
             async with client.stream(
                 "POST",
                 upstream_generate_url,
-                headers={"Content-Type": "application/json"},
+                headers=upstream_headers(upstream_generate_url, settings),
                 json=payload,
             ) as response:
                 if response.status_code >= 400:

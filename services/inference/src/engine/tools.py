@@ -12,6 +12,7 @@ import ast
 import json
 import math
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -44,6 +45,15 @@ DEFAULT_TOOL_SCHEMA = [
 ]
 
 
+# Text from the web must not be able to close the result block it is quoted in, or
+# open a tool call or thinking block of its own.
+_MARKER_RX = re.compile(r"<(?=\||/?think\b)", re.IGNORECASE)
+
+
+def escape_markers(text: str, replacement: str = "< ") -> str:
+    return _MARKER_RX.sub(lambda _: replacement, text)
+
+
 def _compact_json(data: Any) -> str:
     return json.dumps(data, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
 
@@ -64,7 +74,7 @@ class ToolResult:
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def to_payload(self) -> str:
-        return _compact_json(
+        payload = _compact_json(
             {
                 "tool": self.tool_name,
                 "success": self.success,
@@ -73,6 +83,8 @@ class ToolResult:
                 "metadata": self.metadata,
             }
         )
+        # "\\u003c" is "<" to a JSON parser, so the parsed result is unchanged.
+        return escape_markers(payload, "\\u003c")
 
 
 class BaseTool:
