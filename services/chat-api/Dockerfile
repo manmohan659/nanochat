@@ -18,6 +18,8 @@ RUN uv pip install --system --no-cache --require-hashes --only-binary :all: -r /
 
 COPY services/chat-api/src /app/src
 COPY db /app/db
+# The same file the frontend uses to pick the season
+COPY services/frontend/seasons/calendar.json /app/seasons/calendar.json
 
 EXPOSE 8002
 

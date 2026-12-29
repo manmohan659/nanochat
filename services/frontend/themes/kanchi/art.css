@@ -1,0 +1,102 @@
+/* Kanchi. Two threads: vadamalli (globe amaranth) and mayil kazhuthu (peacock neck). By day the warp shows, by night the weft. */
+
+
+
+/* the cloth */
+[data-dir=kanchi] .main{container:kmain/inline-size}
+[data-dir=kanchi] .k-room{position:absolute;inset:0;overflow:hidden;container:kroom/size}
+[data-dir=kanchi] .k-room i{position:absolute;display:block}
+[data-dir=kanchi] .k-cloth{position:absolute;inset:0;transition:transform 1.1s var(--slide)}
+[data-dir=kanchi] .k-field{position:absolute;inset:0;overflow:hidden}
+[data-dir=kanchi] .k-day,[data-dir=kanchi] .k-night{inset:0;background:url(/themes/kanchi/field-day.webp) center/100% 100%}
+[data-dir=kanchi] .k-night{background-image:url(/themes/kanchi/field-night.webp)}
+[data-dir=kanchi] .k-weave{inset:0;background:url(/themes/kanchi/weave.png) 0 0/360px}
+/* day to night: the weft is thrown across, thread by thread */
+[data-dir=kanchi] .k-turn{inset:0;transform:translateX(calc(100% + 570px));visibility:hidden;transition:transform 1.5s cubic-bezier(.5,.05,.25,1),visibility 0s 1.5s}
+[data-dir=kanchi] .k-front{top:0;bottom:0;right:calc(100% - 1px);width:560px;background:url(/themes/kanchi/field-night.webp) 0 0/40000px 100%;-webkit-mask:url(/themes/kanchi/edge.webp) 0 0/560px 600px;mask:url(/themes/kanchi/edge.webp) 0 0/560px 600px}
+[data-dir=kanchi][data-mode=night] .k-turn{transform:none;visibility:visible;transition-delay:0s}
+/* korvai border */
+[data-dir=kanchi] .k-edge{left:0;top:0;bottom:0;width:96px;background:url(/themes/kanchi/border-day.webp) 0 0/96px 300px;transition:opacity .9s .3s}
+[data-dir=kanchi] .k-en{background-image:url(/themes/kanchi/border-night.webp);opacity:0}
+[data-dir=kanchi][data-mode=night] .k-en{opacity:1}
+
+/* the kolam: flour is a painted mask, the line that draws itself moves behind it */
+[data-dir=kanchi] .k-kolam{--s:clamp(900px,128cqw,2300px);position:absolute;width:var(--s);height:var(--s);left:calc(101cqw - var(--s)/2);top:max(87.5cqh - var(--s)*.5,-4px)}
+[data-dir=kanchi] .k-line,[data-dir=kanchi] .k-full,[data-dir=kanchi] .k-dots,[data-dir=kanchi] .k-lamps{position:absolute;inset:0}
+[data-dir=kanchi] .k-line svg,[data-dir=kanchi] .k-lamps{display:block;width:100%;height:100%}
+[data-dir=kanchi] .k-kolam .k-line,[data-dir=kanchi] .k-kolam .k-full{-webkit-mask:url(/themes/kanchi/kolam.webp) 0 0/100% 100%;mask:url(/themes/kanchi/kolam.webp) 0 0/100% 100%}
+[data-dir=kanchi] .k-dots,[data-dir=kanchi] .k-full{background:var(--flour);transition:background-color 1s}
+/* once the line has closed, the loose flour round it settles */
+[data-dir=kanchi] .k-kolam .k-full{transition:opacity .5s 1.75s,background-color 1s}
+[data-dir=kanchi] .k-kolam .k-dots{-webkit-mask:url(/themes/kanchi/dots.webp) 0 0/100% 100%;mask:url(/themes/kanchi/dots.webp) 0 0/100% 100%}
+[data-dir=kanchi] .k-pen{fill:none;stroke-dasharray:1 2;stroke-dashoffset:0}
+[data-dir=kanchi] .k-line .k-pen{stroke:var(--flour);stroke-width:13;transition:stroke-dashoffset 1.5s cubic-bezier(.45,.05,.3,1) .35s,stroke 1s}
+@starting-style{[data-dir=kanchi] .k-kolam .k-full{opacity:0}[data-dir=kanchi] .k-kolam .k-pen{stroke-dashoffset:1}}
+[data-dir=kanchi].k-first .k-kolam .k-full{transition-delay:1.9s,0s}
+[data-dir=kanchi].k-first .k-kolam .k-pen{transition-duration:2.1s,1s;transition-delay:0s,0s}
+[data-dir=kanchi] .k-lamp{transform:scale(.2);opacity:0;transition:transform .5s var(--ease),opacity .35s}
+[data-dir=kanchi][data-mode=night] .k-lamp{transform:none;opacity:1;transition-delay:calc(.45s + var(--d))}
+
+/* conversation: line back into dots, cloth drawn aside until only its border is left */
+[data-dir=kanchi][data-view=chat] .k-kolam .k-pen{stroke-dashoffset:1;transition-duration:.85s,1s;transition-delay:0s}
+[data-dir=kanchi][data-view=chat] .k-cloth{transform:translateX(calc(100% - 96px));transition-delay:.38s}
+[data-dir=kanchi][data-view=chat] .k-kolam .k-full{opacity:0;transition-duration:.15s,1s;transition-delay:0s}
+
+/* the border's own small kolam keeps time with the answer */
+[data-dir=kanchi] .k-chain{position:absolute}
+[data-dir=kanchi] .k-v{left:6.500px;top:50%;width:52px;height:572px;margin-top:-262px}
+[data-dir=kanchi] .k-v .k-line,[data-dir=kanchi] .k-v .k-full{-webkit-mask:url(/themes/kanchi/chain.webp) 0 0/100% 100%;mask:url(/themes/kanchi/chain.webp) 0 0/100% 100%}
+[data-dir=kanchi] .k-v .k-dots{-webkit-mask:url(/themes/kanchi/chain-dots.webp) 0 0/100% 100%;mask:url(/themes/kanchi/chain-dots.webp) 0 0/100% 100%}
+[data-dir=kanchi] .k-h{display:none;right:104px;bottom:3px;width:226px;height:52px}
+[data-dir=kanchi] .k-h .k-line,[data-dir=kanchi] .k-h .k-full{-webkit-mask:url(/themes/kanchi/chainh.webp) 0 0/100% 100%;mask:url(/themes/kanchi/chainh.webp) 0 0/100% 100%}
+[data-dir=kanchi] .k-h .k-dots{-webkit-mask:url(/themes/kanchi/chainh-dots.webp) 0 0/100% 100%;mask:url(/themes/kanchi/chainh-dots.webp) 0 0/100% 100%}
+[data-dir=kanchi] .k-chain .k-pen{stroke-width:15;stroke-dashoffset:1;transition:stroke-dashoffset .8s ease-in-out,stroke 1s}
+[data-dir=kanchi][data-view=chat] .k-chain .k-pen{stroke-dashoffset:0;transition:stroke-dashoffset 1.8s cubic-bezier(.4,0,.3,1) .7s,stroke 1s}
+[data-dir=kanchi] .k-chain .k-full{opacity:0;transition:opacity .2s,background-color 1s}
+[data-dir=kanchi][data-view=chat][data-phase=idle] .k-chain .k-full{opacity:1;transition:opacity .6s 2.4s,background-color 1s}
+[data-dir=kanchi][data-phase=think] .k-chain .k-pen{stroke-dashoffset:.6;transition:stroke-dashoffset 3.4s cubic-bezier(.3,.2,.6,.9),stroke 1s}
+[data-dir=kanchi][data-phase=tool] .k-chain .k-pen{stroke-dashoffset:.42;transition:stroke-dashoffset 2.2s cubic-bezier(.3,.2,.6,.9),stroke 1s}
+[data-dir=kanchi][data-phase=write] .k-chain .k-pen{stroke-dashoffset:.07;transition:stroke-dashoffset 14s cubic-bezier(.2,.5,.5,1),stroke 1s}
+
+/* no margins to spare: the cloth goes up instead, and its lower border becomes the top bar */
+@container kroom (max-width:1007px){
+ [data-dir=kanchi] .k-edge{top:auto;right:0;width:auto;height:96px;background:url(/themes/kanchi/borderh-day.webp) 0 0/300px 96px}
+ [data-dir=kanchi] .k-en{background-image:url(/themes/kanchi/borderh-night.webp)}
+ [data-dir=kanchi] .k-kolam{--s:max(760px,128cqw);left:calc(103cqw - var(--s)/2)}
+ [data-dir=kanchi] .k-kolam .k-dots{transition:opacity .4s .5s,background-color 1s}[data-dir=kanchi][data-view=chat] .k-kolam .k-dots{opacity:0}
+ [data-dir=kanchi][data-view=chat] .k-cloth{transform:translateY(calc(-100% + 58px))}
+ [data-dir=kanchi] .k-v{display:none}[data-dir=kanchi] .k-h{display:block;opacity:0;transition:opacity .4s}
+ [data-dir=kanchi][data-view=chat] .k-h{opacity:1;transition-delay:.4s}
+}
+
+@container kroom (max-width:600px){[data-dir=kanchi] .k-kolam{--s:820px;left:calc(76cqw - var(--s)/2);top:max(456px,100cqh - 370px)}}
+
+/* words and buttons that lie on the silk */
+[data-dir=kanchi] .home h1,[data-dir=kanchi] .home .sug{color:#fffaf4}
+[data-dir=kanchi] .home .sug{justify-self:start;padding-right:22px}
+[data-dir=kanchi] .home .sug:hover{background:rgb(255 250 244/.13)}
+[data-dir=kanchi] .top .ib{transition:color .5s .3s,background .2s}
+[data-dir=kanchi][data-view=home] .top .ib,[data-dir=kanchi][data-view=chat] .top span~.ib{color:#fffaf4}
+[data-dir=kanchi][data-view=home] .top .ib:hover,[data-dir=kanchi] .top span~.ib:hover{background:rgb(255 250 244/.16)}
+@container kmain (max-width:1007px){[data-dir=kanchi][data-view=chat] .top .ib{color:#fffaf4}[data-dir=kanchi][data-view=chat] .top .ib:hover{background:rgb(255 250 244/.16)}}
+[data-dir=kanchi][data-view=home] .composer{border-color:transparent;background:#fffaf6}
+[data-dir=kanchi][data-mode=night][data-view=home] .composer{background:rgb(var(--panel))}
+
+/* the sidebar is cut from the border's cloth */
+[data-dir=kanchi] .side{--panel:6 66 74;--raised:12 88 97;--line:26 92 100;--fg:241 250 248;--muted:166 210 209;--accent:255 250 244;--on-accent:140 12 72;color:rgb(var(--fg));border-right-color:transparent}
+[data-dir=kanchi][data-mode=night] .side{--panel:50 9 34;--raised:80 18 54;--line:82 24 58;--fg:250 238 242;--muted:214 168 188;--accent:255 233 194;--on-accent:84 8 46}
+[data-dir=kanchi] .side{background-image:url(/themes/kanchi/weave.png);background-size:360px}
+[data-dir=kanchi] .me{background:none}
+[data-dir=kanchi] .brand .mark{color:var(--flour)}
+
+/* small loops */
+[data-dir=kanchi] .k-dot{fill:currentColor;stroke:none}
+[data-dir=kanchi] .step .g{color:rgb(var(--accent))}
+[data-dir=kanchi] .run .k-go{animation:kanchi-go 3.2s cubic-bezier(.45,.05,.4,1) infinite}
+@keyframes kanchi-go{0%{stroke-dashoffset:1}62%,74%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
+[data-dir=kanchi] .dock p{transition:opacity .4s .9s}
+@starting-style{[data-dir=kanchi] .dock:not([hidden]) p{opacity:0}}
+/* words wait for the cloth to clear the reading column */
+[data-dir=kanchi].k-away .reply{animation:kanchi-wait 1.15s linear both}
+@keyframes kanchi-wait{0%,68%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){[data-dir=kanchi] *{transition:none!important}}

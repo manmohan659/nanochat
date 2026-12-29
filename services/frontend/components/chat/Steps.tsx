@@ -3,25 +3,31 @@
 import { useState } from 'react';
 import { Brain, Calculator, ChevronDown, Globe, Wrench } from 'lucide-react';
 import clsx from 'clsx';
+import { Drawing } from './Art';
+import { useLookStore } from '@/store/lookStore';
 import type { Source, ToolStep } from '@/lib/reply';
 
-function StepRow({ icon: Icon, label, running, open, onToggle, children }: {
+function StepRow({ icon: Icon, tool, label, running, open, onToggle, children }: {
   icon: typeof Brain;
+  /** Name of the tool, or nothing for thinking. Picks the theme's drawing. */
+  tool?: string;
   label: string;
   running: boolean;
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
 }) {
+  const art = useLookStore((s) => s.art);
+  const drawing = art && (tool ? art.tool(tool) : art.think());
   return (
-    <div className="my-3 text-sm">
+    <div className={clsx('step my-3 text-sm', running && 'run')}>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
         className="group flex max-w-full items-center gap-2 py-1 text-left text-muted transition-colors hover:text-fg"
       >
-        <Icon size={16} className="shrink-0" />
+        {drawing ? <Drawing svg={drawing} className="g" /> : <Icon size={16} className="shrink-0" />}
         <span className={clsx('min-w-0 truncate', running && 'shimmer')}>{label}</span>
         <ChevronDown size={14} className={clsx('shrink-0 transition-transform', !open && '-rotate-90')} />
       </button>
@@ -90,15 +96,15 @@ export function ToolRow({ step }: { step: ToolStep }) {
 
   return (
     <>
-      <StepRow icon={words.icon} label={label} running={step.status === 'running'} open={open} onToggle={() => setOpen(!open)}>
+      <StepRow icon={words.icon} tool={step.name} label={label} running={step.status === 'running'} open={open} onToggle={() => setOpen(!open)}>
         <Raw title="What the model asked for" text={step.rawCall} />
         <Raw title="What came back" text={step.rawResult} />
       </StepRow>
       {step.status === 'failed' && step.error && <p className="!mt-0 text-sm text-muted">{step.error}</p>}
       {isCalculation && (
-        <div className="my-3 inline-flex max-w-full flex-wrap items-baseline gap-x-3 rounded-xl border border-line bg-panel px-4 py-3">
+        <div className="calc my-3 inline-flex max-w-full flex-wrap items-baseline gap-x-3 rounded-xl border border-line bg-panel px-4 py-3">
           <span className="font-mono text-sm text-muted">{step.input} =</span>
-          <span className="text-xl font-semibold tabular-nums">{step.answer}</span>
+          <b className="text-xl font-semibold tabular-nums [font-family:var(--display)]">{step.answer}</b>
         </div>
       )}
       {step.name === 'web_search' && step.answer && (

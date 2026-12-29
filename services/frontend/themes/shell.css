@@ -1,0 +1,63 @@
+/* What every theme shares: where the art sits and how the new-chat screen is laid out.
+ * The class names here are the hooks that art.css files style; README.md lists them. */
+[data-dir] .main { isolation: isolate; overflow: hidden; }
+[data-dir] .main > :not(.stage) { position: relative; z-index: 1; }
+[data-dir] .main > .top { z-index: 3; }
+[data-dir] .main > .dock { z-index: 2; }
+[data-dir] .stage { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+[data-dir] .stage > svg, [data-dir] .stage > img { position: absolute; display: block; max-width: none; }
+[data-dir] .stage img, [data-dir] .side-art img { max-width: none; }
+
+[data-dir] .side { background-color: rgb(var(--panel)); }
+[data-dir] .side > * { position: relative; z-index: 1; }
+[data-dir] .side > .side-art { flex: 1 0 min(30vh, 300px); z-index: 0; overflow: hidden; pointer-events: none; }
+[data-dir] .brand { font: 600 18px/1 var(--display); }
+
+[data-dir] .home { min-height: 100%; display: flex; flex-direction: column; justify-content: var(--home-justify, flex-start); max-width: 816px; margin: 0 auto; padding: var(--home-top, 16vh) 24px 24px; }
+[data-dir] .home h1 { font: var(--greet, 500 clamp(28px, 3vw, 34px)/1.2 var(--display)); margin: 0 0 28px; text-align: var(--home-text, center); text-wrap: balance; }
+[data-dir] .sugs { margin-top: 14px; display: grid; }
+[data-dir] .sug { display: flex; width: 100%; gap: 14px; align-items: center; min-height: 52px; padding: 4px 14px; border-radius: 12px; text-align: left; line-height: 1.4; transition: background-color .2s; }
+[data-dir] .sug:hover { background: rgb(var(--raised) / .75); }
+[data-dir] .sug > span:first-child { width: 28px; height: 28px; flex: none; display: grid; place-items: center; }
+
+[data-dir] .composer { transition: background-color .7s, border-color .3s; }
+[data-dir] .composer:focus-within { border-color: rgb(var(--accent)); }
+[data-dir] .send:not(:disabled) { background: rgb(var(--accent)); color: rgb(var(--on-accent)); }
+[data-dir] .me i { background: rgb(var(--accent)); color: rgb(var(--on-accent)); font: 600 14px/1 var(--display); }
+[data-dir] .step .g { width: 28px; height: 28px; flex: none; }
+[data-dir] .step .g svg, [data-dir] .sug svg, [data-dir] .mark svg { display: block; width: 100%; height: 100%; }
+[data-dir="plain"] .step .g { width: 16px; height: 16px; }
+[data-dir="plain"] .sug > span:first-child svg { width: 18px; height: 18px; }
+[data-dir] .user p { transition: background-color .7s; }
+
+/* text leaves softly at both edges, so it never runs into the art */
+[data-dir][data-view=chat] .scroll-y { -webkit-mask-image: linear-gradient(#0000, #000 22px, #000 calc(100% - 18px), #0000); mask-image: linear-gradient(#0000, #000 22px, #000 calc(100% - 18px), #0000); }
+
+.rise { animation: rise .6s cubic-bezier(.22, .8, .2, 1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+@media (max-width: 767px) {
+  [data-dir] .home { padding: var(--home-top-phone, 14vh) 16px calc(24px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-dir] *, [data-dir] *::before, [data-dir] *::after { animation: none !important; transition-duration: .01ms !important; }
+}
+
+/* ---- today's festival ---- */
+.season { position: relative; z-index: 4; }
+.season-open { display: flex; align-items: flex-end; text-align: left; }
+.season-home { margin: -14px 14px 0; }
+.season-home .season-open { width: 100%; min-height: 44px; justify-content: space-between; gap: 12px; }
+.season-name { padding-bottom: 8px; font-size: 15px; line-height: 1.4; }
+.season-name b { font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.season-guest { display: block; flex: none; width: 72px; height: 72px; margin-bottom: -3px; }
+.season-guest svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.season-bar .season-open { min-height: 44px; min-width: 44px; align-items: center; justify-content: center; }
+.season-bar .season-guest { width: 38px; height: 38px; margin: 0; }
+.season-bar .season-name { padding: 0 8px; }
+.season-card { position: absolute; top: calc(100% + 8px); left: 0; width: min(400px, calc(100vw - 32px)); padding: 18px 20px; border: 1px solid rgb(var(--line)); border-radius: 16px; background: rgb(var(--panel)); color: rgb(var(--fg)); box-shadow: 0 12px 32px rgb(0 0 0 / .22); animation: rise .3s cubic-bezier(.22, .8, .2, 1) both; }
+.season-bar .season-card { left: auto; right: 0; }
+.season-card h2 { font: 600 22px/1.25 var(--display); }
+.season-card ul { margin: 12px 0 16px; display: grid; gap: 8px; line-height: 1.55; }
+.season-card a { display: inline-block; padding: 4px; margin: -4px 0; color: rgb(var(--muted)); vertical-align: -1px; }
+.season-ask { width: 100%; min-height: 44px; padding: 8px 16px; border-radius: 22px; background: rgb(var(--accent)); color: rgb(var(--on-accent)); font-weight: 500; }
