@@ -306,6 +306,12 @@ class GPT(nn.Module):
         window_sizes[-1] = (long_window, 0)
         return window_sizes
 
+    def set_sequence_len(self, sequence_len):
+        """Change the context length. The attention windows depend on it, so they are recomputed."""
+        assert sequence_len <= self.cos.size(1), f"{sequence_len} exceeds the rotary cache of {self.cos.size(1)}"
+        self.config.sequence_len = sequence_len
+        self.window_sizes = self._compute_window_sizes(self.config)
+
     def get_device(self):
         return self.transformer.wte.weight.device
 

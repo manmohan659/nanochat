@@ -15,6 +15,19 @@ class Settings(BaseSettings):
     auth_service_url: str = Field(default="http://auth:8001")
     inference_service_url: str = Field(default="http://inference:8003")
     internal_api_key: str = Field(default="")
+    # Modal proxy auth, needed only when inference_service_url is a Modal endpoint
+    modal_proxy_key: str = Field(default="")
+    modal_proxy_secret: str = Field(default="")
+
+    # Usage limits. 0 blocks the action, so USAGE_MESSAGES_PER_DAY_TOTAL=0 is an off switch.
+    usage_messages_per_minute: int = Field(default=10, ge=0)
+    usage_messages_per_day: int = Field(default=200, ge=0)
+    usage_forced_searches_per_day: int = Field(default=50, ge=0)
+    usage_messages_per_day_total: int = Field(default=1000, ge=0)  # all users together
+    usage_concurrent_replies: int = Field(default=2, ge=0)  # per user, per replica
+    usage_new_conversations_per_minute: int = Field(default=30, ge=0)
+
+    max_request_body_bytes: int = Field(default=131072)
 
     # Coarse limits on the history sent to inference. The model server does the
     # exact fit, because it has the tokenizer and knows the context size.

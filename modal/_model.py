@@ -177,11 +177,11 @@ class Block(nn.Module):
 
 def _compute_window_sizes(config: GPTConfig):
     pattern = config.window_pattern.upper()
-    long_window = config.sequence_len
-    short_window = -(-long_window // 4 // 128) * 128
-    char_to_window = {"L": (long_window, 0), "S": (short_window, 0)}
+    short_window = -(-config.sequence_len // 4 // 128) * 128
+    # Long layers see everything, also in a context longer than sequence_len
+    char_to_window = {"L": (-1, 0), "S": (short_window, 0)}
     sizes = [char_to_window[pattern[i % len(pattern)]] for i in range(config.n_layer)]
-    sizes[-1] = (long_window, 0)
+    sizes[-1] = (-1, 0)
     return sizes
 
 

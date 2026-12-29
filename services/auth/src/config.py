@@ -39,7 +39,16 @@ class Settings(BaseSettings):
 
     signin_maintenance: bool = Field(default=False)
 
+    # Header in which our own proxy reports the visitor's address: "x-real-ip" or
+    # "x-forwarded-for". Set it only if the proxy overwrites or appends to that header.
+    client_ip_header: str = Field(default="")
+    railway_project_id: str = Field(default="")  # set by Railway, whose edge overwrites X-Real-IP
+
     log_level: str = Field(default="INFO")
+
+    @property
+    def trusted_ip_header(self) -> str:
+        return self.client_ip_header.lower() or ("x-real-ip" if self.railway_project_id else "")
 
     @property
     def refresh_cookie_name(self) -> str:

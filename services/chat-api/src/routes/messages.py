@@ -13,7 +13,7 @@ from ..config import Settings, get_settings
 from ..database import get_session_factory
 from ..logging_setup import get_logger
 from ..middleware.auth_guard import AuthenticatedUser, require_user
-from ..services import conversation_service
+from ..services import conversation_service, usage_limits
 from ..services.inference_client import InferenceClient
 from ..services.stream_proxy import StreamResult, proxy_inference_stream
 
@@ -192,6 +192,7 @@ async def send_message(
     body: SendMessageRequest,
     request: Request,
     user: Annotated[AuthenticatedUser, Depends(require_user)],
+    reply_slot: Annotated[usage_limits.ReplySlot, Depends(usage_limits.reply_slot)],
     settings: Annotated[Settings, Depends(get_settings)] = None,  # type: ignore[assignment]
 ):
     # We own our DB sessions explicitly here so the background task that
@@ -206,6 +207,9 @@ async def send_message(
             db_session, user_id=user_uuid, conversation_id=conv_uuid
         )
         model_tag = convo.model_tag or "default"
+        await usage_limits.charge_message(
+            db_session, user_uuid, force_web_search=body.force_web_search
+        )
 
         existing = await conversation_service.get_conversation_messages(
             db_session, conversation_id=conv_uuid, limit=1
@@ -252,7 +256,9 @@ async def send_message(
         force_web_search=body.force_web_search,
         thinking_mode=body.thinking_mode,
     )
-    return EventSourceResponse(generator, media_type="text/event-stream")
+    return EventSourceResponse(
+        usage_limits.release_when_done(generator, reply_slot), media_type="text/event-stream"
+    )
 
 
 @router.post("/{conversation_id}/regenerate")
@@ -261,6 +267,7 @@ async def regenerate(
     body: RegenerateRequest,
     request: Request,
     user: Annotated[AuthenticatedUser, Depends(require_user)],
+    reply_slot: Annotated[usage_limits.ReplySlot, Depends(usage_limits.reply_slot)],
     settings: Annotated[Settings, Depends(get_settings)] = None,  # type: ignore[assignment]
 ):
     conv_uuid = _parse_uuid(conversation_id)
@@ -272,6 +279,9 @@ async def regenerate(
             db_session, user_id=user_uuid, conversation_id=conv_uuid
         )
         model_tag = convo.model_tag or "default"
+        await usage_limits.charge_message(
+            db_session, user_uuid, force_web_search=body.force_web_search
+        )
         await conversation_service.delete_last_assistant_message(
             db_session, conversation_id=conv_uuid
         )
@@ -309,4 +319,6 @@ async def regenerate(
         force_web_search=body.force_web_search,
         thinking_mode=body.thinking_mode,
     )
-    return EventSourceResponse(generator, media_type="text/event-stream")
+    return EventSourceResponse(
+        usage_limits.release_when_done(generator, reply_slot), media_type="text/event-stream"
+    )

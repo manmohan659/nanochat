@@ -1,6 +1,9 @@
 """Tests for the r7 (thinking + tools) data path: rendering, generator, mixer and probe scoring."""
 
 import json
+import random
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -67,6 +70,41 @@ def test_generator_rows_are_unique_held_out_and_correct(data):
         assert CalculatorTool().run(call["arguments"]).output == result["output"]
 
 
+def test_long_conversations_recall_an_early_fact(tok, data):
+    short = [row for rows in data.values() for row in rows]
+    rows = gen.long_rows(random.Random(0), short, 40)
+    sizes = [sum(gen._chars(m) for m in row) for row in rows]
+    assert min(sizes) >= 6_000 and max(sizes) > 30_000
+    for row in rows:
+        mix.normalize_row(row)
+        thinks = row[0]["content"].startswith(gen.SYS_JOINT)
+        text = row[-1]["content"][0]["text"]
+        assert ("<think>" in json.dumps(row[1:])) == thinks
+        assert text.split("</think>\n")[-1].rstrip(".").split()[-1].lstrip("$") in row[0]["content"] or "next month" in text
+
+
+def test_long_conversations_do_not_teach_the_recall_test(data):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "modal"))
+    import _recall
+
+    asked = {gen.normalize_question(q) for q in [f[1] for f in _recall.FACTS] + [f[0] for f in _recall.FILLER]}
+    ours = {gen.normalize_question(f[1]) for f in gen.FACTS} | {gen.normalize_question(r[0]["content"]) for rows in data.values() for r in rows}
+    assert not asked & ours
+    facts = [gen.normalize_question(f[0]) for f in _recall.FACTS]
+    stated = " ".join(row[0]["content"].lower() for row in gen.long_rows(random.Random(1), data["direct"], 100, 100, 200))
+    assert not [f for f in facts if f in stated]
+
+
+def test_changing_context_length_changes_the_attention_windows():
+    from nanochat.gpt import GPT, GPTConfig
+
+    build = lambda n: GPT(GPTConfig(sequence_len=n, vocab_size=64, n_layer=4, n_head=2, n_kv_head=2, n_embd=32, window_pattern="SSSL"))
+    model = build(4096)
+    model.set_sequence_len(16384)
+    assert model.window_sizes == build(16384).window_sizes != build(4096).window_sizes
+    assert model.config.sequence_len == 16384
+
+
 def test_mixer_converts_marker_text_and_rejects_bad_rows(tok):
     text = '<think>t</think><|python_start|>{"tool":"calculator","arguments":{"expression":"6*7"}}<|python_end|><|output_start|>{"value":42}<|output_end|>It is 42.'
     row = mix.normalize_row([{"role": "user", "content": "q"}, {"role": "assistant", "content": text}])
@@ -101,3 +139,29 @@ def test_probe_scoring_reads_the_final_answer():
     assert probe_reward(probe, f"<think>t</think>{call}The tip is $9.") < 1.0  # right in the tool result, wrong in the answer
     assert probe_reward(probe, f"{call}<think>t</think>The tip is $7.65.") < 1.0  # tool before thinking
     assert probe_reward(probe, f"<think>t</think>{call}The tip is $7.65.", finished=False) < 1.0
+
+
+def test_every_probe_that_must_search_has_results_and_can_pass():
+    from scripts.eval_suite_v2 import simulated_tools
+    answers = {
+        "agent_two_searches": (["Rio de Janeiro weather today", "Ottawa Ontario weather today"], [], "Rio de Janeiro is warmer: 31°C against -7°C in Ottawa."),
+        "agent_search_then_calculate": (["palladium price per ounce today"], ["1012.5*7"], "7 ounces cost about $7,087.50."),
+        "president_web_search": (["current president of America"], [], "The search result says it is Donald Trump."),
+        "mumbai_weather_web_search": (["Mumbai weather today"], [], "Mumbai has haze today."),
+        "gate_seoul_weather": (["Seoul weather today"], [], "Seoul has clear skies today."),
+    }
+    searching = {p["name"]: p for p in default_probes() if "web_search" in [p["checks"].get("must_call"), *p["checks"].get("must_call_in_order", [])]}
+    assert searching.keys() == answers.keys()
+    for name, (queries, sums, answer) in answers.items():
+        probe = searching[name]
+        tools = simulated_tools(probe["search"])
+        text, snippets = "<think>plan</think>", []
+        for tool, arguments in [("web_search", {"query": q}) for q in queries] + [("calculator", {"expression": e}) for e in sums]:
+            result = tools.execute(tool, arguments)
+            if tool == "web_search":
+                snippets.append(result.output["results"][0]["snippet"])
+            text += f"<|python_start|>{json.dumps({'tool': tool, 'arguments': arguments})}<|python_end|><|output_start|>{result.to_payload()}<|output_end|>"
+        assert len(set(snippets)) == len(queries)
+        assert probe_reward(probe["checks"], text + answer) == 1.0
+        if name.startswith("agent"):
+            assert probe_reward(probe["checks"], text + "Ottawa is warmer, or $99.") < 1.0

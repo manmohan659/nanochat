@@ -6,6 +6,7 @@ loads them on a GPU, and exposes an SSE streaming endpoint compatible
 with the samosaChaat chat-api service.
 
 Deploy:  modal deploy modal/serve.py
+         Callers must send Modal proxy auth credentials; see docs/security-hardening.md.
 Dev:     modal serve modal/serve.py
 """
 from __future__ import annotations
@@ -25,6 +26,7 @@ META_JSON  = "chatsft_checkpoints/d24-sft-r6/meta_000754.json"
 TOKENIZER_PKL = "tokenizer/tokenizer.pkl"
 TOKEN_BYTES   = "tokenizer/token_bytes.pt"
 MODEL_TAG  = "d24-sft-r6"
+WEIGHTS_ROOT = "/weights"                    # where the Modal volume is mounted
 GPU_TYPE   = "L4"                           # 24 GB VRAM — fits 4 GB bf16 model loaded as fp32
 VOLUME_NAME = "samosachaat-weights"
 HF_SECRET_NAME = "huggingface"              # Modal secret containing HF_TOKEN
@@ -32,6 +34,12 @@ TAVILY_SECRET_NAME = "tavily"                # Modal secret containing TAVILY_AP
 # Modal stops a request, mid-stream, after this long. It must cover the largest
 # reply (4096 thinking + 4096 answer tokens), which needs about 14 tokens/s.
 REQUEST_TIMEOUT_SECONDS = 600
+# Most tool calls in one reply, for checkpoints trained with special-token markers
+MAX_TOOL_CALLS = 4
+# Most tokens of conversation and reply together. None means the length the
+# checkpoint was trained with (4096 for r6). Raise it only as far as
+# modal/eval_context.py shows that the model still recalls early messages.
+CONTEXT_LEN = None
 
 # ---------------------------------------------------------------------------
 # Modal app + image
@@ -52,10 +60,12 @@ inference_image = (
         extra_index_url="https://download.pytorch.org/whl/cu124",
     )
     .add_local_file("modal/_model.py", "/root/_model.py")
+    .add_local_file("modal/_load.py", "/root/_load.py")
     .add_local_file("modal/_context.py", "/root/_context.py")
     .add_local_file("modal/_generate.py", "/root/_generate.py")
     .add_local_file("modal/_tokenizer.py", "/root/_tokenizer.py")
     .add_local_file("modal/_tools.py", "/root/_tools.py")
+    .add_local_file("modal/_planner.py", "/root/_planner.py")
     .add_local_file("modal/_query_classifier.py", "/root/_query_classifier.py")
 )
 
@@ -110,6 +120,7 @@ def download_weights():
     image=inference_image,
     volumes={"/weights": volume},
     gpu=GPU_TYPE,
+    max_containers=2,                # spending cap: each container is one GPU, one reply at a time
     scaledown_window=300,            # keep warm for 5 min after last request
     # concurrency handled by @modal.concurrent below
     timeout=REQUEST_TIMEOUT_SECONDS,
@@ -136,62 +147,19 @@ class Inference:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.device = device
 
-        model_dir = f"/weights/{MODEL_TAG}"
-        meta_path = os.path.join(model_dir, "meta.json")
-        model_path = os.path.join(model_dir, "model.pt")
+        model_dir = f"{WEIGHTS_ROOT}/{MODEL_TAG}"
+        from _load import load_model
 
-        # Load meta
-        with open(meta_path) as f:
-            meta = json.load(f)
-        model_config = meta if "model_config" not in meta else meta["model_config"]
-
-        # Normalize config key names (HF format → nanochat format)
-        # Map HF config keys → nanochat GPTConfig keys
-        seq_len = model_config.pop("n_positions", None) or model_config.pop("n_ctx", None)
-        if seq_len and "sequence_len" not in model_config:
-            model_config["sequence_len"] = seq_len
-        # Also remove n_ctx if sequence_len was already set
-        model_config.pop("n_ctx", None)
-        model_config.pop("n_positions", None)
-        # Remove HF-specific keys that GPTConfig doesn't accept
-        for k in ["architectures", "model_type", "rotary", "rotary_base", "tie_word_embeddings"]:
-            model_config.pop(k, None)
-
-        # Patch missing config keys
-        model_config.setdefault("window_pattern", "L")
-
-        print(f"  Config: {model_config}")
-
-        # Build model
-        # We need the GPT class — download it from the repo itself
-        # For simplicity, we define a minimal inline version that matches nanochat
-        from _model import GPT, GPTConfig
-
-        config = GPTConfig(**model_config)
-        model_data = torch.load(model_path, map_location=device, weights_only=False)
-
-        # Strip torch.compile prefix
-        model_data = {k.removeprefix("_orig_mod."): v for k, v in model_data.items()}
-
-        # Convert bfloat16 weights to float32 for compatibility on non-Hopper GPUs
-        model_data = {
-            k: v.float() if v.dtype == torch.bfloat16 else v
-            for k, v in model_data.items()
-        }
-
-        model = GPT.from_state_dict(config, model_data)
-        model.load_state_dict(model_data, strict=True, assign=True)
-        model.to(device)
-        model.init_rotary(device=device, dtype=torch.float32)
-        model.eval()
-
+        model, config = load_model(model_dir, device)
         self.model = model
-        self.config = config
+        self.context_len = CONTEXT_LEN or config.sequence_len
 
         # Load tokenizer
         from _tokenizer import get_tokenizer, SPECIAL_TOKENS
         # chat_sft records the format; checkpoints up to r6 have no entry and use "text"
-        self.tokenizer = get_tokenizer(model_dir, meta.get("tool_markers", "text"))
+        with open(os.path.join(model_dir, "meta.json")) as f:
+            tool_markers = json.load(f).get("tool_markers", "text")
+        self.tokenizer = get_tokenizer(model_dir, tool_markers)
         print(f"  Tool markers: {self.tokenizer.tool_markers}")
 
         # Resolve actual special-token IDs (nanochat appends specials at end of vocab)
@@ -205,10 +173,11 @@ class Inference:
         # Initialize tool registry (Tavily web_search + calculator)
         import sys as _sys
         if '/root' not in _sys.path: _sys.path.insert(0, '/root')
-        from _tools import build_default_tool_registry, parse_tool_call_payload
+        from _tools import build_default_tool_registry, escape_markers, parse_tool_call_payload
         from _query_classifier import needs_web_search, needs_web_search_contextual, needs_calculator
         self.tool_registry = build_default_tool_registry()
         self._parse_tool_call = parse_tool_call_payload
+        self._escape_markers = escape_markers
         self._needs_web_search = needs_web_search
         self._needs_web_search_contextual = needs_web_search_contextual
         self._needs_calculator = needs_calculator
@@ -223,7 +192,7 @@ class Inference:
         dt = time.time() - t0
         print(f"Model loaded in {dt:.1f}s on {device} | tools: {[t for t in self.tool_registry._tools.keys()] if hasattr(self.tool_registry, '_tools') else 'registered'}")
 
-    @modal.fastapi_endpoint(method="POST", docs=True)
+    @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
     async def generate(self, request: dict):
         """
         Streaming chat endpoint — SSE compatible with samosaChaat format.
@@ -232,6 +201,8 @@ class Inference:
           max_tokens           budget for the answer
           thinking_max_tokens  separate budget for <think>...</think>; without it,
                                thinking is counted against max_tokens
+          max_tool_calls       most tool calls the reply may use, 1 to 4 (default 4).
+                               Always 1 for checkpoints with text markers (r6)
           tool_classifier      false leaves every tool call to the model (default true)
           system_prompt        kept when old messages are dropped to fit the context.
                                The first user message may also start with it.
@@ -239,8 +210,10 @@ class Inference:
                 data: {"done": true, "finish_reason": "stop" | "length" | "context" | "tool_loop"}
         """
         from fastapi.responses import StreamingResponse
-        from _context import encode_prompt, plan_reply
+        from _context import encode_prompt, grow_reply, plan_reply
         from _generate import CLOSE_THINK, generate_reply
+        from _planner import calculator_call, forced_reply, plan_calls, search_call
+        from _query_classifier import _is_identity_or_meta
 
         messages = request.get("messages", [])
         temperature = min(max(request.get("temperature", 0.8), 0.0), 2.0)
@@ -250,6 +223,10 @@ class Inference:
         top_k = min(max(request.get("top_k", 50), 0), 200)
         force_web_search = bool(request.get("force_web_search", False))
         tool_classifier = bool(request.get("tool_classifier", True))
+        # r6 saw at most one call per reply in training and starts to loop after it
+        max_tool_calls = 1
+        if self.tokenizer.tool_markers == "special":
+            max_tool_calls = min(max(int(request.get("max_tool_calls") or MAX_TOOL_CALLS), 1), MAX_TOOL_CALLS)
 
         # --- Forced tool use ---
         # The model's SFT training doesn't always trigger web_search even when
@@ -281,98 +258,55 @@ class Inference:
             if role == "user" and "\n\n" in content:
                 content = content.rsplit("\n\n", 1)[-1].strip()
             messages_clean.append({"role": role, "content": content})
-        try:
-            # Context-aware path: resolves pronouns against prior turns so
-            # "tell me more about him" after Narendra Modi becomes a search
-            # for "tell me more about Narendra Modi 2026".
-            needs_search, rewritten = self._needs_web_search_contextual(
-                messages_clean, last_user_override=query_for_classify,
-            )
-        except Exception:
-            needs_search, rewritten = False, ""
-        # Explicit user toggle forces — BUT never for identity/meta queries.
-        # Model's SFT training has the correct identity answer; Tavily returns
-        # irrelevant junk (Tyler the Creator, personality quiz results, etc).
-        if force_web_search and query_for_classify:
+
+        def classify(text: str) -> dict | None:
+            """The tool call one part of the message needs, if any."""
             try:
-                from _query_classifier import _is_identity_or_meta
-                _identity_q = _is_identity_or_meta(query_for_classify)
+                # Context-aware path: resolves pronouns against prior turns so
+                # "tell me more about him" after Narendra Modi becomes a search
+                # for "tell me more about Narendra Modi 2026".
+                needs_search, rewritten = self._needs_web_search_contextual(
+                    messages_clean, last_user_override=text,
+                )
+                if needs_search and rewritten:
+                    return search_call(rewritten)
+                needs_calc, expression = self._needs_calculator(text)
+                if needs_calc and expression:
+                    return calculator_call(expression)
             except Exception:
-                _identity_q = False
-            if not _identity_q:
-                needs_search = True
-                if not rewritten:
-                    rewritten = query_for_classify.strip().rstrip("?.!") + " 2026"
-            # if identity, leave needs_search as whatever contextual returned (False)
-        if not tool_classifier:
-            pass
-        elif needs_search and rewritten:
-            preface = "I'll look that up for you. "
-            tool_call_json = json.dumps(
-                {"arguments": {"query": rewritten, "top_k": 1}, "tool": "web_search"},
-                separators=(",", ":"),
-            )
-            # Extract the cleanest snippet from the Tavily result so the grounding
-            # suffix includes the ACTUAL content (not a meta reference to it).
-            grounding_snippet = ""
-            try:
-                invocation = self._parse_tool_call(tool_call_json)
-                tool_result = self.tool_registry.execute(invocation.tool_name, invocation.arguments)
-                result_text = self.tokenizer.clean_result(tool_result.to_payload()[:4096])
-                # dig out the first result's snippet for the grounding suffix
-                tr_out = getattr(tool_result, "output", None)
-                if isinstance(tr_out, dict):
-                    results = tr_out.get("results") or []
-                    if results and isinstance(results[0], dict):
-                        grounding_snippet = self.tokenizer.clean_result((results[0].get("snippet") or "").strip()[:400])
-            except Exception as exc:
-                result_text = json.dumps({"error": str(exc)[:500]})
-            # Grounding suffix: seed the model with the actual snippet text so its
-            # next tokens continue from real content — not meta-commentary on the JSON.
-            if grounding_snippet:
-                suffix = "Here's what I found: " + grounding_snippet + "\n\n"
+                pass
+            return None
+
+        planned = []
+        if tool_classifier:
+            # Identity and writing requests are one task, whatever their parts look like
+            identity = _is_identity_or_meta(query_for_classify)
+            if identity:
+                call = classify(query_for_classify)
+                planned = [call] if call else []
             else:
-                suffix = "Based on the search results above, "
-            forced_prefix_text = (
-                preface
-                + "<|python_start|>" + tool_call_json + "<|python_end|>"
-                + "<|output_start|>" + result_text + "<|output_end|>\n"
-                + suffix
+                planned = plan_calls(query_for_classify, classify)
+            # Explicit user toggle forces a search, BUT never for identity/meta queries.
+            # Model's SFT training has the correct identity answer; Tavily returns
+            # irrelevant junk (Tyler the Creator, personality quiz results, etc).
+            if force_web_search and query_for_classify and not identity:
+                if not any(call["tool"] == "web_search" for call in planned):
+                    planned = [search_call(query_for_classify.strip().rstrip("?.!") + f" {time.localtime().tm_year}")]
+        if planned:
+            forced_prefix_text = forced_reply(
+                planned, self.tool_registry.execute, lambda text: self._escape_markers(self.tokenizer.clean_result(text))
             )
-        else:
-            # Try calculator force-inject: arithmetic in the user message?
-            try:
-                needs_calc, calc_expr = self._needs_calculator(query_for_classify)
-            except Exception:
-                needs_calc, calc_expr = False, ""
-            if needs_calc and calc_expr:
-                preface = "Let me calculate that. "
-                calc_call_json = json.dumps(
-                    {"arguments": {"expression": calc_expr}, "tool": "calculator"},
-                    separators=(",", ":"),
-                )
-                try:
-                    invocation = self._parse_tool_call(calc_call_json)
-                    calc_result = self.tool_registry.execute(invocation.tool_name, invocation.arguments)
-                    calc_result_text = self.tokenizer.clean_result(calc_result.to_payload()[:2048])
-                except Exception as exc:
-                    calc_result_text = json.dumps({"error": str(exc)[:500]})
-                forced_prefix_text = (
-                    preface
-                    + "<|python_start|>" + calc_call_json + "<|python_end|>"
-                    + "<|output_start|>" + calc_result_text + "<|output_end|>\n"
-                    + "The result is "
-                )
 
         # Fit the context: reserve room for the reply, then drop the oldest whole
         # messages until the prompt fits. The system prompt is always kept.
         forced_prefix = self.tokenizer.encode_reply(forced_prefix_text) if forced_prefix_text else []
+        closing = len(self.tokenizer.encode(CLOSE_THINK))
         plan = plan_reply(
-            self.config.sequence_len,
+            self.context_len,
             answer=max_tokens,
             thinking=thinking_max_tokens,
-            overhead=len(forced_prefix) + len(self.tokenizer.encode(CLOSE_THINK)),
-            uses_tool=not forced_prefix,
+            overhead=len(forced_prefix) + closing,
+            tool_calls=max(0, max_tool_calls - len(planned)),
         )
         tokens = encode_prompt(
             messages,
@@ -382,6 +316,13 @@ class Inference:
             special=lambda name: self.tokenizer.encode_special(name)[0],
             max_tokens=plan.prompt,
         ) + forced_prefix
+        plan = grow_reply(
+            plan,
+            self.context_len,
+            used=len(tokens) + closing,
+            answer=max_tokens,
+            thinking=thinking_max_tokens,
+        )
 
         def run_tool(payload_text: str) -> str:
             try:
@@ -402,15 +343,17 @@ class Inference:
                 self.model,
                 self.tokenizer,
                 tokens,
-                context_len=self.config.sequence_len,
-                answer_budget=plan.answer,
+                context_len=self.context_len,
+                answer_budget=max_tokens,
+                answer_reserve=plan.answer,
                 thinking_budget=plan.thinking,
                 tool_budget=plan.tool,
                 temperature=temperature,
                 top_k=top_k,
                 stop_ids=self._stop_token_ids,
                 run_tool=run_tool,
-                tool_used=bool(forced_prefix),
+                max_tool_calls=max_tool_calls,
+                earlier_calls=[json.dumps(call) for call in planned],
             ):
                 if kind == "text":
                     yield "data: " + json.dumps({"token": value, "gpu": 0}) + "\n\n"
@@ -430,7 +373,7 @@ class Inference:
             },
         )
 
-    @modal.fastapi_endpoint(method="GET", docs=True)
+    @modal.fastapi_endpoint(method="GET", requires_proxy_auth=True)
     def health(self):
         return {
             "status": "ok",
