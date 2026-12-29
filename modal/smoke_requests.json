@@ -6,15 +6,15 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nhi"
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nhi"
     }
    ],
    "temperature": 0.8,
    "max_tokens": 2048,
    "top_k": 50,
    "force_web_search": false,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29"
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
   }
  },
  {
@@ -24,15 +24,15 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nWho made you?"
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho made you?"
     }
    ],
    "temperature": 0.8,
    "max_tokens": 2048,
    "top_k": 50,
    "force_web_search": false,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29"
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
   }
  },
  {
@@ -42,15 +42,15 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nWhat is (45 + 67) * 23?"
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhat is (45 + 67) * 23?"
     }
    ],
    "temperature": 0.8,
    "max_tokens": 2048,
    "top_k": 50,
    "force_web_search": false,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29"
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
   }
  },
  {
@@ -60,15 +60,15 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nWho is the CEO of Microsoft, and what is 18% of 2,400?"
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho is the CEO of Microsoft, and what is 18% of 2,400?"
     }
    ],
    "temperature": 0.8,
    "max_tokens": 2048,
    "top_k": 50,
    "force_web_search": false,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29"
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
   }
  },
  {
@@ -78,15 +78,15 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nHow do I cook rice for 2-3 hours?"
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHow do I cook rice for 2-3 hours?"
     }
    ],
    "temperature": 0.8,
    "max_tokens": 2048,
    "top_k": 50,
    "force_web_search": false,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29"
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
   }
  },
  {
@@ -96,15 +96,15 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nFacts to use in your answer. Today is Tuesday, 29 December 2026 in India. None of the festivals in our calendar is on today. The next one is Makar Sankranti (Across India). It is on 14 January 2027. This month samosaChaat celebrates Naga shawls (Nagaland): A Naga shawl shows the wearer's identity, status and achievements. The Chakhesang shawl has a Geographical Indication tag, which protects its name.\n\nWhat is the next festival?"
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nFacts to use in your answer. Today is Wednesday, 30 December 2026 in India. None of the festivals in our calendar is on today. The next one is Makar Sankranti (Across India). It is on 14 January 2027.\n\nWhat is the next festival?"
     }
    ],
    "temperature": 0.8,
    "max_tokens": 2048,
    "top_k": 50,
    "force_web_search": false,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29",
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30",
    "tool_classifier": false
   }
  },
@@ -115,15 +115,15 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nExplain why the sky is blue in simple words."
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain why the sky is blue in simple words."
     }
    ],
    "temperature": 0.8,
    "max_tokens": 2048,
    "top_k": 50,
    "force_web_search": false,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29"
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
   }
  },
  {
@@ -133,15 +133,15 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nCompare the monsoon in Delhi and Mumbai in a table"
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nCompare the monsoon in Delhi and Mumbai in a table"
     }
    ],
    "temperature": 0.8,
    "max_tokens": 2048,
    "top_k": 50,
    "force_web_search": false,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29"
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
   }
  },
  {
@@ -151,15 +151,15 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nWrite Python that counts the words in a file"
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that counts the words in a file"
     }
    ],
    "temperature": 0.8,
    "max_tokens": 2048,
    "top_k": 50,
    "force_web_search": false,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29"
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
   }
  },
  {
@@ -169,7 +169,7 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nA train leaves at 9:40 and arrives at 13:05. It stops for 25 minutes on the way. How long is it moving? Explain."
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.\n\nA train leaves at 9:40 and arrives at 13:05. It stops for 25 minutes on the way. How long is it moving? Explain."
     }
    ],
    "temperature": 0.8,
@@ -177,8 +177,8 @@
    "top_k": 50,
    "force_web_search": false,
    "thinking_max_tokens": 4096,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29"
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.",
+   "local_date": "2026-12-30"
   }
  },
  {
@@ -188,15 +188,15 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nWrite a detailed guide to planning a two week trip through Rajasthan, with a section for each city."
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a detailed guide to planning a two week trip through Rajasthan, with a section for each city."
     }
    ],
    "temperature": 0.8,
    "max_tokens": 2048,
    "top_k": 50,
    "force_web_search": false,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29"
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
   }
  },
  {
@@ -206,15 +206,15 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nlatest news about ISRO"
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nlatest news about ISRO"
     }
    ],
    "temperature": 0.8,
    "max_tokens": 2048,
    "top_k": 50,
    "force_web_search": true,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29"
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
   }
  },
  {
@@ -224,7 +224,7 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.\n\nMy name is Asha and I am allergic to peanuts."
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nMy name is Asha and I am allergic to peanuts."
     },
     {
      "role": "assistant",
@@ -239,8 +239,8 @@
    "max_tokens": 2048,
    "top_k": 50,
    "force_web_search": false,
-   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely. User local time Tuesday 2026-12-29T23:50+05:30 (Asia/Kolkata, locale en-IN). Use this for relative dates. Respect explicitly requested places and dates.",
-   "local_date": "2026-12-29"
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
   }
  }
 ]

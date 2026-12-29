@@ -32,16 +32,17 @@ REPEATED_CALL = "You already made this call. Use its result above."
 
 
 # A sentence this long, written word for word this many times, means the model is circling.
-REPEAT_CHARS, REPEAT_LIMIT = 30, 3
+# Code may repeat a line more often, but not endlessly: replies also open a fence and never close it.
+REPEAT_CHARS, REPEAT_LIMIT, REPEAT_LIMIT_IN_CODE = 30, 3, 8
 
 
 def is_circling(text: str) -> bool:
-    """Whether the line that was just finished repeats earlier ones. Tables and code may repeat."""
+    """Whether the line that was just finished repeats earlier ones. Table rows may repeat."""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     last = lines[-1] if lines else ""
-    if len(last) < REPEAT_CHARS or last.startswith("|") or text.count("```") % 2:
+    if len(last) < REPEAT_CHARS or last.startswith("|"):
         return False
-    return lines.count(last) >= REPEAT_LIMIT
+    return lines.count(last) >= (REPEAT_LIMIT_IN_CODE if text.count("```") % 2 else REPEAT_LIMIT)
 
 
 def call_key(payload: str) -> str:

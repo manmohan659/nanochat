@@ -183,6 +183,11 @@ def test_blank_lines_between_copies_do_not_hide_them():
     assert not is_circling("\n") and not is_circling("")
 
 
+def test_an_unclosed_code_fence_does_not_allow_endless_copies(tokenizer):
+    text, reason = run(ScriptedModel(tokenizer, "```\n" + LINE * 20), tokenizer, [1], answer_budget=2000)
+    assert reason == "tool_loop" and text.count(LINE) == 8
+
+
 @pytest.mark.parametrize("script", [
     f"{LINE}Something else.\n{LINE}The end.",
     "Yes.\n" * 9,
