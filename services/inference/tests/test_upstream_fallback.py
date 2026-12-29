@@ -128,6 +128,8 @@ def test_generate_proxies_to_upstream_when_local_model_missing(monkeypatch):
                 "messages": [{"role": "user", "content": "hello"}],
                 "max_tokens": 4,
                 "force_web_search": True,
+                "thinking_max_tokens": 8,
+                "system_prompt": "Be kind.",
             },
         )
 
@@ -137,6 +139,8 @@ def test_generate_proxies_to_upstream_when_local_model_missing(monkeypatch):
         "messages": [{"role": "user", "content": "hello"}],
         "max_tokens": 4,
         "force_web_search": True,
+        "thinking_max_tokens": 8,
+        "system_prompt": "Be kind.",
     }
 
 

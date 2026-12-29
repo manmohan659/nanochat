@@ -54,13 +54,17 @@ _SYS_THINK = (
 )
 
 
+def _system_prompt(thinking_mode: bool) -> str:
+    return _SYS_THINK if thinking_mode else _SYS_DEFAULT
+
+
 def _inject_system_prompt(history: list[dict[str, str]], thinking_mode: bool) -> list[dict[str, str]]:
     """Merge a system prompt into the first user message. Upstream Modal serve
     ignores role='system', so we prepend the system prompt inline to the first
     user turn — mirroring nanochat's tokenizer convention."""
     if not history:
         return history
-    sys_prompt = _SYS_THINK if thinking_mode else _SYS_DEFAULT
+    sys_prompt = _system_prompt(thinking_mode)
     out = [dict(m) for m in history]
     for m in out:
         if m.get("role") == "user":
@@ -104,6 +108,7 @@ async def _stream_and_persist(
     first_message_preview: str | None,
     settings: Settings,
     force_web_search: bool = False,
+    thinking_mode: bool = False,
 ) -> AsyncIterator[dict]:
     """Generator that streams inference SSE events to the client and, after the
     stream closes, persists the full assistant message in a fresh DB session.
@@ -123,6 +128,8 @@ async def _stream_and_persist(
             max_tokens=max_tokens,
             top_k=top_k,
             force_web_search=force_web_search,
+            thinking_mode=thinking_mode,
+            system_prompt=_system_prompt(thinking_mode),
         ) as response:
             async for event in proxy_inference_stream(response, on_complete=_capture):
                 yield event
@@ -247,6 +254,7 @@ async def send_message(
         first_message_preview=first_preview,
         settings=settings,
         force_web_search=body.force_web_search,
+        thinking_mode=body.thinking_mode,
     )
     return EventSourceResponse(
         usage_limits.release_when_done(generator, reply_slot), media_type="text/event-stream"
@@ -309,6 +317,7 @@ async def regenerate(
         first_message_preview=None,
         settings=settings,
         force_web_search=body.force_web_search,
+        thinking_mode=body.thinking_mode,
     )
     return EventSourceResponse(
         usage_limits.release_when_done(generator, reply_slot), media_type="text/event-stream"

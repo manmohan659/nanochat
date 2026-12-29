@@ -155,12 +155,21 @@ async def append_message(
     return message
 
 
+def _estimate_tokens(text: str) -> int:
+    """Rough token count: about 4 characters per token in English."""
+    return len(text) // 4 + 1
+
+
 async def build_history_for_inference(
     session: AsyncSession,
     *,
     conversation_id: uuid.UUID,
 ) -> list[dict[str, str]]:
-    """Return the trailing slice of history that fits the configured budgets."""
+    """Return the newest whole messages that fit the configured budgets.
+
+    The result starts with a user message, so no reply is sent without the
+    question it answers. The newest message is always included.
+    """
     settings = get_settings()
     max_history = settings.max_conversation_history
     max_budget = settings.max_token_budget
@@ -177,12 +186,14 @@ async def build_history_for_inference(
     selected: list[Message] = []
     budget = 0
     for message in newest_first:
-        budget += len(message.content or "")
+        budget += _estimate_tokens(message.content or "")
         if budget > max_budget and selected:
             break
         selected.append(message)
 
     selected.reverse()
+    first_user = next((i for i, m in enumerate(selected) if m.role == "user"), 0)
+    selected = selected[first_user:]
     return [{"role": m.role, "content": m.content} for m in selected]
 
 
