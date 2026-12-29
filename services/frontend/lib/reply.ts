@@ -58,11 +58,11 @@ export function parseReply(raw: string, streaming = false): ReplyBlock[] {
     if (last?.kind === 'think') last.closed = true;
   };
   const addResult = (content: string) => {
-    // The model sometimes repeats a tool result word for word. Show it once.
     const key = content.replace(/\s+/g, ' ').trim();
-    if (key && key === lastResult) return;
-    lastResult = key;
     const waiting = [...blocks].reverse().find((b): b is ToolStep => b.kind === 'tool' && b.status === 'running');
+    // The model sometimes repeats a result word for word, with no new call. Show it once.
+    if (!waiting && key && key === lastResult) return;
+    lastResult = key;
     if (waiting) Object.assign(waiting, describeTool(waiting.rawCall, content));
     else blocks.push(describeTool('', content));
   };
