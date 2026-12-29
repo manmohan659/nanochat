@@ -14,7 +14,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel
 
 from config import Settings, get_settings
-from context_window import encode_prompt, plan_reply
+from context_window import encode_prompt, grow_reply, plan_reply
 from logging_setup import (
     configure_logging,
     get_logger,
@@ -140,11 +140,13 @@ async def generate_stream(worker, request: GenerateRequest, settings: Settings) 
     top_k = request.top_k if request.top_k is not None else settings.default_top_k
     # The local engine has one limit per reply, so here the two budgets are added up.
     # Only the Modal server (modal/_generate.py) enforces them separately.
-    plan = plan_reply(
-        worker.engine.model.config.sequence_len,
-        answer=max_new_tokens,
-        thinking=request.thinking_max_tokens or 0,
+    context_len = worker.engine.model.config.sequence_len
+    thinking = request.thinking_max_tokens or 0
+    plan = plan_reply(context_len, answer=max_new_tokens, thinking=thinking)
+    prompt = build_conversation_tokens(
+        worker, request.messages, system_prompt=request.system_prompt or "", max_tokens=plan.prompt
     )
+    plan = grow_reply(plan, context_len, used=len(prompt), answer=max_new_tokens, thinking=thinking)
 
     assistant_end = worker.tokenizer.encode_special("<|assistant_end|>")
     bos = worker.tokenizer.get_bos_token_id()
@@ -152,9 +154,7 @@ async def generate_stream(worker, request: GenerateRequest, settings: Settings) 
     last_clean_text = ""
 
     for token_column, _ in worker.engine.generate(
-        build_conversation_tokens(
-            worker, request.messages, system_prompt=request.system_prompt or "", max_tokens=plan.prompt
-        ),
+        prompt,
         num_samples=1,
         max_tokens=plan.answer + plan.thinking,
         temperature=temperature,

@@ -6,33 +6,49 @@ are deployed separately. tests/test_modal_serving.py checks that they match.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable
 
 
 @dataclass(frozen=True)
 class ReplyPlan:
     prompt: int    # most tokens the conversation may use
-    answer: int    # tokens for the answer
+    answer: int    # tokens kept free for the answer
     thinking: int  # tokens for <think>...</think>; 0 means it shares the answer's
     tool: int      # tokens for the result of a tool the model calls
+
+
+def _share(room: int, answer: int, thinking: int) -> tuple[int, int]:
+    """Fit both budgets in room. If they are too big, the answer keeps at least half."""
+    room = max(1, room)
+    if not thinking:
+        return min(answer, room), 0
+    if answer + thinking > room:
+        answer = min(answer, max(room - room // 2, room - thinking))
+        thinking = room - answer
+    return answer, thinking
 
 
 def plan_reply(
     context_len: int, *, answer: int, thinking: int = 0, overhead: int = 0, uses_tool: bool = True
 ) -> ReplyPlan:
-    """Divide the context between the conversation and the reply.
+    """Decide how much of the context a long conversation may fill.
 
-    The reply gets at most half, so a small context still leaves room for the
-    conversation; both budgets then shrink in proportion.
+    In a small context the reply is promised a quarter of it, or half in thinking
+    mode. grow_reply then hands it whatever the conversation leaves unused.
     """
-    limit = context_len // 2
-    if answer + thinking > limit:
-        scaled_answer = max(1, limit * answer // (answer + thinking))
-        answer, thinking = scaled_answer, (limit - scaled_answer if thinking else 0)
+    answer, thinking = _share(context_len // (2 if thinking else 4), answer, thinking)
     tool = min(1024, context_len // 8) if uses_tool else 0
     prompt = max(1, context_len - answer - thinking - tool - overhead)
     return ReplyPlan(prompt=prompt, answer=answer, thinking=thinking, tool=tool)
+
+
+def grow_reply(
+    plan: ReplyPlan, context_len: int, *, used: int, answer: int, thinking: int = 0
+) -> ReplyPlan:
+    """Raise the budgets towards the requested ones, now that the prompt size is known."""
+    answer, thinking = _share(context_len - used - plan.tool, answer, thinking)
+    return replace(plan, answer=answer, thinking=thinking)
 
 
 def encode_prompt(

@@ -32,6 +32,10 @@ TAVILY_SECRET_NAME = "tavily"                # Modal secret containing TAVILY_AP
 # Modal stops a request, mid-stream, after this long. It must cover the largest
 # reply (4096 thinking + 4096 answer tokens), which needs about 14 tokens/s.
 REQUEST_TIMEOUT_SECONDS = 600
+# Most tokens of conversation and reply together. None means the length the
+# checkpoint was trained with (4096 for r6). Raise it only as far as
+# modal/eval_context.py shows that the model still recalls early messages.
+CONTEXT_LEN = None
 
 # ---------------------------------------------------------------------------
 # Modal app + image
@@ -52,6 +56,7 @@ inference_image = (
         extra_index_url="https://download.pytorch.org/whl/cu124",
     )
     .add_local_file("modal/_model.py", "/root/_model.py")
+    .add_local_file("modal/_load.py", "/root/_load.py")
     .add_local_file("modal/_context.py", "/root/_context.py")
     .add_local_file("modal/_generate.py", "/root/_generate.py")
     .add_local_file("modal/_tokenizer.py", "/root/_tokenizer.py")
@@ -137,56 +142,11 @@ class Inference:
         self.device = device
 
         model_dir = f"/weights/{MODEL_TAG}"
-        meta_path = os.path.join(model_dir, "meta.json")
-        model_path = os.path.join(model_dir, "model.pt")
+        from _load import load_model
 
-        # Load meta
-        with open(meta_path) as f:
-            meta = json.load(f)
-        model_config = meta if "model_config" not in meta else meta["model_config"]
-
-        # Normalize config key names (HF format → nanochat format)
-        # Map HF config keys → nanochat GPTConfig keys
-        seq_len = model_config.pop("n_positions", None) or model_config.pop("n_ctx", None)
-        if seq_len and "sequence_len" not in model_config:
-            model_config["sequence_len"] = seq_len
-        # Also remove n_ctx if sequence_len was already set
-        model_config.pop("n_ctx", None)
-        model_config.pop("n_positions", None)
-        # Remove HF-specific keys that GPTConfig doesn't accept
-        for k in ["architectures", "model_type", "rotary", "rotary_base", "tie_word_embeddings"]:
-            model_config.pop(k, None)
-
-        # Patch missing config keys
-        model_config.setdefault("window_pattern", "L")
-
-        print(f"  Config: {model_config}")
-
-        # Build model
-        # We need the GPT class — download it from the repo itself
-        # For simplicity, we define a minimal inline version that matches nanochat
-        from _model import GPT, GPTConfig
-
-        config = GPTConfig(**model_config)
-        model_data = torch.load(model_path, map_location=device, weights_only=False)
-
-        # Strip torch.compile prefix
-        model_data = {k.removeprefix("_orig_mod."): v for k, v in model_data.items()}
-
-        # Convert bfloat16 weights to float32 for compatibility on non-Hopper GPUs
-        model_data = {
-            k: v.float() if v.dtype == torch.bfloat16 else v
-            for k, v in model_data.items()
-        }
-
-        model = GPT.from_state_dict(config, model_data)
-        model.load_state_dict(model_data, strict=True, assign=True)
-        model.to(device)
-        model.init_rotary(device=device, dtype=torch.float32)
-        model.eval()
-
+        model, config = load_model(model_dir, device)
         self.model = model
-        self.config = config
+        self.context_len = CONTEXT_LEN or config.sequence_len
 
         # Load tokenizer
         from _tokenizer import get_tokenizer, SPECIAL_TOKENS
@@ -236,7 +196,7 @@ class Inference:
                 data: {"done": true, "finish_reason": "stop" | "length" | "context" | "tool_loop"}
         """
         from fastapi.responses import StreamingResponse
-        from _context import encode_prompt, plan_reply
+        from _context import encode_prompt, grow_reply, plan_reply
         from _generate import CLOSE_THINK, generate_reply
 
         messages = request.get("messages", [])
@@ -361,11 +321,12 @@ class Inference:
         # Fit the context: reserve room for the reply, then drop the oldest whole
         # messages until the prompt fits. The system prompt is always kept.
         forced_prefix = self.tokenizer.encode(forced_prefix_text) if forced_prefix_text else []
+        closing = len(self.tokenizer.encode(CLOSE_THINK))
         plan = plan_reply(
-            self.config.sequence_len,
+            self.context_len,
             answer=max_tokens,
             thinking=thinking_max_tokens,
-            overhead=len(forced_prefix) + len(self.tokenizer.encode(CLOSE_THINK)),
+            overhead=len(forced_prefix) + closing,
             uses_tool=not forced_prefix,
         )
         tokens = encode_prompt(
@@ -375,6 +336,13 @@ class Inference:
             special=lambda name: self.tokenizer.encode_special(name)[0],
             max_tokens=plan.prompt,
         ) + forced_prefix
+        plan = grow_reply(
+            plan,
+            self.context_len,
+            used=len(tokens) + closing,
+            answer=max_tokens,
+            thinking=thinking_max_tokens,
+        )
 
         def run_tool(payload_text: str) -> str:
             try:
@@ -395,8 +363,9 @@ class Inference:
                 self.model,
                 self.tokenizer,
                 tokens,
-                context_len=self.config.sequence_len,
-                answer_budget=plan.answer,
+                context_len=self.context_len,
+                answer_budget=max_tokens,
+                answer_reserve=plan.answer,
                 thinking_budget=plan.thinking,
                 tool_budget=plan.tool,
                 temperature=temperature,
