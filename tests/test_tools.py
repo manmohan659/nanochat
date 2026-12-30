@@ -1,4 +1,5 @@
 import json
+import sys
 
 import torch
 
@@ -131,3 +132,32 @@ def test_tool_json_reward_and_eval(tmp_path):
     response = '<|python_start|>{"tool":"calculator","arguments":{"expression":"6*7"}}<|python_end|>42'
     assert task.reward(conversation, response) == 1.0
     assert task.evaluate(conversation, response) == 1
+
+
+def test_a_search_summary_names_its_sources(monkeypatch):
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "modal/_tools.py"
+    spec = importlib.util.spec_from_file_location("modal_tools", path)
+    tools = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, "modal_tools", tools)
+    spec.loader.exec_module(tools)
+    sent = {}
+    pages = [{"url": f"https://a.example/{i}", "title": f"Page {i}", "content": "long " * 500} for i in range(5)]
+
+    class Answer:
+        def raise_for_status(self): pass
+        def json(self): return {"answer": "Boil it.", "results": pages[:sent["max_results"]]}
+
+    def reply(url, json, timeout):
+        sent.update(json)
+        return Answer()
+
+    import requests
+    monkeypatch.setattr(requests, "post", reply)
+    backend = tools.TavilySearchBackend(api_key="test")
+    result = tools.WebSearchTool(search_backend=backend).run({"query": "chai", "top_k": 1})
+    first, *sources = result.output["results"]
+    assert first["snippet"] == "Boil it."
+    assert [s["title"] for s in sources] == ["Page 0", "Page 1", "Page 2"] and not any("snippet" in s for s in sources)
+    assert len(backend.search("chai", 3)) == 3

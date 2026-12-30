@@ -36,7 +36,8 @@ const CUT_SHORT: Record<string, string> = {
 };
 
 function describeStats({ tokens, ms, model }: ReplyStats): string {
-  const parts = [`${tokens.toLocaleString()} ${tokens === 1 ? 'token' : 'tokens'}`];
+  // A search answer comes in one piece, which says nothing about its length
+  const parts = tokens > 1 ? [`${tokens.toLocaleString()} tokens`] : [];
   if (ms > 0) parts.push(`${(ms / 1000).toFixed(1)} s`);
   if (model && model !== 'default') parts.push(model);
   return parts.join(' · ');
@@ -49,6 +50,8 @@ function Reply({ message, onRetry }: Props) {
   const incomplete = message.status === 'stopped' || message.status === 'failed';
   const blocks = useMemo(() => parseReply(shown, typing, !typing && !incomplete), [shown, typing, incomplete]);
   const answer = blocks.flatMap((b) => (b.kind === 'text' ? [b.content.trim()] : [])).join('\n\n');
+  // All of it at once, also while `shown` is still catching up, so that nothing appears and goes away again.
+  const written = message.content.split('<|output_end|>').pop() ?? '';
   const cutShort = message.finishReason ? CUT_SHORT[message.finishReason] : undefined;
 
   return (
@@ -59,7 +62,7 @@ function Reply({ message, onRetry }: Props) {
           if (block.kind === 'think') {
             return <ThinkStep key={i} content={block.content} running={!block.closed} ms={message.thinkingMs} />;
           }
-          if (block.kind === 'tool') return <ToolRow key={i} step={block} />;
+          if (block.kind === 'tool') return <ToolRow key={i} step={block} reply={written} />;
           const plain = <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{block.content}</p>;
           return <Suspense key={i} fallback={plain}><Markdown text={block.content} typing={typing} /></Suspense>;
         })}

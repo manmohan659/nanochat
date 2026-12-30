@@ -2,6 +2,7 @@
 Send fixed chats to the real model through modal/serve.py, without deploying anything.
 
   modal run modal/smoke.py
+  modal run modal/smoke.py --model d24-march    # after: modal run modal/serve.py::download_weights --tag d24-march
 
 This is a temporary app with one L4 and no web address: it ends with the command, and at the
 latest after 25 minutes. The live app is not touched. The requests in modal/smoke_requests.json are what
@@ -26,7 +27,8 @@ image = serve.inference_image.add_local_file(os.path.join(HERE, "serve.py"), "/r
 @app.function(image=image, gpu=serve.GPU_TYPE, timeout=1500, max_containers=1, scaledown_window=2,
               volumes={"/weights": serve.volume.read_only()},
               secrets=[modal.Secret.from_name(serve.TAVILY_SECRET_NAME)])
-async def chat(cases: list[dict]):
+async def chat(cases: list[dict], model_tag: str = serve.MODEL_TAG):
+    serve.MODEL_TAG = model_tag  # another checkpoint of MODELS in serve.py, for this app alone
     model = serve.Inference._get_user_cls()()
     model.load_model()
     for case in cases:
@@ -46,10 +48,10 @@ async def chat(cases: list[dict]):
                "first_token_s": round(first or 0, 2), "total_s": round(time.time() - start, 2)}
 
 
-def compare(cases: list[dict], out: str):
+def compare(cases: list[dict], out: str, model: str):
     """Count, for each variant, how many replies hold the right answer, repeat themselves or leak the clock text."""
     replies, table = [], {}
-    for reply in chat.remote_gen(cases):
+    for reply in chat.remote_gen(cases, model):
         answer = reply["text"].split("</think>")[-1]
         lines = [line.strip() for line in answer.splitlines() if len(line.strip()) > 20]
         # The same line three times, ignoring numbers, as in "Day 41: ... Day 42: ..."
@@ -75,13 +77,13 @@ def compare(cases: list[dict], out: str):
 
 
 @app.local_entrypoint()
-def main(requests: str = "smoke_requests.json", out: str = "smoke_replies.json", only: str = ""):
+def main(requests: str = "smoke_requests.json", out: str = "smoke_replies.json", only: str = "", model: str = serve.MODEL_TAG):
     with open(os.path.join(HERE, requests), encoding="utf-8") as f:
         cases = [case for case in json.load(f) if only in ("", case["name"])]
     if "variant" in cases[0]:
-        return compare(cases, out)
+        return compare(cases, out, model)
     replies = []
-    for reply in chat.remote_gen(cases):
+    for reply in chat.remote_gen(cases, model):
         replies.append(reply)
         with open(out, "w", encoding="utf-8") as f:
             json.dump(replies, f, indent=1, ensure_ascii=False)

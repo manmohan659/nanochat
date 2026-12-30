@@ -31,6 +31,9 @@ CLOSE_THINK = "\n" + CLOSE_THINK_TAG + "\n\n"
 TOOL_START, TOOL_END = "<|python_start|>", "<|python_end|>"
 RESULT_START, RESULT_END = "<|output_start|>", "<|output_end|>"
 
+# In upstream's format: sums in one reply, and the longest one, before the text is shown again
+MAX_SUMS, HIDDEN_LIMIT = 24, 100
+
 NO_CALLS_LEFT = "No tool calls left. Answer from the results above."
 REPEATED_CALL = "You already made this call. Use its result above."
 
@@ -123,6 +126,7 @@ def generate_reply(
     min_p: float = 0.0,
     repeat_penalty: float = 1.0,
     say_result: Callable[[str], tuple[str, bool]] | None = None,
+    python_sum: Callable[[str], str] | None = None,
 ) -> Iterator[tuple[str, str]]:
     """Yield ("text", piece) as the reply grows, then one ("done", reason).
 
@@ -137,6 +141,9 @@ def generate_reply(
 
     say_result gives, for the payload of a call the model made in its answer, the result in
     words to add after it, and whether that is the end of the reply.
+
+    python_sum works out a sum for checkpoints in upstream's tool format. Their calls and results
+    are part of a sentence, so only the sentence around them is yielded.
 
     answer_budget is the most the answer may use. answer_reserve is the part that
     long tool results must leave free; the answer also gets what is left over.
@@ -171,6 +178,9 @@ def generate_reply(
     closed_for_model = False
     recent: deque[int] = deque(maxlen=256)
     written = 0            # tokens sampled in all
+    hidden = 0             # tokens of a sum still kept from the reader, at most
+    sums = 0
+    held = ""              # line ends and #### of a sum, not shown yet
     since_tool = 0         # tokens sampled since the tool result
 
     while True:
@@ -183,6 +193,8 @@ def generate_reply(
 
         token = sample(logits, temperature, top_k, min_p, repeat_penalty, recent)
         if token in stop_ids:
+            if held.strip("\n# "):
+                yield "text", held
             yield "done", "stop"
             return
 
@@ -192,9 +204,30 @@ def generate_reply(
             answer_used += 1
         piece = utf8.decode(decode_bytes([token]))
         text += piece
-        if piece:
-            yield "text", piece
+        if python_sum:
+            if piece in (TOOL_START, RESULT_START):
+                hidden = HIDDEN_LIMIT
+            shown = piece if not hidden else ""
+            hidden = 0 if piece in (TOOL_END, RESULT_END) else max(0, hidden - 1)
+            # Its last line, "#### 7", is for a scoring script. A heading may start the same way.
+            held += shown
+            shown = ""
+            if re.search(r"(?:^|\n)#### ?-?\$?\d[\d,.]*$", held):
+                yield "done", "stop"
+                return
+            if not re.search(r"\n+#{0,4} ?$|^#{1,4} ?$", held):
+                shown, held = held, ""
+        else:
+            shown = piece
+        if shown:
+            yield "text", shown
         logits = feed([token])
+        if python_sum and piece == TOOL_END and sums < MAX_SUMS:
+            sums += 1
+            result = python_sum(text.rpartition(TOOL_START)[2].removesuffix(TOOL_END))
+            ids = tokenizer.encode_reply(RESULT_START + result + RESULT_END) if result else []
+            if ids and cache.pos + len(ids) <= capacity:
+                logits = feed(ids)
         opened, closed = text.rfind(OPEN_THINK_TAG), text.rfind(CLOSE_THINK_TAG)
         thinking = thinking_before if opened == closed else opened > closed  # equal: neither is there
 
@@ -216,6 +249,9 @@ def generate_reply(
             thinking = False
             utf8.reset()
             yield "text", CLOSE_THINK
+
+        if python_sum:
+            continue
 
         if calls or not max_tool_calls:
             # After a tool result the model can loop and write fake tool blocks. End there.

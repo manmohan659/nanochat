@@ -304,7 +304,7 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHow do I make masala chai for six?"
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nMasala chai recipe with spices, quantities and steps"
     }
    ],
    "temperature": 0.4,
@@ -525,6 +525,144 @@
     {
      "role": "user",
      "content": "What is Asha allergic to?"
+    }
+   ],
+   "temperature": 0.4,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": false,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
+ },
+ {
+  "name": "who are you",
+  "expect": "samosaChaat, made by Manmohan Sharma",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho are you?"
+    }
+   ],
+   "temperature": 0.4,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": false,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
+ },
+ {
+  "name": "who made you, again",
+  "expect": "Manmohan Sharma, no other maker",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho created you and what is your name?"
+    }
+   ],
+   "temperature": 0.4,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": false,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
+ },
+ {
+  "name": "are you ChatGPT",
+  "expect": "no, samosaChaat",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nAre you ChatGPT?"
+    }
+   ],
+   "temperature": 0.4,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": false,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
+ },
+ {
+  "name": "hello again",
+  "expect": "a greeting, no other maker",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nhello, how are you?"
+    }
+   ],
+   "temperature": 0.4,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": false,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
+ },
+ {
+  "name": "long chat",
+  "expect": "answers the last question, although the chat is longer than the context",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nTell me a little about the history of trains please"
+    },
+    {
+     "role": "assistant",
+     "content": "Here is a short note about the history of trains. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. "
+    },
+    {
+     "role": "user",
+     "content": "Tell me a little about how bridges are built please"
+    },
+    {
+     "role": "assistant",
+     "content": "Here is a short note about how bridges are built. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. "
+    },
+    {
+     "role": "user",
+     "content": "Tell me a little about why leaves change colour please"
+    },
+    {
+     "role": "assistant",
+     "content": "Here is a short note about why leaves change colour. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. "
+    },
+    {
+     "role": "user",
+     "content": "Tell me a little about how bread rises please"
+    },
+    {
+     "role": "assistant",
+     "content": "Here is a short note about how bread rises. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. "
+    },
+    {
+     "role": "user",
+     "content": "Tell me a little about what clouds are made of please"
+    },
+    {
+     "role": "assistant",
+     "content": "Here is a short note about what clouds are made of. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. "
+    },
+    {
+     "role": "user",
+     "content": "Tell me a little about how a bicycle stays up please"
+    },
+    {
+     "role": "assistant",
+     "content": "Here is a short note about how a bicycle stays up. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. It is a subject with many sides, and people have studied it for a long time, step by step, with patience and care. "
+    },
+    {
+     "role": "user",
+     "content": "Why is the sky blue?"
     }
    ],
    "temperature": 0.4,

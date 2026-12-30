@@ -22,11 +22,19 @@ import modal
 # Configuration
 # ---------------------------------------------------------------------------
 MODEL_REPO = "ManmohanSharma/nanochat-d24"
-MODEL_PT   = "chatsft_checkpoints/d24-sft-r6/model_000754.pt"
-META_JSON  = "chatsft_checkpoints/d24-sft-r6/meta_000754.json"
 TOKENIZER_PKL = "tokenizer/tokenizer.pkl"
 TOKEN_BYTES   = "tokenizer/token_bytes.pt"
+# The checkpoints this server can run: folder and step on Hugging Face, and how the model uses tools.
+#   text    markers are ordinary text and every call is JSON (r1 to r6)
+#   python  upstream nanochat's own format: only sums, written as special tokens around a bare
+#           expression inside a sentence, as in "12-5=7 apples". The reader sees the sentence.
+# A checkpoint whose meta.json has a tool_markers entry (r7 on) goes by that.
+MODELS = {
+    "d24-sft-r6": {"source": "chatsft_checkpoints/d24-sft-r6", "step": 754, "tools": "text"},
+    "d24-march": {"source": "chatsft_checkpoints/d24", "step": 484, "tools": "python"},
+}
 MODEL_TAG  = "d24-sft-r6"
+MODEL_PT   = "{source}/model_{step:06d}.pt".format(**MODELS[MODEL_TAG])
 WEIGHTS_ROOT = "/weights"                    # where the Modal volume is mounted
 GPU_TYPE   = "L4"                           # 24 GB VRAM — fits 4 GB bf16 model loaded as fp32
 VOLUME_NAME = "samosachaat-weights"
@@ -79,6 +87,7 @@ inference_image = (
     .add_local_file("modal/_browse.py", "/root/_browse.py")
     .add_local_file("modal/_followup.py", "/root/_followup.py")
     .add_local_file("modal/_planner.py", "/root/_planner.py")
+    .add_local_file("modal/_python_tools.py", "/root/_python_tools.py")
     .add_local_file("modal/_query_classifier.py", "/root/_query_classifier.py")
 )
 
@@ -94,20 +103,20 @@ volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
     secrets=[modal.Secret.from_name(HF_SECRET_NAME)],
     timeout=1800,
 )
-def download_weights():
+def download_weights(tag: str = MODEL_TAG):
     """Download model weights from HuggingFace into the Modal volume."""
     import shutil
     from huggingface_hub import hf_hub_download
 
-    model_dir = f"/weights/{MODEL_TAG}"
+    model_dir, chosen = f"/weights/{tag}", MODELS[tag]
     os.makedirs(model_dir, exist_ok=True)
 
     token = os.environ.get("HF_TOKEN")
 
     # (HF source path, local filename in volume)
     files = [
-        (MODEL_PT,       "model.pt"),
-        (META_JSON,      "meta.json"),
+        (f"{chosen['source']}/model_{chosen['step']:06d}.pt", "model.pt"),
+        (f"{chosen['source']}/meta_{chosen['step']:06d}.json", "meta.json"),
         (TOKENIZER_PKL,  "tokenizer.pkl"),
         (TOKEN_BYTES,    "token_bytes.pt"),
     ]
@@ -144,6 +153,7 @@ class Inference:
     tokenizer: object
     engine: object
     device: object
+    python_tools = False  # upstream's tool format, see MODELS
     browse = False       # the checkpoint was trained to open pages itself
     page_reader = None
 
@@ -175,7 +185,8 @@ class Inference:
         with open(os.path.join(model_dir, "meta.json")) as f:
             meta = json.load(f)
         self.browse = bool(meta.get("browse"))
-        self.tokenizer = get_tokenizer(model_dir, meta.get("tool_markers", "text"))
+        self.python_tools = "tool_markers" not in meta and MODELS.get(MODEL_TAG, {}).get("tools") == "python"
+        self.tokenizer = get_tokenizer(model_dir, "special" if self.python_tools else meta.get("tool_markers", "text"))
         print(f"  Tool markers: {self.tokenizer.tool_markers}")
 
         # Resolve actual special-token IDs (nanochat appends specials at end of vocab)
@@ -236,6 +247,7 @@ class Inference:
         from fastapi.responses import StreamingResponse
         from _context import encode_prompt, grow_reply, plan_reply
         from _generate import CLOSE_THINK, generate_reply
+        from _python_tools import plain_chat, python_sum, without_tools
         from _browse import Browser
         from _followup import asks_for_a_fact, catch_refusal, is_private, search_request, standalone_question
         from _planner import calculator_call, forced_reply, open_calls, plan_calls, say_call, search_call
@@ -260,7 +272,9 @@ class Inference:
         tool_classifier = bool(request.get("tool_classifier", not self.browse or force_web_search))
         # r6 saw at most one call per reply in training and starts to loop after it
         max_tool_calls = 1
-        if self.tokenizer.tool_markers == "special":
+        if self.python_tools:
+            system_prompt, messages = plain_chat(system_prompt, messages)
+        elif self.tokenizer.tool_markers == "special":
             most = MAX_BROWSE_CALLS if self.browse else MAX_TOOL_CALLS
             max_tool_calls = min(max(int(request.get("max_tool_calls") or most), 1), most)
 
@@ -377,6 +391,8 @@ class Inference:
         # messages until the prompt fits. The system prompt is always kept.
         def write_reply(start: str, calls: list[dict]):
             """The model's reply after `start`, which holds the results of `calls`."""
+            if self.python_tools:
+                start = without_tools(start)
             forced_prefix = self.tokenizer.encode_reply(start) if start else []
             closing = len(self.tokenizer.encode(CLOSE_THINK))
             plan = plan_reply(
@@ -417,6 +433,7 @@ class Inference:
                 repeat_penalty=repeat_penalty,
                 stop_ids=self._stop_token_ids,
                 run_tool=run_tool,
+                python_sum=python_sum if self.python_tools else None,
                 say_result=say_result if self.tokenizer.tool_markers == "text" else None,
                 max_tool_calls=max_tool_calls,
                 earlier_calls=[json.dumps(call) for call in calls],
@@ -447,7 +464,7 @@ class Inference:
             """Whether the search results are the whole reply. On the real model, checkpoints with text
             markers (up to r6) nearly always follow a right answer with invented sources and facts."""
             searched = any(call["tool"] == "web_search" for call in calls)
-            return searched and not identity and self.tokenizer.tool_markers == "text"
+            return searched and not identity and (self.python_tools or self.tokenizer.tool_markers == "text")
 
         async def stream():
             # If we pre-seeded a forced tool call + result, stream it to the client
