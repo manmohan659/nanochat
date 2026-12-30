@@ -4,7 +4,7 @@
 @font-face{font-family:"Rozha One";src:url(asset:rozha.woff2) format("woff2");font-display:swap}
 #dash-root{--dash-gutter:0}
 .sc{--sc-ink:light-dark(#1b1e48,#f6ebd7);--sc-soft:light-dark(#505678,#b2b5d4);--sc-line:light-dark(#c5d6d0,#343e79);
- --sc-ground:light-dark(#f0f6f3,#11173c);--sc-hit:light-dark(#a0163e,#e0506f);--sc-miss:light-dark(#8b90ab,#7f88bd);--sc-up:light-dark(#076b5e,#5bceae);
+ --sc-ground:light-dark(#f0f6f3,#11173c);--sc-hit:light-dark(#a0163e,#e0506f);--sc-miss:light-dark(#8b90ab,#7f88bd);--sc-up:light-dark(#076b5e,#5bceae);--sc-knows:light-dark(#3448a8,#6f86ea);
  background:var(--sc-ground);color:var(--sc-ink);font-size:16px;line-height:1.55;min-height:100vh}
 .sc *{box-sizing:border-box}
 .sc-top{position:relative;background:light-dark(#bedbd4,#11173c);padding:44px 0 176px;overflow:hidden}
@@ -40,6 +40,12 @@
 .sc td.none{color:var(--sc-soft)}
 .sc td.up{color:var(--sc-up);font-weight:600}
 .sc ol{margin:0;padding-left:22px;max-width:64ch}.sc li{margin:0 0 10px;padding-left:4px}
+.sc-chart{position:relative;margin-top:14px}
+.sc-chart svg{display:block;width:100%;overflow:visible}
+.sc-chart text{fill:var(--sc-soft);font-size:14px;font-family:inherit}.sc-chart text.v{fill:var(--sc-ink);font-weight:600}
+.sc-tip{position:absolute;top:0;pointer-events:none;background:var(--sc-ground);border:1px solid var(--sc-line);border-radius:6px;padding:8px 12px;font-size:14px;white-space:nowrap}
+.sc-tip b{display:block}
+.sc-line{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--sc-hit)}.sc-line.knows{background:var(--sc-knows)}
 .sc footer{padding:28px 0 56px;color:var(--sc-soft);font-size:15px}
 @media(max-width:560px){.sc td.none{white-space:normal}.sc-wrap{padding:0 18px}.sc-top{padding:32px 0 150px}.sc th,.sc td{padding-right:7px}.sc table{font-size:13px}.sc-live{font-size:15px!important}.sc-row{grid-template-columns:minmax(0,1fr) auto}.sc-row .sc-dots{grid-column:1/3;grid-row:2}.sc-row .sc-why{grid-column:1/3}.sc-live thead{display:none}.sc-live tr{display:block;border-top:1px solid var(--sc-line);padding:12px 0}.sc-live td{display:block;border:0;padding:1px 0}.sc-live td:first-child{font-weight:600}.sc-live td:nth-child(2)::before{content:"Right answer: ";color:var(--sc-soft)}.sc-live td:nth-child(3)::before{content:"It said: ";color:var(--sc-soft)}}
 </style>
@@ -56,16 +62,29 @@
     <p class="sc-soft sc-small">This is the starting line that the next round has to beat.</p>
    </div>
    <div class="sc-v" data-when="next" hidden>
-    <p><span class="sc-flat">No clear gain yet. </span><span data-draw="v_round" data-source="verdict" data-field="round" data-row="0">—</span> against round 6: clearly better on <b data-draw="v_better" data-source="verdict" data-field="better" data-row="0">—</b> of <span data-draw="v_compared" data-source="verdict" data-field="compared" data-row="0">—</span> checks, clearly worse on <b data-draw="v_worse" data-source="verdict" data-field="worse" data-row="0">—</b>, and too close to call on <b data-draw="v_close" data-source="verdict" data-field="close" data-row="0">—</b>.</p>
-    <p class="sc-soft sc-small">“Clearly” means the two score ranges do not overlap, so the gap is unlikely to be luck.</p>
+    <p><span class="sc-flat">Not yet. </span><span data-draw="v_round" data-source="verdict" data-field="round" data-row="0">—</span> against round 6, the live model: clearly better on <b data-draw="v_better" data-source="verdict" data-field="better" data-row="0">—</b> of <span data-draw="v_compared" data-source="verdict" data-field="compared" data-row="0">—</span> checks, clearly worse on <b data-draw="v_worse" data-source="verdict" data-field="worse" data-row="0">—</b>, and too close to call on <b data-draw="v_close" data-source="verdict" data-field="close" data-row="0">—</b>.</p>
+    <p class="sc-small"><span data-draw="v_decision" data-source="verdict" data-field="decision" data-row="0"></span> <span data-draw="v_march" data-source="verdict" data-field="march" data-row="0"></span></p>
+    <p class="sc-soft sc-small">“Clearly” means the gap is too big to be put down to luck.</p>
    </div>
+  </section>
+
+  <section id="skill" data-embeddable>
+   <h2>Where the skill was lost</h2>
+   <p>The early model from March could answer science questions in chat. By round 4 that skill was gone, and rounds 4 to 7 do little better than guessing.</p>
+   <p>The knowledge is mostly still there. When we score the text of each answer instead of asking for a choice, round 6 does almost as well as the March model. The likely reason is that later rounds dropped the question practice the March model was trained on.</p>
+   <div class="sc-key"><span><i class="sc-line"></i>Answers right in chat</span><span><i class="sc-line knows"></i>Right by answer text</span></div>
+   <div class="sc-chart" data-draw="skill" data-source="skill" role="img" aria-label="Science scores from March to the newest round. Every value is in the table below."></div>
+   <p class="sc-soft" style="font-size:15px">Science (ARC), 800 questions, half easy and half hard. Rounds 1 to 3 were not given this test, and the round from March has no score by answer text yet.</p>
+   <div class="sc-scroll"><table data-source="skill" data-row-key="step">
+    <thead><tr><th data-field="step">Right in chat</th><th class="num" data-field="science_chat">Science</th><th class="num" data-field="general_chat">General knowledge</th></tr></thead>
+    <tbody data-draw="skill_table"></tbody></table></div>
   </section>
 
   <section id="tests" data-embeddable>
    <h2>Standard tests</h2>
    <p>The first five are public tests that other models are judged on, so they are the ones worth publishing. The rest are our own. Each score is the share of questions answered correctly. On general knowledge and both science tests, guessing gets about 25%.</p>
    <div class="sc-scroll"><table data-source="tests" data-row-key="test">
-    <thead><tr><th data-field="test">Test</th><th class="num" data-field="r6">Round 6<br>(live)</th><th class="num" data-field="r7">Round 7</th><th class="num" data-field="r8">Round 8</th></tr></thead>
+    <thead><tr><th data-field="test">Test</th><th class="num" data-field="r6">Round 6<br>(live)</th><th class="num" data-field="r7">Round 7</th><th class="num" data-field="next">Round from<br>March</th></tr></thead>
     <tbody data-draw="tests"></tbody></table></div>
    <p class="sc-soft" style="margin-top:14px;font-size:15px">Where a score has a range under it, the true score is probably inside that range.</p>
    <p class="sc-soft" style="font-size:15px" data-draw="left_out" data-source="left_out"></p>
@@ -73,14 +92,13 @@
 
   <section id="checks" data-embeddable>
    <h2>Checks made after training</h2>
-   <p class="sc-c" data-when="none">No results yet. The round 7 training job scores round 6 as well, so the two can be compared here.</p>
+   <p class="sc-c" data-when="none">No results yet. Each training job scores round 6 as well, so the two can be compared here.</p>
    <div class="sc-c" data-when="some" hidden>
-    <p>Everything in this table was marked by one program, which picks the likeliest option on multiple-choice questions. Compare across a row, not with the table above. Trust a gain only where the ranges do not overlap.</p>
-    <p>The early model from March did much better on the three multiple-choice tests than round 6. That skill was lost along the way, and finding out where is the best lead for making the next round better.</p>
+    <p>Everything in this table was marked by one program, which picks the likeliest option on multiple-choice questions. Compare across a row, not with the table above. A gain is clear when the ranges do not overlap. On science and general knowledge it is also clear when the training job, comparing both models question by question, found a gain bigger than luck.</p>
     <div class="sc-scroll"><table data-source="checks" data-row-key="check">
-     <thead><tr><th data-field="check">Check</th><th class="num" data-field="early">Early model,<br>March 2026</th><th class="num" data-field="r6">Round 6<br>(live)</th><th class="num" data-field="r7">Round 7</th><th class="num" data-field="r8">Round 8</th></tr></thead>
+     <thead><tr><th data-field="check">Check</th><th class="num" data-field="r6">Round 6<br>(live)</th><th class="num" data-field="r7">Round 7</th><th class="num" data-field="next">Round from<br>March</th></tr></thead>
      <tbody data-draw="checks"></tbody></table></div>
-    <p class="sc-soft" style="margin-top:14px;font-size:15px">Round 6 has no score on tools and on the longer searches because this program cannot run its style of tool call, and it was built for 4,096 tokens. The tool tasks follow the same patterns as the practice data, so a high score there does not prove skill on real questions. The March scores cover each whole test, and the report does not name the exact model file.</p>
+    <p class="sc-soft" style="margin-top:14px;font-size:15px">Round 6 has no score on tools and on the longer searches because this program cannot run its style of tool call, and it was built for 4,096 tokens. The tool tasks follow the same patterns as the practice data, so a high score there does not prove skill on real questions.</p>
    </div>
   </section>
 
@@ -102,7 +120,7 @@
     <div data-draw="roundsA"></div>
     <p class="sc-group">Rounds 5 and 6 had a new set of 33, so don’t compare them with the rounds above.</p>
     <div data-draw="roundsB"></div>
-    <p class="sc-group">Coming next</p>
+    <p class="sc-group">Not given this small test</p>
     <div data-draw="roundsC"></div>
    </div>
   </section>
@@ -132,7 +150,7 @@ const say = (name, id, pick) => dash.draw(name, (el) => { el.textContent = pick(
 const r6 = (test) => (rows) => { const v = rows.find((r) => r.test === test)?.r6; return v == null ? null : v.toFixed(1) + '%'; };
 say('mmlu', 'tests', r6('General knowledge (MMLU)'));
 say('gsm', 'tests', r6('School maths (GSM8K)'));
-for (const k of ['round', 'better', 'worse', 'close', 'compared']) say('v_' + k, 'verdict', (rows) => rows[0]?.[k]);
+for (const k of ['round', 'better', 'worse', 'close', 'compared', 'march', 'decision']) say('v_' + k, 'verdict', (rows) => rows[0]?.[k]);
 
 const drawRounds = (keep) => (el) => {
   const rows = ok('rounds');
@@ -156,7 +174,7 @@ dash.draw('roundsA', drawRounds((r) => r.total === 14));
 dash.draw('roundsB', drawRounds((r) => r.total != null && r.total !== 14));
 dash.draw('roundsC', drawRounds((r) => r.right == null));
 
-const table = (id, cells) => dash.draw(id, (body) => {
+const table = (id, cells, name = id) => dash.draw(name, (body) => {
   const rows = ok(id);
   const fill = (tds) => { const tr = document.createElement('tr'); tr.append(...tds.map(([t, c, note]) => { const td = document.createElement('td'); td.textContent = t; if (c) td.className = c; if (note) { const s = document.createElement('small'); s.textContent = note; td.append(s); } return td; })); return tr; };
   if (rows) body.replaceChildren(...rows.map((r) => fill(cells(r))));
@@ -165,8 +183,48 @@ const table = (id, cells) => dash.draw(id, (body) => {
 table('categories', (r) => [[r.category], [r.round5, 'num'], [r.round6, 'num'], [r.questions, 'num'], r.gain ? [(r.gain > 0 ? '+' : '−') + Math.abs(r.gain), 'num up'] : ['0', 'num none']]);
 table('live', (r) => [[r.question], [r.right_answer], [r.it_said], [r.why]]);
 const pct = (v, range) => (v == null ? ['No score', 'num none'] : [v.toFixed(1) + '%', 'num', range]);
-table('checks', (r) => [[r.check], pct(r.early), pct(r.r6, r.r6_range), pct(r.r7, r.r7_range), pct(r.r8, r.r8_range)]);
-table('tests', (r) => [[r.test], pct(r.r6, r.r6_range), pct(r.r7, r.r7_range), pct(r.r8, r.r8_range)]);
+table('checks', (r) => [[r.check], pct(r.r6, r.r6_range), pct(r.r7, r.r7_range), pct(r.next, r.next_range)]);
+table('tests', (r) => [[r.test], pct(r.r6, r.r6_range), pct(r.r7, r.r7_range), pct(r.next, r.next_range)]);
+
+const share = (v) => (v == null ? 'No score' : v.toFixed(0) + '%');
+table('skill', (r) => [[r.step], ...['science', 'general'].map((t) => [share(r[t + '_chat']), 'num', r[t + '_text'] == null ? '' : 'by text ' + share(r[t + '_text'])])], 'skill_table');
+const drawSkill = (el) => {
+  const rows = ok('skill');
+  if (!rows) { el.textContent = dash.data('skill').status === 'error' ? 'This chart could not be loaded.' : '—'; return; }
+  const W = el.clientWidth || 600, H = 270, left = 44, right = 44, top = 24, bottom = 34;
+  const x = (i) => left + 10 + i * (W - left - right - 10) / (rows.length - 1), y = (v) => H - bottom - v / 80 * (H - top - bottom);
+  const make = (tag, attrs, text) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; return n; };
+  const svg = make('svg', {viewBox: `0 0 ${W} ${H}`, height: H});
+  for (const v of [0, 25, 50, 75]) {
+    svg.append(make('line', {x1: left, x2: W - right, y1: y(v), y2: y(v), style: 'stroke:var(--sc-line)'}), make('text', {x: left - 8, y: y(v) + 5, 'text-anchor': 'end'}, v + '%'));
+  }
+  svg.append(make('text', {x: left + 10, y: y(25) + 21}, 'Guessing gets 25%'));
+  rows.forEach((r, i) => svg.append(make('text', {x: x(i), y: H - 8, 'text-anchor': 'middle'}, W < 480 ? r.step === 'Round from March' ? 'New' : r.step.replace('Round ', 'R') : r.step)));
+  const cross = make('line', {y1: top, y2: H - bottom, style: 'stroke:var(--sc-soft);visibility:hidden'}); svg.append(cross);
+  const last = rows[rows.length - 1], gap = last['science_text'] == null ? 99 : Math.abs(last['science_chat'] - last['science_text']);
+  for (const [key, colour] of [['science_text', '--sc-knows'], ['science_chat', '--sc-hit']]) {
+    const pts = rows.map((r, i) => [x(i), r[key]]).filter((p) => p[1] != null);
+    svg.append(make('polyline', {points: pts.map((p) => p[0] + ',' + y(p[1])).join(' '), style: `fill:none;stroke:var(${colour});stroke-width:2;stroke-linejoin:round`}));
+    for (const p of pts) svg.append(make('circle', {cx: p[0], cy: y(p[1]), r: 5, style: `fill:var(${colour});stroke:var(--sc-ground);stroke-width:2`}));
+    const end = pts[pts.length - 1];
+    svg.append(make('text', {class: 'v', ...(end[0] < x(rows.length - 1) ? {x: end[0], 'text-anchor': 'middle', dy: -17} : {x: end[0] + 10}), y: y(end[1]) + 5 + (gap < 7 ? (key.endsWith('chat') === (last['science_chat'] < last['science_text']) ? 7 : -7) : 0)}, share(end[1])));
+  }
+  svg.append(make('text', {class: 'v', x: x(0), y: y(rows[0]['science_chat']) - 12, 'text-anchor': 'middle'}, share(rows[0]['science_chat'])));
+  const tip = document.createElement('div'); tip.className = 'sc-tip'; tip.hidden = true;
+  const show = (e) => {
+    const i = Math.max(0, Math.min(rows.length - 1, Math.round((e.clientX - svg.getBoundingClientRect().left - x(0)) / (x(1) - x(0)))));
+    const head = document.createElement('b'); head.textContent = rows[i].step;
+    const line = (t) => { const d = document.createElement('div'); d.textContent = t; return d; };
+    tip.replaceChildren(head, line('Right in chat: ' + share(rows[i]['science_chat'])), line('Right by answer text: ' + share(rows[i]['science_text'])));
+    tip.hidden = false; cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.style.visibility = 'visible';
+    tip.style.left = Math.max(0, x(i) > W / 2 ? x(i) - tip.offsetWidth - 12 : x(i) + 12) + 'px';
+  };
+  svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; cross.style.visibility = 'hidden'; });
+  el.replaceChildren(svg, tip);
+};
+dash.draw('skill', drawSkill);
+addEventListener('resize', () => document.querySelectorAll('[data-draw="skill"]').forEach(drawSkill));
 
 // the dune has a day and a night painting: follow the page's own light or dark
 const night = () => document.querySelectorAll('.sc').forEach((el) => {
@@ -184,7 +242,7 @@ dash.onData(() => {
   document.querySelectorAll('.sc-c').forEach((p) => { p.hidden = p.dataset.when !== checked; });
   const known = (test) => (ok('tests') || []).some((r) => r.test === test && r.r6 != null);
   const state = (ok('verdict') || []).length ? 'next' : known('General knowledge (MMLU)') && known('School maths (GSM8K)') ? 'r6' : 'none';
-  document.querySelectorAll('.sc-flat').forEach((p) => { p.hidden = (ok('verdict') || [])[0]?.better !== 0; });
+  document.querySelectorAll('.sc-flat').forEach((p) => { const v = (ok('verdict') || [])[0]; p.hidden = !v || (v.better !== 0 && !v.decision.startsWith('It failed')); });
   document.querySelectorAll('.sc-v').forEach((p) => { p.hidden = p.dataset.when !== state; });
 });
 </script>
