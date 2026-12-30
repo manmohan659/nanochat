@@ -147,8 +147,8 @@ def generate_reply(
             return b""
 
     # One token can end in the middle of a character: Hindi letters take three bytes.
-    # Keep the first bytes until the rest arrives, or the reader sees broken characters.
-    utf8 = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    # Keep the first bytes until the rest arrives, or the reader sees broken characters. Bytes that never become one are dropped.
+    utf8 = codecs.getincrementaldecoder("utf-8")(errors="ignore")
 
     logits = feed(tokens)
     calls = [call_key(payload) for payload in earlier_calls]

@@ -173,6 +173,12 @@ def test_characters_of_several_bytes_arrive_whole(tokenizer):
     assert run(ScriptedModel(tokenizer, script), tokenizer, [1], **options) == (script, "stop")
 
 
+def test_bytes_that_are_no_character_are_dropped(tokenizer):
+    model = ScriptedModel(tokenizer, "ab")
+    model.queue = [ord("a"), 0xE0, ord("b")]
+    assert run(model, tokenizer, [1])[0] == "ab"
+
+
 def test_a_half_character_does_not_spoil_what_the_server_adds(tokenizer):
     # Three-byte letters: the thinking budget runs out inside the second one.
     model = ScriptedModel(tokenizer, "<think>" + "न" * 50, then={"</think>": "ठीक है"})
@@ -407,15 +413,15 @@ def test_endpoint_long_think_reply_ends_naturally(serve, tokenizer):
     assert done == {"done": True, "finish_reason": "stop"}
 
 
-def test_endpoint_keeps_system_prompt_and_search_result_in_long_conversations(serve, tokenizer):
+def test_endpoint_keeps_system_prompt_and_search_result_in_long_conversations(serve, special_tokenizer):
     messages = [{"role": r, "content": f"{i} " + "x" * 900} for i in range(20) for r in ("user", "assistant")]
     messages[0]["content"] = f"{SYSTEM}\n\n{messages[0]['content']}"
     messages.append({"role": "user", "content": "who won?"})
-    model = ScriptedModel(tokenizer, "Done.")
-    text, done = post(serve, tokenizer, model, {
+    model = ScriptedModel(special_tokenizer, "Done.")
+    text, done = post(serve, special_tokenizer, model, {
         "messages": messages, "system_prompt": SYSTEM, "max_tokens": 2048, "thinking_max_tokens": 4096,
     }, search=(True, "who won 2026"))
-    prompt = tokenizer.decode(model.prompt)
+    prompt = special_tokenizer.decode(model.prompt)
     assert prompt.startswith(f"<|bos|><|user_start|>{SYSTEM}\n\n")
     assert "<|user_start|>who won?<|user_end|>" in prompt and prompt.endswith("Here's what I found: a fact\n\n")
     assert len(model.prompt) + 2048 + 4096 <= 16384
@@ -970,11 +976,16 @@ OUTFIT = "what's a traditional outfit for Kerala"
 KERALA_CHAT = ("Hey, can you like what's a traditional outfit for Kerala?", "I cannot search the web.", "How about now?")
 
 
-def test_endpoint_searches_what_a_follow_up_means(serve, tokenizer):
-    seen, model = [], ScriptedModel(tokenizer, "It is the mundu.")
+def test_endpoint_searches_what_a_follow_up_means(serve, tokenizer, special_tokenizer):
+    # Up to r6 the search result is the whole reply. Later checkpoints write on from it.
+    seen, model = [], ScriptedModel(tokenizer, "Source: made up.")
     text, _ = post(serve, tokenizer, model, chat(*KERALA_CHAT, force_web_search=True), tools_seen=seen)
-    assert seen == [("web_search", {"query": OUTFIT, "top_k": 1})] and text.endswith("It is the mundu.")
-    prompt = tokenizer.decode(model.prompt)
+    assert seen == [("web_search", {"query": OUTFIT, "top_k": 1})]
+    assert text.endswith("Here's what I found: a fact\n\n") and model.prompt is None
+    model = ScriptedModel(special_tokenizer, "It is the mundu.")
+    text, _ = post(serve, special_tokenizer, model, chat(*KERALA_CHAT, force_web_search=True))
+    assert text.endswith("It is the mundu.")
+    prompt = special_tokenizer.decode(model.prompt)
     assert "How about now" not in prompt and prompt.count("traditional outfit for Kerala") >= 2
     # The first message starts with "Hey", which must not switch the search off
     seen.clear()
@@ -1001,7 +1012,7 @@ def test_endpoint_searches_when_the_model_says_it_cannot(serve, tokenizer, monke
 
     text, done = post(serve, tokenizer, Refuses(tokenizer, ""), chat(KERALA_CHAT[0]), reader=Pages(), tools_seen=seen)
     assert seen == [("web_search", {"query": OUTFIT, "top_k": 1})]
-    assert "sorry" not in text and "a fact" in text and text.endswith("It is the mundu.") and done["finish_reason"] == "stop"
+    assert "sorry" not in text and text.endswith("a fact\n\n") and done["finish_reason"] == "stop"
     # Without a search key, or when asked about itself, the model's words stand
     assert post(serve, tokenizer, ScriptedModel(tokenizer, refusal), chat(KERALA_CHAT[0]))[0] == refusal
     assert post(serve, tokenizer, ScriptedModel(tokenizer, refusal), chat("Can you search the web?"), reader=Pages())[0] == refusal

@@ -327,6 +327,7 @@ class Inference:
 
         planned = []
         links = []
+        identity = False
         if tool_classifier:
             # Identity and writing requests are one task, whatever their parts look like
             identity = _is_identity_or_meta(query_for_classify)
@@ -414,14 +415,20 @@ class Inference:
             except Exception as exc:
                 return json.dumps({"error": str(exc)[:500]})
 
+        def found_enough(calls: list[dict]) -> bool:
+            """Whether the search results are the whole reply. On the real model, checkpoints with text
+            markers (up to r6) nearly always follow a right answer with invented sources and facts."""
+            searched = any(call["tool"] == "web_search" for call in calls)
+            return searched and not identity and self.tokenizer.tool_markers == "text"
+
         async def stream():
             # If we pre-seeded a forced tool call + result, stream it to the client
             # now so the UI can render the tool-call / tool-result cards.
             if forced_prefix_text:
                 yield "data: " + json.dumps({"token": forced_prefix_text, "gpu": 0}) + "\n\n"
             # Up to r7 the models never saw an opened page in training and copy its raw data.
-            # The quote with its source is the whole reply.
-            if links and not self.browse:
+            # The quote with its source is the whole reply, and so is what a search found.
+            if links and not self.browse or found_enough(planned):
                 yield "data: " + json.dumps({"done": True, "finish_reason": "stop"}) + "\n\n"
                 return
 
@@ -441,6 +448,8 @@ class Inference:
                     calls = [asked_search()]
                     found = run_first(calls)
                     yield "data: " + json.dumps({"token": found, "gpu": 0}) + "\n\n"
+                    if found_enough(calls):
+                        break
                     events = write_reply(value + found, calls)
                 elif kind == "text":
                     yield "data: " + json.dumps({"token": value, "gpu": 0}) + "\n\n"
