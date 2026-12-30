@@ -1,0 +1,800 @@
+[
+{
+"name": "even",
+"variant": "live settings",
+"good": "% ?2",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that checks if a number is even"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "even",
+"variant": "live settings",
+"good": "% ?2",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that checks if a number is even"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "even",
+"variant": "live settings",
+"good": "% ?2",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that checks if a number is even"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "even",
+"variant": "live settings",
+"good": "% ?2",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that checks if a number is even"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "even",
+"variant": "live settings",
+"good": "% ?2",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that checks if a number is even"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "even",
+"variant": "live settings",
+"good": "% ?2",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that checks if a number is even"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "add",
+"variant": "live settings",
+"good": "\\+",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that adds two numbers"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "add",
+"variant": "live settings",
+"good": "\\+",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that adds two numbers"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "add",
+"variant": "live settings",
+"good": "\\+",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that adds two numbers"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "add",
+"variant": "live settings",
+"good": "\\+",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that adds two numbers"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "add",
+"variant": "live settings",
+"good": "\\+",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that adds two numbers"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "add",
+"variant": "live settings",
+"good": "\\+",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that adds two numbers"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "reverse",
+"variant": "live settings",
+"good": "\\[::-1\\]|reversed",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that reverses a word"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "reverse",
+"variant": "live settings",
+"good": "\\[::-1\\]|reversed",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that reverses a word"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "reverse",
+"variant": "live settings",
+"good": "\\[::-1\\]|reversed",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that reverses a word"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "reverse",
+"variant": "live settings",
+"good": "\\[::-1\\]|reversed",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that reverses a word"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "reverse",
+"variant": "live settings",
+"good": "\\[::-1\\]|reversed",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that reverses a word"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "reverse",
+"variant": "live settings",
+"good": "\\[::-1\\]|reversed",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that reverses a word"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "largest",
+"variant": "live settings",
+"good": "max|>",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that finds the largest number in a list"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "largest",
+"variant": "live settings",
+"good": "max|>",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that finds the largest number in a list"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "largest",
+"variant": "live settings",
+"good": "max|>",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that finds the largest number in a list"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "largest",
+"variant": "live settings",
+"good": "max|>",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that finds the largest number in a list"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "largest",
+"variant": "live settings",
+"good": "max|>",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that finds the largest number in a list"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "largest",
+"variant": "live settings",
+"good": "max|>",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that finds the largest number in a list"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "times",
+"variant": "live settings",
+"good": "7",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that prints the 7 times table"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "times",
+"variant": "live settings",
+"good": "7",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that prints the 7 times table"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "times",
+"variant": "live settings",
+"good": "7",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that prints the 7 times table"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "times",
+"variant": "live settings",
+"good": "7",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that prints the 7 times table"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "times",
+"variant": "live settings",
+"good": "7",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that prints the 7 times table"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "times",
+"variant": "live settings",
+"good": "7",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that prints the 7 times table"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "words",
+"variant": "live settings",
+"good": "split\\(",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that counts the words in a file"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "words",
+"variant": "live settings",
+"good": "split\\(",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that counts the words in a file"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "words",
+"variant": "live settings",
+"good": "split\\(",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that counts the words in a file"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "words",
+"variant": "live settings",
+"good": "split\\(",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that counts the words in a file"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "words",
+"variant": "live settings",
+"good": "split\\(",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that counts the words in a file"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "words",
+"variant": "live settings",
+"good": "split\\(",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that counts the words in a file"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+}
+]

@@ -14,6 +14,7 @@ import codecs
 import json
 import re
 from collections import deque
+from itertools import takewhile
 from typing import Callable, Iterable, Iterator
 
 import torch
@@ -38,6 +39,8 @@ REPEATED_CALL = "You already made this call. Use its result above."
 # Code may repeat a line more often, but not endlessly: replies also open a fence and never close it.
 REPEAT_CHARS, REPEAT_LIMIT, REPEAT_LIMIT_IN_CODE = 30, 3, 8
 GROUP_LIMIT, GROUP_LIMIT_IN_CODE = 12, 24
+# A table of 24 rows or more that starts six times or more, on average, with the same first cell
+TABLE_ROWS, TABLE_REPEATS = 24, 6
 
 
 def is_circling(text: str) -> bool:
@@ -51,6 +54,10 @@ def is_circling(text: str) -> bool:
         group = lines[-size:]
         if lines[-size * times:] == group * times and re.search(r"[^\W_]", "".join(group)):
             return True
+    if last.startswith("|") and not in_code:
+        rows = list(takewhile(lambda line: line.startswith("|"), reversed(lines)))
+        first_cells = {row.strip("|").split("|")[0].strip() for row in rows}
+        return len(rows) >= TABLE_ROWS and len(first_cells) * TABLE_REPEATS <= len(rows)
     if len(last) < REPEAT_CHARS or last.startswith("|"):
         return False
     return lines.count(last) >= (REPEAT_LIMIT_IN_CODE if in_code else REPEAT_LIMIT)
