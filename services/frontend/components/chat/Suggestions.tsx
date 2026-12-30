@@ -9,7 +9,12 @@ import type { ReplyOptions } from '@/hooks/useReply';
  *  Only suggest what the model gets right every time: try it with modal/code_requests.json first.
  *  The exact words matter. A long prompt gets a shorter label, because the button has little room. */
 const SUGGESTIONS: { icon: typeof Code2; prompt: string; label?: string; options?: Partial<ReplyOptions> }[] = [
-  { icon: CookingPot, prompt: 'How do I make masala chai for six?', options: { search: true } },
+  {
+    icon: CookingPot,
+    label: 'How do I make masala chai?',
+    prompt: 'Masala chai recipe with spices, quantities and steps',
+    options: { search: true },
+  },
   { icon: CloudRain, prompt: 'What is the weather in Mumbai today?' },
   {
     icon: Code2,
