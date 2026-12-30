@@ -69,17 +69,17 @@ def test_gate_file_of_the_next_round(tmp_path):
     assert checks["General knowledge (MMLU)"]["next"] == 37.5 and checks["Tasks that need several tools"]["next"] == 50.0
     assert len(checks) == 4, "a check without a score is not shown"
     v = data["verdict"][0]
-    assert (v["round"], v["better"], v["compared"]) == ("The next round", 2, 2) and v["decision"].startswith("It failed")
-    assert "clearly better on 0, clearly worse on 1 and too close to call on 1 of 2" in v["march"]
-    assert data["skill"][-1]["step"] == "Next round" and data["skill"][-1]["ARC-Easy_chat"] is None
+    assert (v["round"], v["better"], v["compared"]) == ("The round from March", 2, 2) and v["decision"].startswith("It failed")
+    assert "clearly better on 0 and clearly worse on 1 of 2" in v["march"]
+    assert data["skill"][-1]["step"] == "Round from March" and data["skill"][-1]["science_text"] is None
 
 
 def test_the_next_round_joins_the_knowledge_test(tmp_path):
     tasks = {t: {"chat": {"passed": 200, "total": 400}, "cloze": {"passed": 240, "total": 400}} for t in ("ARC-Easy", "ARC-Challenge", "MMLU")}
     gate = {"decision": "passed", "detail": {"ARC": {"questions": 800, "new": 400, "old": 190}}}
     _, data = gsm8k(tmp_path, gate, {"tag": "d24-sft-next", "tasks": tasks})
-    assert data["skill"][-1]["ARC-Easy_chat"] == 50.0 and data["skill"][-1]["ARC-Easy_knows"] == 60.0
-    assert not any("together" in r["check"] for r in data["checks"]), "the same questions are not counted twice"
+    assert data["skill"][-1]["science_chat"] == 50.0 and data["skill"][-1]["science_text"] == 60.0
+    assert [r["check"] for r in data["checks"]] == ["General knowledge (MMLU)", "Science, easy and hard (ARC)"], "nothing is counted twice"
 
 
 def test_a_note_in_the_gate_file_is_shown_and_round_6_keeps_its_fullest_run(tmp_path):
@@ -87,6 +87,12 @@ def test_a_note_in_the_gate_file_is_shown_and_round_6_keeps_its_fullest_run(tmp_
     _, data = gsm8k(tmp_path, {"decision": "pending", "pairs": {"GSM8K": {"r6": 0.0275, "r7": 0.0325}}}, gate)
     assert data["checks"][0]["r6"] == 2.8 and data["checks"][0]["next"] == 2.9
     assert data["verdict"][0]["decision"].endswith("This was a short run.")
+
+
+def test_a_gain_the_training_job_proved_counts_as_clear(tmp_path):
+    gate = {"decision": "failed", "checks": {"MMLU": True, "agent": False}, "detail": {"MMLU": {"questions": 400, "new": 138, "old": 109}}}
+    _, data = gsm8k(tmp_path, gate)
+    assert data["verdict"][0]["better"] == 1 and data["verdict"][0]["decision"].startswith("It failed 1 of the 2 checks")
 
 
 def test_rescored_file_wins_and_old_rules_are_named(tmp_path):

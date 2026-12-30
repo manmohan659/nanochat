@@ -37,10 +37,9 @@ ROUNDS = [
     ("Round 6", 32, 33, "Extra reasoning practice. This is the live model."),
 ]
 NEXT = {"r7": ("Round 7", "Taught thinking and tools together."),
-        "next": ("Next round", "Starts again from the March model, with chat, knowledge and maths practice mixed back in.")}
+        "next": ("Round from March", "Started again from the March model, with chat, knowledge and maths practice mixed back in.")}
 # Knowledge test of 29 December 2026 (modal/diagnose.py). Right answers out of 400 on ARC-Easy, ARC-Challenge and
 # MMLU: first when asked in chat, then when the text of each answer is scored.
-SKILL_TESTS = ("ARC-Easy", "ARC-Challenge", "MMLU")
 SKILL = [("March", (262, 201, 145), (261, 145, 111)), ("Round 4", (94, 94, 102), (248, 137, 124)),
          ("Round 5", (97, 85, 106), (250, 140, 125)), ("Round 6", (96, 94, 109), (244, 141, 123)),
          ("Round 7", (115, 108, 101), (223, 139, 116))]
@@ -63,8 +62,8 @@ TESTS = [
 ]
 # Key in comparison.json or gate.json, name, number of questions. In comparison.json the 400-question tests are fractions.
 CHECKS = [("GSM8K", "School maths (GSM8K)", 400), ("MMLU", "General knowledge (MMLU)", 400),
-          ("ARC-Easy", "Easy science (ARC-Easy)", 400), ("ARC-Challenge", "Hard science (ARC-Challenge)", 400),
-          ("ARC", "Both science tests together (ARC)", 800),
+          ("ARC-Easy", "", 400), ("ARC-Challenge", "", 400),  # shown together as ARC
+          ("ARC", "Science, easy and hard (ARC)", 800),
           ("probes", "Thinking and using a tool", 10), ("agent_joint", "Tasks that need several tools", 100),
           ("extra_probes", "Mistakes seen on the live site", None),
           ("recall_2000", "Finding a fact in 2,000 tokens", 10), ("recall_4000", "Finding a fact in 4,000 tokens", 10),
@@ -201,28 +200,41 @@ def training_checks(runs: list[dict]) -> dict[str, dict[str, tuple[int, int]]]:
                 if column == "r6" and old and old[1] > score[1]:
                     continue  # round 6 never changes, so its fullest run is the best one
                 found[key][column] = score
-    if "next" in found.get("ARC-Easy", {}):
-        found.pop("ARC", None)  # the same questions, already shown one test at a time
+    easy, hard = found.pop("ARC-Easy", {}), found.pop("ARC-Challenge", {})
+    for column in COLUMNS:
+        both = pool_science({t: s[column] for t, s in (("ARC-Easy", easy), ("ARC-Challenge", hard)) if column in s})
+        if both:
+            found.setdefault("ARC", {}).setdefault(column, both["ARC"])
     return found
 
 
+def pool_science(scores: dict) -> dict:
+    """Put the two science tests together, because the next round's report gives only their sum."""
+    pooled = {t: s for t, s in scores.items() if not t.startswith("ARC-")}
+    if "ARC-Easy" in scores and "ARC-Challenge" in scores:
+        pooled["ARC"] = tuple(a + b for a, b in zip(scores["ARC-Easy"], scores["ARC-Challenge"]))
+    return pooled
+
+
 def skill_rows(runs: list[dict], checks: dict) -> list[dict]:
-    """The knowledge test over time. The next round is added once it has a score."""
-    steps = [(name, {t: (n, 400) for t, n in zip(SKILL_TESTS, chat)}, {t: (n, 400) for t, n in zip(SKILL_TESTS, knows)})
-             for name, chat, knows in SKILL]
-    chat = {t: checks[t]["next"] for t in SKILL_TESTS if "next" in checks.get(t, {})}
+    """The knowledge test over time: science (ARC-Easy and ARC-Challenge together) and general knowledge (MMLU)."""
+    pooled = lambda easy, hard, general: {"ARC": (easy + hard, 800), "MMLU": (general, 400)}
+    steps = [(name, pooled(*chat), pooled(*knows)) for name, chat, knows in SKILL]
+    chat = {t: checks[t]["next"] for t in ("ARC", "MMLU") if "next" in checks.get(t, {})}
     if chat:
         full = [r["skill"][1] for r in runs if r.get("skill", ("",))[0] == "next"]
-        steps.append((NEXT["next"][0], chat, {t: m["cloze"] for t, m in (full[-1] if full else {}).items() if "cloze" in m}))
+        cloze = {t: m["cloze"] for t, m in (full[-1] if full else {}).items() if "cloze" in m}
+        steps.append((NEXT["next"][0], chat, pool_science(cloze)))
     share = lambda score: round(100 * score[0] / score[1], 1) if score else None
-    return [{"step": name, **{f"{t}_chat": share(chat.get(t)) for t in SKILL_TESTS},
-             **{f"{t}_knows": share(knows.get(t)) for t in SKILL_TESTS}} for name, chat, knows in steps]
+    return [{"step": name, "science_chat": share(chat.get("ARC")), "science_text": share(knows.get("ARC")),
+             "general_chat": share(chat.get("MMLU")), "general_text": share(knows.get("MMLU"))} for name, chat, knows in steps]
 
 
-def compare(pairs: list[tuple]) -> tuple[int, int, int]:
-    """How many of the (old, new) scores are clearly better, clearly worse (ranges that do not overlap), or close."""
+def compare(pairs: list[tuple], proven: tuple = ()) -> tuple[int, int, int]:
+    """How many of the (old, new) scores are clearly better, clearly worse, or close. Clearly means that the ranges
+    do not overlap, or that the training job's own test, question by question, showed a gain."""
     ranges = [(interval(*old), interval(*new)) for old, new in pairs]
-    better = sum(new[0] > old[1] for old, new in ranges)
+    better = sum(new[0] > old[1] or pair in proven for (old, new), pair in zip(ranges, pairs))
     worse = sum(new[1] < old[0] for old, new in ranges)
     return better, worse, len(pairs) - better - worse
 
@@ -233,16 +245,22 @@ def verdict(tables: list[dict], checks: dict, runs: list[dict]) -> list[dict]:
         pairs = [(t["r6"], t[column]) for t in tables if "r6" in t and column in t]
         if not pairs:
             continue
-        better, worse, close = compare(pairs)
-        march = dict(zip(SKILL_TESTS, ((n, 400) for n in SKILL[0][1])))
-        march["ARC"] = (sum(SKILL[0][1][:2]), 800)
+        gates = [r["checks"] for r in runs if "detail" in r and isinstance(r.get("checks"), dict)] if column == "next" else []
+        proven = tuple((checks[t]["r6"], checks[t][column]) for t in ("ARC", "MMLU")
+                       if gates and gates[-1].get(t) and {"r6", column} <= checks.get(t, {}).keys())
+        better, worse, close = compare(pairs, proven)
+        march = {"ARC": (sum(SKILL[0][1][:2]), 800), "MMLU": (SKILL[0][1][2], 400)}
         up, down, near = compare([(march[t], checks[t][column]) for t in march if column in checks.get(t, {})])
         decision = [(r["decision"], r.get("note", "")) for r in runs if r.get("decision") in DECISIONS
                     and any(column in scores for scores in r.get("check_scores", {}).values())]
-        return [{"round": "The next round" if column == "next" else NEXT[column][0], "better": better, "worse": worse, "close": close, "compared": len(pairs),
-                 "march": f"Against the March model it is clearly better on {up}, clearly worse on {down} and too close to call on "
-                          f"{near} of {up + down + near} knowledge tests." if up + down + near else "",
-                 "decision": " ".join([DECISIONS[decision[-1][0]], decision[-1][1]]).strip() if decision else ""}]
+        failed = sum(v is False for v in gates[-1].values()) if gates else 0
+        result = "" if not decision else DECISIONS[decision[-1][0]] if not failed else (
+            f"It failed {failed} of the {len(gates[-1])} checks that were set before training, so it does not replace round 6.")
+        return [{"round": "The round from March" if column == "next" else NEXT[column][0], "better": better, "worse": worse, "close": close, "compared": len(pairs),
+                 "march": "" if not up + down + near else
+                          f"Against the March model it is clearly better on {up} and clearly worse on {down} of {up + down + near} knowledge tests."
+                          if up + down else "It is not clearly better or worse than the March model on the knowledge tests.",
+                 "decision": f"{result} {decision[-1][1]}".strip() if decision else ""}]
     return []
 
 
