@@ -115,6 +115,7 @@ def generate_reply(
     earlier_calls: Iterable[str] = (),
     min_p: float = 0.0,
     repeat_penalty: float = 1.0,
+    say_result: Callable[[str], tuple[str, bool]] | None = None,
 ) -> Iterator[tuple[str, str]]:
     """Yield ("text", piece) as the reply grows, then one ("done", reason).
 
@@ -126,6 +127,9 @@ def generate_reply(
     earlier_calls are the payloads of calls the prompt already holds with their
     results; they count towards max_tool_calls. With max_tool_calls=1 there is no
     second step, for checkpoints that never saw one in training; 0 allows no tools.
+
+    say_result gives, for the payload of a call the model made in its answer, the result in
+    words to add after it, and whether that is the end of the reply.
 
     answer_budget is the most the answer may use. answer_reserve is the part that
     long tool results must leave free; the answer also gets what is left over.
@@ -147,8 +151,8 @@ def generate_reply(
             return b""
 
     # One token can end in the middle of a character: Hindi letters take three bytes.
-    # Keep the first bytes until the rest arrives, or the reader sees broken characters.
-    utf8 = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    # Keep the first bytes until the rest arrives, or the reader sees broken characters. Bytes that never become one are dropped.
+    utf8 = codecs.getincrementaldecoder("utf-8")(errors="ignore")
 
     logits = feed(tokens)
     calls = [call_key(payload) for payload in earlier_calls]
@@ -245,3 +249,16 @@ def generate_reply(
         utf8.reset()
         yield "text", decode_bytes(result_ids).decode("utf-8", errors="replace")
         text, since_tool, thinking_before = "", 0, thinking
+        if say_result and not thinking:
+            said, finished = say_result(payload)
+            if said:
+                yield "text", said
+            if finished:
+                yield "done", "stop"
+                return
+            said_ids = tokenizer.encode(said) if said else []
+            if cache.pos + len(said_ids) > capacity:
+                yield "done", "context"
+                return
+            if said_ids:
+                logits = feed(said_ids)

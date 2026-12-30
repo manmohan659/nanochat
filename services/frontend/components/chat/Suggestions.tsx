@@ -10,7 +10,7 @@ import type { ReplyOptions } from '@/hooks/useReply';
 const SUGGESTIONS: { icon: typeof Code2; prompt: string; options?: Partial<ReplyOptions> }[] = [
   { icon: CookingPot, prompt: 'How do I make masala chai for six?', options: { search: true } },
   { icon: CloudRain, prompt: 'What is the weather in Mumbai today?' },
-  { icon: Code2, prompt: 'Write Python that prints 10 Fibonacci numbers' },
+  { icon: Code2, prompt: 'Write Python that counts the words in a file' },
 ];
 
 export default function Suggestions({ onPick }: { onPick: (prompt: string, options?: Partial<ReplyOptions>) => void }) {

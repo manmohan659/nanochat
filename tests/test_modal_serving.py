@@ -173,6 +173,28 @@ def test_characters_of_several_bytes_arrive_whole(tokenizer):
     assert run(ScriptedModel(tokenizer, script), tokenizer, [1], **options) == (script, "stop")
 
 
+def test_the_result_of_the_models_own_sum_is_written_in_words(serve, tokenizer):
+    # r6 copied the raw result into its answer until the loop guard stopped it without one
+    call = '<|python_start|>{"tool":"calculator","arguments":{"expression":"2400*0.18"}}<|python_end|>'
+    model = ScriptedModel(tokenizer, "Let me see. " + call, then={"= 432": "So 432."})
+    text, done = post(serve, tokenizer, model, chat("Tell me the discount"), search_output={"value": 432.0})
+    assert text.endswith("<|output_end|>2400×0.18 = 432\n\nSo 432.")
+    assert done["finish_reason"] == "stop"
+
+
+def test_the_models_own_search_ends_the_reply_with_what_it_found(serve, tokenizer):
+    call = '<|python_start|>{"tool":"web_search","arguments":{"query":"mundu"}}<|python_end|>'
+    model = ScriptedModel(tokenizer, call, then={"a fact": "Source: made up."})
+    text, done = post(serve, tokenizer, model, chat("Tell me the outfit"))
+    assert text.endswith("Here's what I found: a fact\n\n") and done["finish_reason"] == "stop"
+
+
+def test_bytes_that_are_no_character_are_dropped(tokenizer):
+    model = ScriptedModel(tokenizer, "ab")
+    model.queue = [ord("a"), 0xE0, ord("b")]
+    assert run(model, tokenizer, [1])[0] == "ab"
+
+
 def test_a_half_character_does_not_spoil_what_the_server_adds(tokenizer):
     # Three-byte letters: the thinking budget runs out inside the second one.
     model = ScriptedModel(tokenizer, "<think>" + "न" * 50, then={"</think>": "ठीक है"})
@@ -407,15 +429,15 @@ def test_endpoint_long_think_reply_ends_naturally(serve, tokenizer):
     assert done == {"done": True, "finish_reason": "stop"}
 
 
-def test_endpoint_keeps_system_prompt_and_search_result_in_long_conversations(serve, tokenizer):
+def test_endpoint_keeps_system_prompt_and_search_result_in_long_conversations(serve, special_tokenizer):
     messages = [{"role": r, "content": f"{i} " + "x" * 900} for i in range(20) for r in ("user", "assistant")]
     messages[0]["content"] = f"{SYSTEM}\n\n{messages[0]['content']}"
     messages.append({"role": "user", "content": "who won?"})
-    model = ScriptedModel(tokenizer, "Done.")
-    text, done = post(serve, tokenizer, model, {
+    model = ScriptedModel(special_tokenizer, "Done.")
+    text, done = post(serve, special_tokenizer, model, {
         "messages": messages, "system_prompt": SYSTEM, "max_tokens": 2048, "thinking_max_tokens": 4096,
     }, search=(True, "who won 2026"))
-    prompt = tokenizer.decode(model.prompt)
+    prompt = special_tokenizer.decode(model.prompt)
     assert prompt.startswith(f"<|bos|><|user_start|>{SYSTEM}\n\n")
     assert "<|user_start|>who won?<|user_end|>" in prompt and prompt.endswith("Here's what I found: a fact\n\n")
     assert len(model.prompt) + 2048 + 4096 <= 16384
@@ -956,3 +978,66 @@ def test_endpoint_lets_a_browsing_checkpoint_search_open_and_answer(serve, speci
     text, done = post(serve, tok, model, ask("samosa price?"), search=(True, "x"), browse=True, reader=pages, search_output=server_results)
     assert done["finish_reason"] == "stop" and text.endswith("They cost 20 rupees.")
     assert pages.read_calls == [("https://a.com/1", "price")] and len(seen) == 2
+
+
+# ---- Follow-up questions ---------------------------------------------------------
+
+def chat(*texts, **extra):
+    messages = [{"role": ("user", "assistant")[i % 2], "content": t} for i, t in enumerate(texts)]
+    messages[0]["content"] = SYSTEM + "\n\n" + messages[0]["content"]
+    return {"messages": messages, "system_prompt": SYSTEM, "max_tokens": 200, "local_date": "2026-12-30", **extra}
+
+
+OUTFIT = "what's a traditional outfit for Kerala"
+KERALA_CHAT = ("Hey, can you like what's a traditional outfit for Kerala?", "I cannot search the web.", "How about now?")
+
+
+def test_endpoint_searches_what_a_follow_up_means(serve, tokenizer, special_tokenizer):
+    # Up to r6 the search result is the whole reply. Later checkpoints write on from it.
+    seen, model = [], ScriptedModel(tokenizer, "Source: made up.")
+    text, _ = post(serve, tokenizer, model, chat(*KERALA_CHAT, force_web_search=True), tools_seen=seen)
+    assert seen == [("web_search", {"query": OUTFIT, "top_k": 1})]
+    assert text.endswith("Here's what I found: a fact\n\n") and model.prompt is None
+    model = ScriptedModel(special_tokenizer, "It is the mundu.")
+    text, _ = post(serve, special_tokenizer, model, chat(*KERALA_CHAT, force_web_search=True))
+    assert text.endswith("It is the mundu.")
+    prompt = special_tokenizer.decode(model.prompt)
+    assert "How about now" not in prompt and prompt.count("traditional outfit for Kerala") >= 2
+    # The first message starts with "Hey", which must not switch the search off
+    seen.clear()
+    post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat(KERALA_CHAT[0], force_web_search=True), tools_seen=seen)
+    assert seen == [("web_search", {"query": OUTFIT, "top_k": 1})]
+
+
+def test_endpoint_does_not_search_for_a_follow_up_to_nothing(serve, tokenizer):
+    seen = []
+    post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat("hi", "Hello!", "How about now?", force_web_search=True), tools_seen=seen)
+    post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat(KERALA_CHAT[0], "Mundu.", "make it shorter", force_web_search=True), tools_seen=seen)
+    assert seen == []
+
+
+def test_endpoint_searches_when_the_model_says_it_cannot(serve, tokenizer, monkeypatch):
+    refusal, seen = "I'm sorry, but I can't search the web. Sorry.", []
+
+    class Refuses(ScriptedModel):
+        def __call__(self, idx, **kwargs):
+            if idx.shape[1] > 1:  # a new prompt: refuse the first, answer from the result in the second
+                fed = tokenizer.decode(idx[0].tolist())
+                self.queue = tokenizer.encode("It is the mundu." if "a fact" in fed else refusal)
+            return super().__call__(idx, **kwargs)
+
+    text, done = post(serve, tokenizer, Refuses(tokenizer, ""), chat(KERALA_CHAT[0]), reader=Pages(), tools_seen=seen)
+    assert seen == [("web_search", {"query": OUTFIT, "top_k": 1})]
+    assert "sorry" not in text and text.endswith("a fact\n\n") and done["finish_reason"] == "stop"
+    # Without a search key, or when asked about itself, the model's words stand
+    assert post(serve, tokenizer, ScriptedModel(tokenizer, refusal), chat(KERALA_CHAT[0]))[0] == refusal
+    assert post(serve, tokenizer, ScriptedModel(tokenizer, refusal), chat("Can you search the web?"), reader=Pages())[0] == refusal
+
+
+def test_endpoint_looks_up_more_about_a_person(serve, tokenizer):
+    seen = []
+    post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat("Who is Narendra Modi?", "The prime minister.", "tell me more about him"), tools_seen=seen)
+    assert seen == [("web_search", {"query": "tell me more about Narendra Modi", "top_k": 1})]
+    seen.clear()
+    post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat("Who made you?", "Manmohan Sharma.", "tell me more about him", force_web_search=True), tools_seen=seen)
+    assert seen == []

@@ -152,7 +152,8 @@ _IDENTITY_VETO_PATTERNS = [
     # capability / tooling questions (not factual queries)
     r"\bwhat\s+(?:tools|abilities|capabilities|languages|skills|features)\s+(?:do\s+)?you\s+(?:have|support|speak|offer|provide)\b",
     r"\bwhat\s+(?:can|could)\s+you\s+(?:do|help\s+(?:me\s+)?with)\b",
-    r"\bcan\s+you\s+(?:search|do|use|access|help)\b",
+    r"\bcan\s+you\s+(?:do|help)\b",
+    r"\bcan\s+you\s+(?:search|browse|use|access)(?:\s+(?:for\s+things|(?:the\s+)?(?:web|internet|tools?|google)|online))*\s*[?.!]*\s*$",
     r"\bwhat\s+are\s+you\s+(?:good\s+at|capable\s+of|able\s+to\s+do)\b",
     r"\bhow\s+do\s+you\s+work\b",
     # greetings & social
@@ -269,8 +270,8 @@ _FOLLOWUP_PATTERNS = re.compile(
 
 # Time phrases ("this week", "what time is it in ...") are not references to an earlier subject.
 _PRONOUN_RX = re.compile(
-    r"\b(him|her|it(?!\s+(?:in|at|today|now)\b)|them|this(?!\s+(?:week|month|year|morning|afternoon|evening|weekend)\b)"
-    r"|that|he|she|they|his|hers|their|its)\b", re.IGNORECASE,
+    r"\b(him|her|it(?!\s+(?:in|at|today|now)\b)|them|(?:this|that)(?=\s*[?.!,]*$|\s+(?:one|person|place|company)\b)"
+    r"|he|she|they|his|hers|their|its)\b", re.IGNORECASE,
 )
 
 # Extract proper-noun phrases (one-or-more Capitalized tokens in a row)

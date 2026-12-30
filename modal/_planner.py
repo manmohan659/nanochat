@@ -102,6 +102,8 @@ def calculation_text(expression: str, value: Any) -> str:
     """The finished sum. The model often miscopies long numbers, so the server writes it."""
     percent = re.fullmatch(r"percent\(([\d.]+),([\d.]+)\)", expression)
     left = f"{percent[2]}% of {percent[1]}" if percent else expression.replace("*", "×")
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
     return f"{left} = {value:,}"
 
 
@@ -144,6 +146,16 @@ def shorten(text: str, limit: int = 600) -> str:
         return text
     ends = [m.end() for m in re.finditer(r"[.!?।](?=\s)", text[:limit + 1]) if m.end() >= limit // 3]
     return text[:ends[-1]] if ends else text[:limit].rsplit(None, 1)[0] + "…"
+
+
+def say_call(call: Call, output: dict) -> str:
+    """The result of a call the model made itself, in words. Empty for a call that makes no sense."""
+    arguments = call["arguments"]
+    if call["tool"] == "web_search" and isinstance(arguments.get("query"), str):
+        return "Here's what I found: " + _finding(call, output) + "\n\n"
+    if call["tool"] == "calculator" and isinstance(arguments.get("expression"), str) and output.get("value") is not None:
+        return _finding(call, output) + "\n\n"
+    return ""
 
 
 def _finding(call: Call, output: dict) -> str:
