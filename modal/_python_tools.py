@@ -2,7 +2,9 @@
 For checkpoints trained with upstream nanochat's data only, such as the March chat model.
 
 They know one tool, a calculator inside the sentence: "He has 12-5=" <expression> <result> "7 apples".
-They never saw JSON calls, <think> blocks or a system prompt that explains tools, so they get none.
+The model writes the number itself, and ends such answers with "#### 7".
+They never saw JSON calls, <think> blocks or a system prompt, so they get none. Their own training says
+who they are. Told it again in front of every question, March wrote about itself in emails and sums.
 """
 from __future__ import annotations
 
@@ -10,8 +12,8 @@ import re
 
 _BLOCK_RX = re.compile(r"<\|python_start\|>.*?<\|python_end\|>|<\|output_start\|>.*?<\|output_end\|>|<think>.*?</think>", re.S)
 _LOOKUP_RX = re.compile(r"I'll look that up for you\. ?|Let me calculate that\. ?|I'll read that page\. ?")
-# What chat-api says about tools and thinking, after the sentence that names the assistant
-_TOOL_TALK_RX = re.compile(r" ?You have access to tools:.*?(?:directly and concisely\.|after the closing tag\.)", re.S)
+# What chat-api says about the assistant, its tools and thinking. The time may follow.
+_TOOL_TALK_RX = re.compile(r"(?:You are samosaChaat[^.]*\.)? ?You have access to tools:.*?(?:directly and concisely\.|after the closing tag\.)", re.S)
 _COUNT_RX = re.compile(r"""\s*(['"])([\w ]{1,100})\1\.count\((['"])(\w{1,20})\3\)\s*""")
 
 

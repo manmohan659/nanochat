@@ -1089,15 +1089,17 @@ def python_server(serve, special_tokenizer, model, request, **kwargs):
 
 def test_march_sums_are_worked_out_inside_the_sentence(serve, special_tokenizer):
     class Marked(ScriptedModel):
-        """Its script holds real marker tokens. It drops the token after a sum (#), which the result replaces."""
+        """Its script holds real marker tokens. The token after a sum (#) is dropped when the result is fed."""
         def __init__(self, tokenizer, script):
             super().__init__(tokenizer, "")
             self.queue = tokenizer.encode_reply(script)
 
-    script = "He has 12-5=<|python_start|>12-5<|python_end|># apples, then 7+8=<|python_start|>7+8<|python_end|>#."
+    script = "He has 12-5=<|python_start|>12-5<|python_end|>#7 apples, then 7+8=<|python_start|>7+8<|python_end|>#15.\n#### 15"
     model = Marked(special_tokenizer, script)
     text, done = python_server(serve, special_tokenizer, model, chat("How many apples?"))
     assert text == "He has 12-5=7 apples, then 7+8=15." and done["finish_reason"] == "stop"
+    model = Marked(special_tokenizer, "Tea\n#### How to\nBoil.\n")
+    assert python_server(serve, special_tokenizer, model, chat("x"))[0].strip() == "Tea\n#### How to\nBoil."
     # Something that is no sum gets no result, and never shows its markers
     model = Marked(special_tokenizer, "Ok <|python_start|>import os<|python_end|><|output_start|>junk<|output_end|>done")
     assert python_server(serve, special_tokenizer, model, chat("x"))[0] == "Ok done"
@@ -1112,7 +1114,14 @@ def test_march_sees_no_tool_talk_and_no_old_calls(serve, special_tokenizer):
     assert python_server(serve, special_tokenizer, model, request)[0] == "Ok."
     prompt = special_tokenizer.decode(model.prompt)
     assert "tools" not in prompt and "web_search" not in prompt and "<|output" not in prompt
-    assert "Manmohan Sharma.\n\nWho is he?" in prompt and "Here's what I found: a fact" in prompt
+    assert "<|user_start|>Who is he?" in prompt and "Here's what I found: a fact" in prompt
+
+
+def test_march_is_still_told_the_time():
+    from _python_tools import plain_chat
+    system = "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: x. Otherwise answer directly and concisely. It is Wednesday."
+    assert plain_chat(system, [{"role": "user", "content": system + "\n\nWhat day is it?"}]) == (
+        "It is Wednesday.", [{"role": "user", "content": "It is Wednesday.\n\nWhat day is it?"}])
 
 
 def test_march_replies_end_at_a_search_result(serve, special_tokenizer):

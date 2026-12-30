@@ -180,6 +180,7 @@ def generate_reply(
     written = 0            # tokens sampled in all
     hidden = 0             # tokens of a sum still kept from the reader, at most
     sums = 0
+    held = ""              # line ends and #### of a sum, not shown yet
     since_tool = 0         # tokens sampled since the tool result
 
     while True:
@@ -192,6 +193,8 @@ def generate_reply(
 
         token = sample(logits, temperature, top_k, min_p, repeat_penalty, recent)
         if token in stop_ids:
+            if held.strip("\n# "):
+                yield "text", held
             yield "done", "stop"
             return
 
@@ -206,6 +209,14 @@ def generate_reply(
                 hidden = HIDDEN_LIMIT
             shown = piece if not hidden else ""
             hidden = 0 if piece in (TOOL_END, RESULT_END) else max(0, hidden - 1)
+            # Its last line, "#### 7", is for a scoring script. A heading may start the same way.
+            held += shown
+            shown = ""
+            if re.search(r"(?:^|\n)#### ?-?\$?\d[\d,.]*$", held):
+                yield "done", "stop"
+                return
+            if not re.search(r"\n+#{0,4} ?$|^#{1,4} ?$", held):
+                shown, held = held, ""
         else:
             shown = piece
         if shown:
@@ -217,7 +228,6 @@ def generate_reply(
             ids = tokenizer.encode_reply(RESULT_START + result + RESULT_END) if result else []
             if ids and cache.pos + len(ids) <= capacity:
                 logits = feed(ids)
-                yield "text", result
         opened, closed = text.rfind(OPEN_THINK_TAG), text.rfind(CLOSE_THINK_TAG)
         thinking = thinking_before if opened == closed else opened > closed  # equal: neither is there
 
