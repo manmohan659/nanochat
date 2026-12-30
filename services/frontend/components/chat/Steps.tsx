@@ -91,7 +91,8 @@ const TOOL_WORDS: Record<string, { icon: typeof Brain; running: string; done: st
   calculator: { icon: Calculator, running: 'Calculating', done: 'Calculated', failed: 'Calculation failed' },
 };
 
-export function ToolRow({ step }: { step: ToolStep }) {
+/** `reply` is the text after the step: a summary that it repeats is not shown twice. */
+export function ToolRow({ step, reply }: { step: ToolStep; reply: string }) {
   const [open, setOpen] = useState(false);
   const words = TOOL_WORDS[step.name] ?? {
     icon: Wrench, running: `Using ${step.name}`, done: `Used ${step.name}`, failed: `${step.name} failed`,
@@ -113,7 +114,7 @@ export function ToolRow({ step }: { step: ToolStep }) {
           <b className="text-xl font-semibold tabular-nums [font-family:var(--display)]">{step.answer}</b>
         </div>
       )}
-      {step.name === 'web_search' && step.answer && (
+      {step.name === 'web_search' && step.answer && !reply.includes(step.answer.trim().slice(0, 60)) && (
         <div className="my-3 rounded-xl border border-line bg-panel px-4 py-3 text-sm leading-6">
           <div className="mb-1 text-xs text-muted">Search summary</div>
           {step.answer}

@@ -304,7 +304,7 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHow do I make masala chai for six?"
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nMasala chai recipe with spices, quantities and steps"
     }
    ],
    "temperature": 0.4,

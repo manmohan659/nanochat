@@ -381,6 +381,9 @@ class MockSearchBackend:
         rows = self.canned_results.get(normalized, [])
         return [SearchHit(**row) for row in rows[:top_k]]
 
+SUMMARY_SOURCES = 3  # pages listed under a search summary, by title only
+
+
 class TavilySearchBackend:
     """LLM-optimized web search via Tavily. Falls back silently on errors."""
     def __init__(self, api_key: str | None = None, timeout: float = 15.0, summary: bool = True):
@@ -398,7 +401,8 @@ class TavilySearchBackend:
                 json={
                     'api_key': self.api_key,
                     'query': query,
-                    'max_results': max(1, min(int(top_k), 8)),
+                    # One result means the summary. Its sources are for the reader, and cost no more.
+                    'max_results': SUMMARY_SOURCES if self.summary and top_k == 1 else max(1, min(int(top_k), 8)),
                     'include_answer': self.summary,
                     'include_raw_content': False,
                     'search_depth': 'advanced',
@@ -419,6 +423,9 @@ class TavilySearchBackend:
                 title='Tavily direct answer',
                 snippet=direct_answer,
             ))
+        if direct_answer and top_k == 1:
+            pages = data.get('results', [])[:SUMMARY_SOURCES]
+            return hits + [SearchHit(url=h.get('url', ''), title=h.get('title', '')) for h in pages]
         for h in data.get('results', [])[: max(0, top_k - (1 if direct_answer else 0))]:
             hits.append(SearchHit(
                 url=h.get('url', ''),
@@ -533,7 +540,7 @@ class WebSearchTool(BaseTool):
             hits = self.search_backend.search(query, top_k)
 
         results = []
-        for hit in hits[:top_k]:
+        for hit in hits:  # the backend keeps to top_k, apart from a summary's sources
             entry: dict[str, Any] = {"url": hit.url}
             if hit.title:
                 entry["title"] = hit.title
