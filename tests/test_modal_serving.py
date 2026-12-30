@@ -1075,3 +1075,54 @@ def test_endpoint_keeps_the_users_own_people_out_of_searches(serve, tokenizer, q
     assert seen == []
     post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat(*talk, force_web_search=True), reader=Pages(), tools_seen=seen)
     assert len(seen) == 1  # the button is the user's own choice
+
+
+# ---- The March chat model: upstream's own tool format -----------------------------
+
+def python_server(serve, special_tokenizer, model, request, **kwargs):
+    serve.Inference.python_tools = True
+    try:
+        return post(serve, special_tokenizer, model, request, **kwargs)
+    finally:
+        serve.Inference.python_tools = False
+
+
+def test_march_sums_are_worked_out_inside_the_sentence(serve, special_tokenizer):
+    class Marked(ScriptedModel):
+        """Its script holds real marker tokens. It drops the token after a sum (#), which the result replaces."""
+        def __init__(self, tokenizer, script):
+            super().__init__(tokenizer, "")
+            self.queue = tokenizer.encode_reply(script)
+
+    script = "He has 12-5=<|python_start|>12-5<|python_end|># apples, then 7+8=<|python_start|>7+8<|python_end|>#."
+    model = Marked(special_tokenizer, script)
+    text, done = python_server(serve, special_tokenizer, model, chat("How many apples?"))
+    assert text == "He has 12-5=7 apples, then 7+8=15." and done["finish_reason"] == "stop"
+    # Something that is no sum gets no result, and never shows its markers
+    model = Marked(special_tokenizer, "Ok <|python_start|>import os<|python_end|><|output_start|>junk<|output_end|>done")
+    assert python_server(serve, special_tokenizer, model, chat("x"))[0] == "Ok done"
+
+
+def test_march_sees_no_tool_talk_and_no_old_calls(serve, special_tokenizer):
+    long = ("You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may "
+            "change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.")
+    request = chat("Who is he?", "I'll look that up for you. " + CALL + "\nHere's what I found: a fact\n\n", "thanks a lot")
+    request["system_prompt"], request["messages"][0]["content"] = long, long + "\n\nWho is he?"
+    model = ScriptedModel(special_tokenizer, "Ok.")
+    assert python_server(serve, special_tokenizer, model, request)[0] == "Ok."
+    prompt = special_tokenizer.decode(model.prompt)
+    assert "tools" not in prompt and "web_search" not in prompt and "<|output" not in prompt
+    assert "Manmohan Sharma.\n\nWho is he?" in prompt and "Here's what I found: a fact" in prompt
+
+
+def test_march_replies_end_at_a_search_result(serve, special_tokenizer):
+    model = ScriptedModel(special_tokenizer, "Source: made up.")
+    text, _ = python_server(serve, special_tokenizer, model, chat(*KERALA_CHAT, force_web_search=True))
+    assert text.endswith("Here's what I found: a fact\n\n") and model.prompt is None
+
+
+@pytest.mark.parametrize("expression, value", [("12-5", "7"), ("0.5*3", "1.5"), ("20/4", "5"), ("1,000+1", "1001"), ("'strawberry'.count('r')", "3"),
+                                                ("__import__('os')", ""), ("1/0", ""), ("", "")])
+def test_march_sums(expression, value):
+    from _python_tools import python_sum
+    assert python_sum(expression) == value

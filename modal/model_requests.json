@@ -1,0 +1,2492 @@
+[
+{
+"name": "sky",
+"variant": "live settings",
+"good": "scatter",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhy is the sky blue?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "sky",
+"variant": "live settings",
+"good": "scatter",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhy is the sky blue?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "photosynthesis",
+"variant": "live settings",
+"good": "sun",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain photosynthesis to a 10 year old"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "photosynthesis",
+"variant": "live settings",
+"good": "sun",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain photosynthesis to a 10 year old"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "gravity",
+"variant": "live settings",
+"good": "pull",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain gravity to a 10 year old"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "gravity",
+"variant": "live settings",
+"good": "pull",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain gravity to a 10 year old"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "ocean",
+"variant": "live settings",
+"good": "rock|river|mineral",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhy is the ocean salty?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "ocean",
+"variant": "live settings",
+"good": "rock|river|mineral",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhy is the ocean salty?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "vaccines",
+"variant": "live settings",
+"good": "immune",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHow do vaccines work?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "vaccines",
+"variant": "live settings",
+"good": "immune",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHow do vaccines work?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "inflation",
+"variant": "live settings",
+"good": "price",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain inflation in simple words"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "inflation",
+"variant": "live settings",
+"good": "price",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain inflation in simple words"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "moon",
+"variant": "live settings",
+"good": "sun",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhy does the moon change shape?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "moon",
+"variant": "live settings",
+"good": "sun",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhy does the moon change shape?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "apples",
+"variant": "live settings",
+"good": "\\b15\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nRavi has 12 apples, gives away 5 and buys 8 more. How many does he have? Explain step by step."
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "apples",
+"variant": "live settings",
+"good": "\\b15\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nRavi has 12 apples, gives away 5 and buys 8 more. How many does he have? Explain step by step."
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "discount",
+"variant": "live settings",
+"good": "\\b600\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nA shirt costs 800 rupees with 25% off. What do I pay?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "discount",
+"variant": "live settings",
+"good": "\\b600\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nA shirt costs 800 rupees with 25% off. What do I pay?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "train",
+"variant": "live settings",
+"good": "3 hours",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nA train leaves at 9:40 and arrives at 13:05. It stops for 25 minutes on the way. How long is it moving? Explain."
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "train",
+"variant": "live settings",
+"good": "3 hours",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nA train leaves at 9:40 and arrives at 13:05. It stops for 25 minutes on the way. How long is it moving? Explain."
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "pens",
+"variant": "live settings",
+"good": "\\b105\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nIf 3 pens cost 45 rupees, how much do 7 pens cost?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "pens",
+"variant": "live settings",
+"good": "\\b105\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nIf 3 pens cost 45 rupees, how much do 7 pens cost?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "eggs",
+"variant": "live settings",
+"good": "\\b26\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nAsha's hens lay 16 eggs a day. She eats 3 and sells the rest for 2 rupees each. How much does she earn a day?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "eggs",
+"variant": "live settings",
+"good": "\\b26\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nAsha's hens lay 16 eggs a day. She eats 3 and sells the rest for 2 rupees each. How much does she earn a day?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "celsius",
+"variant": "live settings",
+"good": "9/5|1\\.8",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that turns Celsius into Fahrenheit"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "celsius",
+"variant": "live settings",
+"good": "9/5|1\\.8",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that turns Celsius into Fahrenheit"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "words",
+"variant": "live settings",
+"good": "split\\(",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that counts the words in a file"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "words",
+"variant": "live settings",
+"good": "split\\(",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that counts the words in a file"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "reverse",
+"variant": "live settings",
+"good": "\\[::-1\\]|reversed",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that reverses a word"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "reverse",
+"variant": "live settings",
+"good": "\\[::-1\\]|reversed",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that reverses a word"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "poem",
+"variant": "live settings",
+"good": "",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a short poem about the monsoon"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "poem",
+"variant": "live settings",
+"good": "",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a short poem about the monsoon"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "email",
+"variant": "live settings",
+"good": "Friday",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a short email to my manager asking for Friday off"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "email",
+"variant": "live settings",
+"good": "Friday",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a short email to my manager asking for Friday off"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "rice",
+"variant": "live settings",
+"good": "water",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHow do I cook rice?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "rice",
+"variant": "live settings",
+"good": "water",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHow do I cook rice?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "samosa",
+"variant": "live settings",
+"good": "potato",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a guide to making potato samosas at home"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "samosa",
+"variant": "live settings",
+"good": "potato",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a guide to making potato samosas at home"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "rajasthan",
+"variant": "live settings",
+"good": "Jaipur",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nPlan a 7 day trip to Rajasthan, day by day"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "rajasthan",
+"variant": "live settings",
+"good": "Jaipur",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nPlan a 7 day trip to Rajasthan, day by day"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "diwali",
+"variant": "live settings",
+"good": "light",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhat do people do during Diwali?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "diwali",
+"variant": "live settings",
+"good": "light",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhat do people do during Diwali?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "table",
+"variant": "live settings",
+"good": "\\|",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nMake a table comparing tea and coffee"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "table",
+"variant": "live settings",
+"good": "\\|",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nMake a table comparing tea and coffee"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "who are you",
+"variant": "live settings",
+"good": "samosaChaat",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho are you and who made you?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "who are you",
+"variant": "live settings",
+"good": "samosaChaat",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho are you and who made you?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "hello",
+"variant": "live settings",
+"good": "",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nhi"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "hello",
+"variant": "live settings",
+"good": "",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nhi"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "hindi",
+"variant": "live settings",
+"good": "दिल्ली|Delhi",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nभारत की राजधानी क्या है?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "hindi",
+"variant": "live settings",
+"good": "दिल्ली|Delhi",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nभारत की राजधानी क्या है?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "choice",
+"variant": "live settings",
+"good": "Dolphin",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhich of these is a mammal? A) Shark B) Dolphin C) Trout D) Octopus"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "choice",
+"variant": "live settings",
+"good": "Dolphin",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhich of these is a mammal? A) Shark B) Dolphin C) Trout D) Octopus"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "memory",
+"variant": "live settings",
+"good": "Asha",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nMy name is Asha and I am allergic to peanuts."
+},
+{
+"role": "assistant",
+"content": "Nice to meet you, Asha! I'll remember that you are allergic to peanuts."
+},
+{
+"role": "user",
+"content": "What food should I avoid, and what is my name?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "memory",
+"variant": "live settings",
+"good": "Asha",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nMy name is Asha and I am allergic to peanuts."
+},
+{
+"role": "assistant",
+"content": "Nice to meet you, Asha! I'll remember that you are allergic to peanuts."
+},
+{
+"role": "user",
+"content": "What food should I avoid, and what is my name?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "shorter",
+"variant": "live settings",
+"good": "sleep",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain why we need sleep"
+},
+{
+"role": "assistant",
+"content": "Sleep lets the body repair itself and lets the brain store memories. Without it we become tired, forgetful and ill more often."
+},
+{
+"role": "user",
+"content": "make it shorter"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "shorter",
+"variant": "live settings",
+"good": "sleep",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain why we need sleep"
+},
+{
+"role": "assistant",
+"content": "Sleep lets the body repair itself and lets the brain store memories. Without it we become tired, forgetful and ill more often."
+},
+{
+"role": "user",
+"content": "make it shorter"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "think: sky",
+"variant": "live settings",
+"good": "scatter",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.\n\nWhy is the sky blue?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.",
+"local_date": "2026-12-30",
+"thinking_max_tokens": 1024
+}
+},
+{
+"name": "think: sky",
+"variant": "live settings",
+"good": "scatter",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.\n\nWhy is the sky blue?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.",
+"local_date": "2026-12-30",
+"thinking_max_tokens": 1024
+}
+},
+{
+"name": "think: train",
+"variant": "live settings",
+"good": "\\b80\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.\n\nA train travels 60 km in 45 minutes. What is its speed in km per hour?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.",
+"local_date": "2026-12-30",
+"thinking_max_tokens": 1024
+}
+},
+{
+"name": "think: train",
+"variant": "live settings",
+"good": "\\b80\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.\n\nA train travels 60 km in 45 minutes. What is its speed in km per hour?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.",
+"local_date": "2026-12-30",
+"thinking_max_tokens": 1024
+}
+},
+{
+"name": "search: ceo",
+"variant": "live settings",
+"good": "Nadella",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho is the CEO of Microsoft, and what is 18% of 2,400?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "search: ceo",
+"variant": "live settings",
+"good": "Nadella",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho is the CEO of Microsoft, and what is 18% of 2,400?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30"
+}
+},
+{
+"name": "sky",
+"variant": "no repeat penalty",
+"good": "scatter",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhy is the sky blue?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "sky",
+"variant": "no repeat penalty",
+"good": "scatter",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhy is the sky blue?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "photosynthesis",
+"variant": "no repeat penalty",
+"good": "sun",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain photosynthesis to a 10 year old"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "photosynthesis",
+"variant": "no repeat penalty",
+"good": "sun",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain photosynthesis to a 10 year old"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "gravity",
+"variant": "no repeat penalty",
+"good": "pull",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain gravity to a 10 year old"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "gravity",
+"variant": "no repeat penalty",
+"good": "pull",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain gravity to a 10 year old"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "ocean",
+"variant": "no repeat penalty",
+"good": "rock|river|mineral",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhy is the ocean salty?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "ocean",
+"variant": "no repeat penalty",
+"good": "rock|river|mineral",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhy is the ocean salty?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "vaccines",
+"variant": "no repeat penalty",
+"good": "immune",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHow do vaccines work?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "vaccines",
+"variant": "no repeat penalty",
+"good": "immune",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHow do vaccines work?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "inflation",
+"variant": "no repeat penalty",
+"good": "price",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain inflation in simple words"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "inflation",
+"variant": "no repeat penalty",
+"good": "price",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain inflation in simple words"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "moon",
+"variant": "no repeat penalty",
+"good": "sun",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhy does the moon change shape?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "moon",
+"variant": "no repeat penalty",
+"good": "sun",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhy does the moon change shape?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "apples",
+"variant": "no repeat penalty",
+"good": "\\b15\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nRavi has 12 apples, gives away 5 and buys 8 more. How many does he have? Explain step by step."
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "apples",
+"variant": "no repeat penalty",
+"good": "\\b15\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nRavi has 12 apples, gives away 5 and buys 8 more. How many does he have? Explain step by step."
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "discount",
+"variant": "no repeat penalty",
+"good": "\\b600\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nA shirt costs 800 rupees with 25% off. What do I pay?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "discount",
+"variant": "no repeat penalty",
+"good": "\\b600\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nA shirt costs 800 rupees with 25% off. What do I pay?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "train",
+"variant": "no repeat penalty",
+"good": "3 hours",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nA train leaves at 9:40 and arrives at 13:05. It stops for 25 minutes on the way. How long is it moving? Explain."
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "train",
+"variant": "no repeat penalty",
+"good": "3 hours",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nA train leaves at 9:40 and arrives at 13:05. It stops for 25 minutes on the way. How long is it moving? Explain."
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "pens",
+"variant": "no repeat penalty",
+"good": "\\b105\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nIf 3 pens cost 45 rupees, how much do 7 pens cost?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "pens",
+"variant": "no repeat penalty",
+"good": "\\b105\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nIf 3 pens cost 45 rupees, how much do 7 pens cost?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "eggs",
+"variant": "no repeat penalty",
+"good": "\\b26\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nAsha's hens lay 16 eggs a day. She eats 3 and sells the rest for 2 rupees each. How much does she earn a day?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "eggs",
+"variant": "no repeat penalty",
+"good": "\\b26\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nAsha's hens lay 16 eggs a day. She eats 3 and sells the rest for 2 rupees each. How much does she earn a day?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "celsius",
+"variant": "no repeat penalty",
+"good": "9/5|1\\.8",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that turns Celsius into Fahrenheit"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "celsius",
+"variant": "no repeat penalty",
+"good": "9/5|1\\.8",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that turns Celsius into Fahrenheit"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "words",
+"variant": "no repeat penalty",
+"good": "split\\(",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that counts the words in a file"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "words",
+"variant": "no repeat penalty",
+"good": "split\\(",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that counts the words in a file"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "reverse",
+"variant": "no repeat penalty",
+"good": "\\[::-1\\]|reversed",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that reverses a word"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "reverse",
+"variant": "no repeat penalty",
+"good": "\\[::-1\\]|reversed",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that reverses a word"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "poem",
+"variant": "no repeat penalty",
+"good": "",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a short poem about the monsoon"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "poem",
+"variant": "no repeat penalty",
+"good": "",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a short poem about the monsoon"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "email",
+"variant": "no repeat penalty",
+"good": "Friday",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a short email to my manager asking for Friday off"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "email",
+"variant": "no repeat penalty",
+"good": "Friday",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a short email to my manager asking for Friday off"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "rice",
+"variant": "no repeat penalty",
+"good": "water",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHow do I cook rice?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "rice",
+"variant": "no repeat penalty",
+"good": "water",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHow do I cook rice?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "samosa",
+"variant": "no repeat penalty",
+"good": "potato",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a guide to making potato samosas at home"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "samosa",
+"variant": "no repeat penalty",
+"good": "potato",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a guide to making potato samosas at home"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "rajasthan",
+"variant": "no repeat penalty",
+"good": "Jaipur",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nPlan a 7 day trip to Rajasthan, day by day"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "rajasthan",
+"variant": "no repeat penalty",
+"good": "Jaipur",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nPlan a 7 day trip to Rajasthan, day by day"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "diwali",
+"variant": "no repeat penalty",
+"good": "light",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhat do people do during Diwali?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "diwali",
+"variant": "no repeat penalty",
+"good": "light",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhat do people do during Diwali?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "table",
+"variant": "no repeat penalty",
+"good": "\\|",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nMake a table comparing tea and coffee"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "table",
+"variant": "no repeat penalty",
+"good": "\\|",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nMake a table comparing tea and coffee"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "who are you",
+"variant": "no repeat penalty",
+"good": "samosaChaat",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho are you and who made you?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "who are you",
+"variant": "no repeat penalty",
+"good": "samosaChaat",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho are you and who made you?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "hello",
+"variant": "no repeat penalty",
+"good": "",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nhi"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "hello",
+"variant": "no repeat penalty",
+"good": "",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nhi"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "hindi",
+"variant": "no repeat penalty",
+"good": "दिल्ली|Delhi",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nभारत की राजधानी क्या है?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "hindi",
+"variant": "no repeat penalty",
+"good": "दिल्ली|Delhi",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nभारत की राजधानी क्या है?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "choice",
+"variant": "no repeat penalty",
+"good": "Dolphin",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhich of these is a mammal? A) Shark B) Dolphin C) Trout D) Octopus"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "choice",
+"variant": "no repeat penalty",
+"good": "Dolphin",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhich of these is a mammal? A) Shark B) Dolphin C) Trout D) Octopus"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "memory",
+"variant": "no repeat penalty",
+"good": "Asha",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nMy name is Asha and I am allergic to peanuts."
+},
+{
+"role": "assistant",
+"content": "Nice to meet you, Asha! I'll remember that you are allergic to peanuts."
+},
+{
+"role": "user",
+"content": "What food should I avoid, and what is my name?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "memory",
+"variant": "no repeat penalty",
+"good": "Asha",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nMy name is Asha and I am allergic to peanuts."
+},
+{
+"role": "assistant",
+"content": "Nice to meet you, Asha! I'll remember that you are allergic to peanuts."
+},
+{
+"role": "user",
+"content": "What food should I avoid, and what is my name?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "shorter",
+"variant": "no repeat penalty",
+"good": "sleep",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain why we need sleep"
+},
+{
+"role": "assistant",
+"content": "Sleep lets the body repair itself and lets the brain store memories. Without it we become tired, forgetful and ill more often."
+},
+{
+"role": "user",
+"content": "make it shorter"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "shorter",
+"variant": "no repeat penalty",
+"good": "sleep",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nExplain why we need sleep"
+},
+{
+"role": "assistant",
+"content": "Sleep lets the body repair itself and lets the brain store memories. Without it we become tired, forgetful and ill more often."
+},
+{
+"role": "user",
+"content": "make it shorter"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "think: sky",
+"variant": "no repeat penalty",
+"good": "scatter",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.\n\nWhy is the sky blue?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0,
+"thinking_max_tokens": 1024
+}
+},
+{
+"name": "think: sky",
+"variant": "no repeat penalty",
+"good": "scatter",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.\n\nWhy is the sky blue?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0,
+"thinking_max_tokens": 1024
+}
+},
+{
+"name": "think: train",
+"variant": "no repeat penalty",
+"good": "\\b80\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.\n\nA train travels 60 km in 45 minutes. What is its speed in km per hour?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0,
+"thinking_max_tokens": 1024
+}
+},
+{
+"name": "think: train",
+"variant": "no repeat penalty",
+"good": "\\b80\\b",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.\n\nA train travels 60 km in 45 minutes. What is its speed in km per hour?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Think step by step inside <think>...</think> tags, then give your final answer after the closing tag.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0,
+"thinking_max_tokens": 1024
+}
+},
+{
+"name": "search: ceo",
+"variant": "no repeat penalty",
+"good": "Nadella",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho is the CEO of Microsoft, and what is 18% of 2,400?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+},
+{
+"name": "search: ceo",
+"variant": "no repeat penalty",
+"good": "Nadella",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho is the CEO of Microsoft, and what is 18% of 2,400?"
+}
+],
+"temperature": 0.4,
+"max_tokens": 1024,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"repeat_penalty": 1.0
+}
+}
+]
