@@ -956,3 +956,61 @@ def test_endpoint_lets_a_browsing_checkpoint_search_open_and_answer(serve, speci
     text, done = post(serve, tok, model, ask("samosa price?"), search=(True, "x"), browse=True, reader=pages, search_output=server_results)
     assert done["finish_reason"] == "stop" and text.endswith("They cost 20 rupees.")
     assert pages.read_calls == [("https://a.com/1", "price")] and len(seen) == 2
+
+
+# ---- Follow-up questions ---------------------------------------------------------
+
+def chat(*texts, **extra):
+    messages = [{"role": ("user", "assistant")[i % 2], "content": t} for i, t in enumerate(texts)]
+    messages[0]["content"] = SYSTEM + "\n\n" + messages[0]["content"]
+    return {"messages": messages, "system_prompt": SYSTEM, "max_tokens": 200, "local_date": "2026-12-30", **extra}
+
+
+OUTFIT = "what's a traditional outfit for Kerala"
+KERALA_CHAT = ("Hey, can you like what's a traditional outfit for Kerala?", "I cannot search the web.", "How about now?")
+
+
+def test_endpoint_searches_what_a_follow_up_means(serve, tokenizer):
+    seen, model = [], ScriptedModel(tokenizer, "It is the mundu.")
+    text, _ = post(serve, tokenizer, model, chat(*KERALA_CHAT, force_web_search=True), tools_seen=seen)
+    assert seen == [("web_search", {"query": OUTFIT, "top_k": 1})] and text.endswith("It is the mundu.")
+    prompt = tokenizer.decode(model.prompt)
+    assert "How about now" not in prompt and prompt.count("traditional outfit for Kerala") >= 2
+    # The first message starts with "Hey", which must not switch the search off
+    seen.clear()
+    post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat(KERALA_CHAT[0], force_web_search=True), tools_seen=seen)
+    assert seen == [("web_search", {"query": OUTFIT, "top_k": 1})]
+
+
+def test_endpoint_does_not_search_for_a_follow_up_to_nothing(serve, tokenizer):
+    seen = []
+    post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat("hi", "Hello!", "How about now?", force_web_search=True), tools_seen=seen)
+    post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat(KERALA_CHAT[0], "Mundu.", "make it shorter", force_web_search=True), tools_seen=seen)
+    assert seen == []
+
+
+def test_endpoint_searches_when_the_model_says_it_cannot(serve, tokenizer, monkeypatch):
+    refusal, seen = "I'm sorry, but I can't search the web. Sorry.", []
+
+    class Refuses(ScriptedModel):
+        def __call__(self, idx, **kwargs):
+            if idx.shape[1] > 1:  # a new prompt: refuse the first, answer from the result in the second
+                fed = tokenizer.decode(idx[0].tolist())
+                self.queue = tokenizer.encode("It is the mundu." if "a fact" in fed else refusal)
+            return super().__call__(idx, **kwargs)
+
+    text, done = post(serve, tokenizer, Refuses(tokenizer, ""), chat(KERALA_CHAT[0]), reader=Pages(), tools_seen=seen)
+    assert seen == [("web_search", {"query": OUTFIT, "top_k": 1})]
+    assert "sorry" not in text and "a fact" in text and text.endswith("It is the mundu.") and done["finish_reason"] == "stop"
+    # Without a search key, or when asked about itself, the model's words stand
+    assert post(serve, tokenizer, ScriptedModel(tokenizer, refusal), chat(KERALA_CHAT[0]))[0] == refusal
+    assert post(serve, tokenizer, ScriptedModel(tokenizer, refusal), chat("Can you search the web?"), reader=Pages())[0] == refusal
+
+
+def test_endpoint_looks_up_more_about_a_person(serve, tokenizer):
+    seen = []
+    post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat("Who is Narendra Modi?", "The prime minister.", "tell me more about him"), tools_seen=seen)
+    assert seen == [("web_search", {"query": "tell me more about Narendra Modi", "top_k": 1})]
+    seen.clear()
+    post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat("Who made you?", "Manmohan Sharma.", "tell me more about him", force_web_search=True), tools_seen=seen)
+    assert seen == []
