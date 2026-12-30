@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Brain, Calculator, ChevronDown, Globe, Wrench } from 'lucide-react';
+import { BookOpen, Brain, Calculator, ChevronDown, Globe, Wrench } from 'lucide-react';
 import clsx from 'clsx';
 import { Drawing } from './Art';
 import { useLookStore } from '@/store/lookStore';
@@ -87,6 +87,7 @@ function Raw({ title, text }: { title: string; text: string }) {
 
 const TOOL_WORDS: Record<string, { icon: typeof Brain; running: string; done: string; failed: string }> = {
   web_search: { icon: Globe, running: 'Searching the web', done: 'Searched the web', failed: 'Web search failed' },
+  open_page: { icon: BookOpen, running: 'Reading a page', done: 'Read a page', failed: "Couldn't open a page" },
   calculator: { icon: Calculator, running: 'Calculating', done: 'Calculated', failed: 'Calculation failed' },
 };
 

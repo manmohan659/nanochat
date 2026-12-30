@@ -10,7 +10,10 @@ circle. After a refusal it gets one chance to answer from what it has.
 """
 from __future__ import annotations
 
+import codecs
 import json
+import re
+from collections import deque
 from typing import Callable, Iterable, Iterator
 
 import torch
@@ -34,15 +37,33 @@ REPEATED_CALL = "You already made this call. Use its result above."
 # A sentence this long, written word for word this many times, means the model is circling.
 # Code may repeat a line more often, but not endlessly: replies also open a fence and never close it.
 REPEAT_CHARS, REPEAT_LIMIT, REPEAT_LIMIT_IN_CODE = 30, 3, 8
+GROUP_LIMIT, GROUP_LIMIT_IN_CODE = 12, 24
 
 
 def is_circling(text: str) -> bool:
     """Whether the line that was just finished repeats earlier ones. Table rows may repeat."""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     last = lines[-1] if lines else ""
+    in_code = text.count("```") % 2
+    # A group of up to six lines, however short, again and again: "- India: 10 trees" / "- Nepal: 10 trees"
+    times = GROUP_LIMIT_IN_CODE if in_code else GROUP_LIMIT
+    for size in range(1, 7):
+        group = lines[-size:]
+        if lines[-size * times:] == group * times and re.search(r"[^\W_]", "".join(group)):
+            return True
     if len(last) < REPEAT_CHARS or last.startswith("|"):
         return False
-    return lines.count(last) >= (REPEAT_LIMIT_IN_CODE if text.count("```") % 2 else REPEAT_LIMIT)
+    return lines.count(last) >= (REPEAT_LIMIT_IN_CODE if in_code else REPEAT_LIMIT)
+
+
+# The same few characters over and over inside one line, as in "+175+175+175"
+_STUTTER_RE = re.compile(r"(.{3,40}?)\1{24,}$")
+
+
+def is_stuttering(text: str) -> bool:
+    """Whether the end of the line being written is one short piece, 25 times. Rules such as ----- may be long."""
+    match = _STUTTER_RE.search(text[text.rfind("\n") + 1:][-1200:])
+    return bool(match and len(set(match[1])) > 1 and re.search(r"[^\W_]", match[1]))
 
 
 def call_key(payload: str) -> str:
@@ -53,10 +74,21 @@ def call_key(payload: str) -> str:
         return payload.strip()
 
 
-def sample(logits, temperature: float, top_k: int) -> int:
-    """Pick the next token from logits of shape (vocab,)."""
+def sample(logits, temperature: float, top_k: int, min_p: float = 0.0, repeat_penalty: float = 1.0,
+           recent: Iterable[int] = ()) -> int:
+    """Pick the next token from logits of shape (vocab,).
+
+    min_p drops tokens less likely than that share of the likeliest one: a small model does not
+    recover from one absurd word. repeat_penalty makes the recent tokens less likely."""
+    if repeat_penalty != 1.0 and recent:
+        ids = torch.tensor(sorted(set(recent)), device=logits.device)
+        seen = logits[ids]
+        logits = logits.clone()
+        logits[ids] = torch.where(seen > 0, seen / repeat_penalty, seen * repeat_penalty)
     if temperature <= 0:
         return int(logits.argmax())
+    if min_p > 0:
+        logits = logits.masked_fill(logits.softmax(-1) < min_p * logits.softmax(-1).max(), float("-inf"))
     logits = logits / temperature
     if top_k > 0:
         kth = torch.topk(logits, min(top_k, logits.size(-1))).values[-1]
@@ -81,6 +113,8 @@ def generate_reply(
     run_tool: Callable[[str], str],
     max_tool_calls: int = 1,
     earlier_calls: Iterable[str] = (),
+    min_p: float = 0.0,
+    repeat_penalty: float = 1.0,
 ) -> Iterator[tuple[str, str]]:
     """Yield ("text", piece) as the reply grows, then one ("done", reason).
 
@@ -106,11 +140,15 @@ def generate_reply(
         idx = torch.tensor([ids], dtype=torch.long, device=device)
         return model(idx, kv_cache=cache, last_only=True)[0, -1]
 
-    def decode(ids: list[int]) -> str:
+    def decode_bytes(ids: list[int]) -> bytes:
         try:
-            return tokenizer.decode(ids)
+            return tokenizer.decode_bytes(ids)
         except Exception:
-            return ""
+            return b""
+
+    # One token can end in the middle of a character: Hindi letters take three bytes.
+    # Keep the first bytes until the rest arrives, or the reader sees broken characters.
+    utf8 = codecs.getincrementaldecoder("utf-8")(errors="replace")
 
     logits = feed(tokens)
     calls = [call_key(payload) for payload in earlier_calls]
@@ -120,6 +158,8 @@ def generate_reply(
     refused = False        # a call was refused, so the next one ends the reply
     answer_used = thinking_used = 0
     closed_for_model = False
+    recent: deque[int] = deque(maxlen=256)
+    written = 0            # tokens sampled in all
     since_tool = 0         # tokens sampled since the tool result
 
     while True:
@@ -130,7 +170,7 @@ def generate_reply(
             yield "done", "context"
             return
 
-        token = sample(logits, temperature, top_k)
+        token = sample(logits, temperature, top_k, min_p, repeat_penalty, recent)
         if token in stop_ids:
             yield "done", "stop"
             return
@@ -139,7 +179,7 @@ def generate_reply(
             thinking_used += 1
         else:
             answer_used += 1
-        piece = decode([token])
+        piece = utf8.decode(decode_bytes([token]))
         text += piece
         if piece:
             yield "text", piece
@@ -147,7 +187,9 @@ def generate_reply(
         opened, closed = text.rfind(OPEN_THINK_TAG), text.rfind(CLOSE_THINK_TAG)
         thinking = thinking_before if opened == closed else opened > closed  # equal: neither is there
 
-        circling = "\n" in piece and is_circling(text)
+        written += 1
+        recent.append(token)
+        circling = "\n" in piece and is_circling(text) or written % 16 == 0 and is_stuttering(text)
         if circling and not thinking:
             yield "done", "tool_loop"
             return
@@ -161,6 +203,7 @@ def generate_reply(
             closed_for_model = True
             text += CLOSE_THINK
             thinking = False
+            utf8.reset()
             yield "text", CLOSE_THINK
 
         if calls or not max_tool_calls:
@@ -199,5 +242,6 @@ def generate_reply(
             yield "done", "context"
             return
         logits = feed(result_ids)
-        yield "text", decode(result_ids)
+        utf8.reset()
+        yield "text", decode_bytes(result_ids).decode("utf-8", errors="replace")
         text, since_tool, thinking_before = "", 0, thinking

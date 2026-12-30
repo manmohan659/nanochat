@@ -34,8 +34,13 @@ TAVILY_SECRET_NAME = "tavily"                # Modal secret containing TAVILY_AP
 # Modal stops a request, mid-stream, after this long. It must cover the largest
 # reply (4096 thinking + 4096 answer tokens), which needs about 14 tokens/s.
 REQUEST_TIMEOUT_SECONDS = 600
+# How the next word is picked: see sample() in _generate.py
+MIN_P = 0.0
+REPEAT_PENALTY = 1.0
 # Most tool calls in one reply, for checkpoints trained with special-token markers
 MAX_TOOL_CALLS = 4
+# The same for checkpoints trained to browse (chat_sft --browse): search, open, search, open and two spare
+MAX_BROWSE_CALLS = 6
 # Most tokens of conversation and reply together. None means the length the
 # checkpoint was trained with (4096 for r6). Raise it only as far as
 # modal/eval_context.py shows that the model still recalls early messages.
@@ -65,6 +70,7 @@ inference_image = (
     .add_local_file("modal/_generate.py", "/root/_generate.py")
     .add_local_file("modal/_tokenizer.py", "/root/_tokenizer.py")
     .add_local_file("modal/_tools.py", "/root/_tools.py")
+    .add_local_file("modal/_browse.py", "/root/_browse.py")
     .add_local_file("modal/_planner.py", "/root/_planner.py")
     .add_local_file("modal/_query_classifier.py", "/root/_query_classifier.py")
 )
@@ -131,6 +137,8 @@ class Inference:
     tokenizer: object
     engine: object
     device: object
+    browse = False       # the checkpoint was trained to open pages itself
+    page_reader = None
 
     @modal.enter()
     def load_model(self):
@@ -158,8 +166,9 @@ class Inference:
         from _tokenizer import get_tokenizer, SPECIAL_TOKENS
         # chat_sft records the format; checkpoints up to r6 have no entry and use "text"
         with open(os.path.join(model_dir, "meta.json")) as f:
-            tool_markers = json.load(f).get("tool_markers", "text")
-        self.tokenizer = get_tokenizer(model_dir, tool_markers)
+            meta = json.load(f)
+        self.browse = bool(meta.get("browse"))
+        self.tokenizer = get_tokenizer(model_dir, meta.get("tool_markers", "text"))
         print(f"  Tool markers: {self.tokenizer.tool_markers}")
 
         # Resolve actual special-token IDs (nanochat appends specials at end of vocab)
@@ -173,9 +182,15 @@ class Inference:
         # Initialize tool registry (Tavily web_search + calculator)
         import sys as _sys
         if '/root' not in _sys.path: _sys.path.insert(0, '/root')
-        from _tools import build_default_tool_registry, escape_markers, parse_tool_call_payload
+        from _browse import TavilyReader
+        from _tools import TavilySearchBackend, build_default_tool_registry, escape_markers, parse_tool_call_payload
         from _query_classifier import needs_web_search, needs_web_search_contextual, needs_calculator
-        self.tool_registry = build_default_tool_registry()
+        # A browsing model reads the pages itself, so it gets results without Tavily's summary
+        has_key = bool(os.environ.get("TAVILY_API_KEY"))
+        self.tool_registry = build_default_tool_registry(
+            search_backend=TavilySearchBackend(summary=False) if self.browse and has_key else None
+        )
+        self.page_reader = TavilyReader() if has_key else None
         self._parse_tool_call = parse_tool_call_payload
         self._escape_markers = escape_markers
         self._needs_web_search = needs_web_search
@@ -201,7 +216,8 @@ class Inference:
           max_tokens           budget for the answer
           thinking_max_tokens  separate budget for <think>...</think>; without it,
                                thinking is counted against max_tokens
-          max_tool_calls       most tool calls the reply may use, 1 to 4 (default 4).
+          max_tool_calls       most tool calls the reply may use, 1 to 4 (default 4),
+                               or 1 to 6 for checkpoints trained to browse.
                                Always 1 for checkpoints with text markers (r6)
           tool_classifier      false leaves every tool call to the model (default true)
           local_date           optional ISO date resolved by chat-api for relative searches.
@@ -213,7 +229,8 @@ class Inference:
         from fastapi.responses import StreamingResponse
         from _context import encode_prompt, grow_reply, plan_reply
         from _generate import CLOSE_THINK, generate_reply
-        from _planner import calculator_call, forced_reply, plan_calls, search_call
+        from _browse import Browser
+        from _planner import calculator_call, forced_reply, open_calls, plan_calls, search_call
         from datetime import date
         from _query_classifier import _is_identity_or_meta, anchor_query
 
@@ -228,12 +245,16 @@ class Inference:
         thinking_max_tokens = min(max(request.get("thinking_max_tokens") or 0, 0), 4096)
         system_prompt = request.get("system_prompt") or ""
         top_k = min(max(request.get("top_k", 50), 0), 200)
+        min_p = min(max(float(request.get("min_p", MIN_P)), 0.0), 1.0)
+        repeat_penalty = min(max(float(request.get("repeat_penalty", REPEAT_PENALTY)), 1.0), 2.0)
         force_web_search = bool(request.get("force_web_search", False))
-        tool_classifier = bool(request.get("tool_classifier", True))
+        # A browsing model decides for itself, unless the user switched web search on
+        tool_classifier = bool(request.get("tool_classifier", not self.browse or force_web_search))
         # r6 saw at most one call per reply in training and starts to loop after it
         max_tool_calls = 1
         if self.tokenizer.tool_markers == "special":
-            max_tool_calls = min(max(int(request.get("max_tool_calls") or MAX_TOOL_CALLS), 1), MAX_TOOL_CALLS)
+            most = MAX_BROWSE_CALLS if self.browse else MAX_TOOL_CALLS
+            max_tool_calls = min(max(int(request.get("max_tool_calls") or most), 1), most)
 
         # --- Forced tool use ---
         # The model's SFT training doesn't always trigger web_search even when
@@ -262,6 +283,11 @@ class Inference:
                 query_for_classify = content.strip()
             messages_clean.append({"role": role, "content": content})
 
+        browser = Browser(
+            self.tool_registry, self.page_reader, question=query_for_classify,
+            user_text="\n".join(m["content"] for m in messages_clean if m["role"] == "user"),
+        )
+
         def classify(text: str) -> dict | None:
             """The tool call one part of the message needs, if any."""
             try:
@@ -281,10 +307,14 @@ class Inference:
             return None
 
         planned = []
+        links = []
         if tool_classifier:
             # Identity and writing requests are one task, whatever their parts look like
             identity = _is_identity_or_meta(query_for_classify)
-            if identity:
+            links = open_calls(query_for_classify) if self.page_reader else []
+            if links:
+                planned = links
+            elif identity:
                 call = classify(query_for_classify)
                 planned = [call] if call else []
             else:
@@ -292,12 +322,12 @@ class Inference:
             # Explicit user toggle forces a search, BUT never for identity/meta queries.
             # Model's SFT training has the correct identity answer; Tavily returns
             # irrelevant junk (Tyler the Creator, personality quiz results, etc).
-            if force_web_search and query_for_classify and not identity:
+            if force_web_search and query_for_classify and not identity and not links:
                 if not any(call["tool"] == "web_search" for call in planned):
                     planned = [search_call(anchor_query(query_for_classify.strip().rstrip("?.!"), local_date))]
         if planned:
             forced_prefix_text = forced_reply(
-                planned, self.tool_registry.execute, lambda text: self._escape_markers(self.tokenizer.clean_result(text))
+                planned, browser.execute, lambda text: self._escape_markers(self.tokenizer.clean_result(text))
             )
 
         # Fit the context: reserve room for the reply, then drop the oldest whole
@@ -333,7 +363,7 @@ class Inference:
                 arguments = invocation.arguments
                 if invocation.tool_name == "web_search" and isinstance(arguments.get("query"), str):
                     arguments = {**arguments, "query": anchor_query(arguments["query"], local_date, relative_only=True)}
-                result = self.tool_registry.execute(invocation.tool_name, arguments)
+                result = browser.execute(invocation.tool_name, arguments)
                 return self.tokenizer.clean_result(result.to_payload()[:4096])
             except Exception as exc:
                 return json.dumps({"error": str(exc)[:500]})
@@ -343,6 +373,11 @@ class Inference:
             # now so the UI can render the tool-call / tool-result cards.
             if forced_prefix_text:
                 yield "data: " + json.dumps({"token": forced_prefix_text, "gpu": 0}) + "\n\n"
+            # Up to r7 the models never saw an opened page in training and copy its raw data.
+            # The quote with its source is the whole reply.
+            if links and not self.browse:
+                yield "data: " + json.dumps({"done": True, "finish_reason": "stop"}) + "\n\n"
+                return
 
             finish_reason = "stop"
             for kind, value in generate_reply(
@@ -356,6 +391,8 @@ class Inference:
                 tool_budget=plan.tool,
                 temperature=temperature,
                 top_k=top_k,
+                min_p=min_p,
+                repeat_penalty=repeat_penalty,
                 stop_ids=self._stop_token_ids,
                 run_tool=run_tool,
                 max_tool_calls=max_tool_calls,
