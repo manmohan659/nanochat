@@ -13,6 +13,7 @@ whenever new results arrive. With no results it still builds, and shows "No scor
 
 - Scores are copied from the files, never estimated.
 - A run that did not finish, was a trial, or used different questions or settings than round 6 is left out, and the page says which.
+- A `"note"` in `gate.json` is shown beside its result, for example when a run was cut short.
 - Round 6 has to be scored first. Without it, later rounds have nothing to be compared with.
 - Rounds 1 to 6 on the small test come from `evals/eval_results.jsonl` and `eval_results_v2.jsonl` in the
   Hugging Face model repo. They are typed into `scripts/progress_page.py`.

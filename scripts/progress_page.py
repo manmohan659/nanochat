@@ -195,8 +195,12 @@ def training_checks(runs: list[dict]) -> dict[str, dict[str, tuple[int, int]]]:
     for run in runs:
         for key, scores in run.get("check_scores", {}).items():
             for column, score in scores.items():
-                if key in {k for k, *_ in CHECKS} and not (column == "r6" and key in NOT_FOR_R6):
-                    found.setdefault(key, {})[column] = score
+                if key not in {k for k, *_ in CHECKS} or column == "r6" and key in NOT_FOR_R6:
+                    continue
+                old = found.setdefault(key, {}).get(column)
+                if column == "r6" and old and old[1] > score[1]:
+                    continue  # round 6 never changes, so its fullest run is the best one
+                found[key][column] = score
     if "next" in found.get("ARC-Easy", {}):
         found.pop("ARC", None)  # the same questions, already shown one test at a time
     return found
@@ -233,12 +237,12 @@ def verdict(tables: list[dict], checks: dict, runs: list[dict]) -> list[dict]:
         march = dict(zip(SKILL_TESTS, ((n, 400) for n in SKILL[0][1])))
         march["ARC"] = (sum(SKILL[0][1][:2]), 800)
         up, down, near = compare([(march[t], checks[t][column]) for t in march if column in checks.get(t, {})])
-        decision = [r["decision"] for r in runs if r.get("decision") in DECISIONS
+        decision = [(r["decision"], r.get("note", "")) for r in runs if r.get("decision") in DECISIONS
                     and any(column in scores for scores in r.get("check_scores", {}).values())]
         return [{"round": "The next round" if column == "next" else NEXT[column][0], "better": better, "worse": worse, "close": close, "compared": len(pairs),
                  "march": f"Against the March model it is clearly better on {up}, clearly worse on {down} and too close to call on "
                           f"{near} of {up + down + near} knowledge tests." if up + down + near else "",
-                 "decision": DECISIONS[decision[-1]] if decision else ""}]
+                 "decision": " ".join([DECISIONS[decision[-1][0]], decision[-1][1]]).strip() if decision else ""}]
     return []
 
 

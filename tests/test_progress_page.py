@@ -82,6 +82,13 @@ def test_the_next_round_joins_the_knowledge_test(tmp_path):
     assert not any("together" in r["check"] for r in data["checks"]), "the same questions are not counted twice"
 
 
+def test_a_note_in_the_gate_file_is_shown_and_round_6_keeps_its_fullest_run(tmp_path):
+    gate = {"decision": "failed", "note": "This was a short run.", "detail": {"GSM8K": {"questions": 140, "new": 4, "old": 3}}}
+    _, data = gsm8k(tmp_path, {"decision": "pending", "pairs": {"GSM8K": {"r6": 0.0275, "r7": 0.0325}}}, gate)
+    assert data["checks"][0]["r6"] == 2.8 and data["checks"][0]["next"] == 2.9
+    assert data["verdict"][0]["decision"].endswith("This was a short run.")
+
+
 def test_rescored_file_wins_and_old_rules_are_named(tmp_path):
     new = {**baseline("d24-sft-r6", 60), "rescore": {"rescored_at": "2027-01-05", "not_rescored": ["GSM8K"]}}
     row, data = gsm8k(tmp_path, new, baseline("d24-sft-r6", 50))
