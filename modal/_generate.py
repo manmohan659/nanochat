@@ -37,7 +37,7 @@ REPEATED_CALL = "You already made this call. Use its result above."
 # A sentence this long, written word for word this many times, means the model is circling.
 # Code may repeat a line more often, but not endlessly: replies also open a fence and never close it.
 REPEAT_CHARS, REPEAT_LIMIT, REPEAT_LIMIT_IN_CODE = 30, 3, 8
-GROUP_LIMIT, GROUP_LIMIT_IN_CODE = 5, 10
+GROUP_LIMIT, GROUP_LIMIT_IN_CODE = 12, 24
 
 
 def is_circling(text: str) -> bool:

@@ -923,7 +923,7 @@ def test_min_p_and_the_repeat_penalty_steer_the_next_word():
 def test_short_lines_that_alternate_end_the_reply(tokenizer):
     pair = "- Bangladesh: 10-10 trees\n- India: 10-10 trees\n"
     text, reason = run(ScriptedModel(tokenizer, "Citrus:\n" + pair * 50), tokenizer, [1], answer_budget=3000)
-    assert reason == "tool_loop" and text.count("India") <= 5
+    assert reason == "tool_loop" and text.count("India") <= 12
     fine = "- yes\n- no\n" * 4 + "Done."
     assert run(ScriptedModel(tokenizer, fine), tokenizer, [1], answer_budget=3000) == (fine, "stop")
 
