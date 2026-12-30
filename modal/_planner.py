@@ -102,6 +102,8 @@ def calculation_text(expression: str, value: Any) -> str:
     """The finished sum. The model often miscopies long numbers, so the server writes it."""
     percent = re.fullmatch(r"percent\(([\d.]+),([\d.]+)\)", expression)
     left = f"{percent[2]}% of {percent[1]}" if percent else expression.replace("*", "×")
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
     return f"{left} = {value:,}"
 
 

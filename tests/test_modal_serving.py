@@ -177,7 +177,7 @@ def test_the_result_of_the_models_own_sum_is_written_in_words(serve, tokenizer):
     # r6 copied the raw result into its answer until the loop guard stopped it without one
     call = '<|python_start|>{"tool":"calculator","arguments":{"expression":"2400*0.18"}}<|python_end|>'
     model = ScriptedModel(tokenizer, "Let me see. " + call, then={"= 432": "So 432."})
-    text, done = post(serve, tokenizer, model, chat("Tell me the discount"), search_output={"value": 432})
+    text, done = post(serve, tokenizer, model, chat("Tell me the discount"), search_output={"value": 432.0})
     assert text.endswith("<|output_end|>2400×0.18 = 432\n\nSo 432.")
     assert done["finish_reason"] == "stop"
 
