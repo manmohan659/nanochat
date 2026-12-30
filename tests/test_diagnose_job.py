@@ -1,5 +1,6 @@
 """The diagnosis worker scores each checkpoint once, keeps going after a failure and never deletes r7 files."""
 import json
+import os
 import sys
 import time
 import types
@@ -61,3 +62,14 @@ def test_score_stops_starting_checkpoints_near_the_deadline(tmp_path, monkeypatc
     (tmp_path / "results").mkdir()
     done = diagnose_job.score(time.time() + 60, 400, ["r6"], tmp_path / "results", tmp_path / "r7")
     assert done == {"r6": "skipped: not enough time left"}
+
+
+def test_cleanup_never_touches_mounted_volumes(tmp_path):
+    from pathlib import Path
+    from scripts.diagnose_job import is_protected
+    mount = tmp_path / "mnt"
+    (tmp_path / "real-volume").mkdir()
+    mount.symlink_to(tmp_path / "real-volume")  # like Modal resolving /r7 elsewhere
+    assert is_protected(Path(os.path.realpath(mount / "model.pt")), str(mount))
+    assert is_protected(Path("/__modal/volumes/vo-123/r7/model_000147.pt"), "/r7")
+    assert not is_protected(tmp_path / "hf-cache" / "model.pt", str(mount))

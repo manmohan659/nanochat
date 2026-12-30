@@ -38,6 +38,13 @@ def check():
     print(f"imports ok: torch {torch.__version__}, cuda build {torch.version.cuda}", flush=True)
 
 
+def is_protected(real: Path, r7_root) -> bool:
+    """True for files on a mounted volume. Modal resolves a mount such as /r7 to /__modal/volumes/...,
+    so compare resolved paths, and keep anything under /__modal as well."""
+    roots = [Path(os.path.realpath(r7_root)), Path("/__modal")]
+    return any(real == root or root in real.parents for root in roots)
+
+
 def fetch_files(base: Path, source: str, tag: str, step: int, origin: str, r7_root: Path) -> bool:
     from huggingface_hub import hf_hub_download
     sub = "base_checkpoints" if source == "base" else "chatsft_checkpoints"
@@ -93,8 +100,12 @@ def score(deadline: float, count: int, only: list, results: Path, r7_root: Path)
         # Free the disk: Hugging Face cache files are 4 GB each. Never touch the r7 volume.
         for path in list((base / "base_checkpoints").glob("*/*.pt")) + list((base / "chatsft_checkpoints").glob("*/*.pt")):
             real = Path(os.path.realpath(path))
-            if not str(real).startswith(str(r7_root)):
+            if is_protected(real, r7_root):
+                continue
+            try:
                 real.unlink(missing_ok=True)
+            except OSError as exc:  # never let cleanup stop the run before status.json is written
+                print(f"could not delete {real}: {exc!r}", flush=True)
     (results / "status.json").write_text(json.dumps({"finished": time.time(), "checkpoints": done}, indent=1))
     return done
 
