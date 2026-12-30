@@ -163,3 +163,14 @@ def test_choice_text_and_conflicts():
     parsed = lambda t: sb.score_choice(item, t)["parsed"]
     assert parsed("Chloroplast") == parsed("Chloroplast (C).") == "C"
     assert parsed("A: −2.6% and 4.9%=B") is None and parsed("ribosome") is None
+
+
+def test_rescore_summary(weights_root, tmp_path):
+    out = str(tmp_path / "r.json")
+    sb.run(weights_root=weights_root, out=out, sizes={"ToolProbes": 100}, max_tokens=4, git={"commit": "test"})
+    items = sb.load_all_items("ToolProbes")[0]
+    new = sb.rescore_summary(out, {"ToolProbes": items}, str(tmp_path / "r2.json"), git={"commit": "test"})
+    assert new["rescore"]["rescored"] == ["ToolProbes"] and new["rescore"]["not_rescored"] == []
+    assert new["results"]["classifier_on"]["ToolProbes"]["score"]["total"] == 25
+    with pytest.raises(RuntimeError):  # other items than the run used
+        sb.rescore_summary(out, {"ToolProbes": items[1:]}, str(tmp_path / "r3.json"))

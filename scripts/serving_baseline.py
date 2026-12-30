@@ -611,6 +611,63 @@ def rescore(replies_path, items):
     return report, rows
 
 
+def rescore_summary(summary_path, all_items, out_path, git=None):
+    """Rescore a finished run from its saved replies with the current rules, without the model.
+    all_items: {bench: every item of the test split}. A benchmark left out keeps its old score and
+    is listed under rescore.not_rescored. Every rescored benchmark must pick exactly the items the
+    run used (same items_sha256), or this stops."""
+    with open(summary_path, encoding="utf-8") as f:
+        summary = json.load(f)
+    picked = {}
+    for bench, info in summary["benchmarks"].items():
+        if bench not in all_items:
+            continue
+        chosen = pick_items(all_items[bench], info["items"])
+        digest = sha("".join(json.dumps(it, sort_keys=True) for it in chosen))
+        if digest != info["items_sha256"]:
+            raise RuntimeError(f"{bench}: these are not the items the run used")
+        picked[bench] = chosen
+    report, rows = rescore(summary_path + "l", picked)
+    overlap_ids = None
+    overlap_path = summary_path[: -len(".json")] + ".overlap.json"
+    if os.path.exists(overlap_path):
+        with open(overlap_path, encoding="utf-8") as f:
+            overlap_ids = {b: set(v["overlapping_ids"]) for b, v in json.load(f)["benchmarks"].items()}
+    timeout = summary.get("serving_timeout_seconds")
+    for arm in ARMS:
+        for bench in picked:
+            summary["results"][arm][bench] = summarize(bench, picked[bench], [r for r in rows if r["arm"] == arm],
+                                                       overlap_ids, timeout)
+    summary["rescore"] = {
+        "rescored_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "scoring_schema_version": SCHEMA_VERSION,
+        "scoring_git": git or git_state(),
+        "replies_from_run_schema_version": summary["schema_version"],
+        "rescored": sorted(picked),
+        "not_rescored": sorted(set(summary["benchmarks"]) - set(picked)),
+        "changes": {arm: {b: {"before": r["before"], "after": r["after"], "changed_ids": r["changed_ids"]}
+                          for b, r in benches.items()} for arm, benches in report.items()},
+    }
+    summary["schema_version"] = SCHEMA_VERSION
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=2)
+        f.write("\n")
+    return summary
+
+
+def load_run_items(summary_path, only=()):
+    """Every item of each benchmark's test split, at the dataset revision the run recorded."""
+    with open(summary_path, encoding="utf-8") as f:
+        benches = json.load(f)["benchmarks"]
+    out = {}
+    for bench, info in benches.items():
+        if only and bench not in only:
+            continue
+        items, _ = load_all_items(bench, None if bench in PROBE_FILES else info["revision"])
+        out[bench] = items
+    return out
+
+
 def print_table(summary):
     print(f"\n{summary['checkpoint']['tag']} | {summary['status']} | {summary['settings']} | seed {summary['seed']}")
     for arm, benches in summary["results"].items():
@@ -643,7 +700,13 @@ def main():
     p.add_argument("--mode", choices=["default", "think"], default="default")
     p.add_argument("--max-minutes", type=float, default=None, help="stop cleanly after this long; rerun to resume")
     p.add_argument("--overlap", default=None, help="report from scripts/check_overlap.py")
+    p.add_argument("--rescore", default=None, metavar="RESCORED_JSON",
+                   help="no model: score the saved replies of --out again with the current rules and write RESCORED_JSON")
     a = p.parse_args()
+    if a.rescore:
+        only = [n.strip() for n in a.only.split(",") if n.strip()]
+        print_table(rescore_summary(a.out, load_run_items(a.out, only), a.rescore))
+        return
     run(weights_root=a.weights_root, out=a.out, sizes=parse_sizes(a.only, a.limit), seed=a.seed,
         temperature=a.temperature, top_k=a.top_k, max_tokens=a.max_tokens, mode=a.mode,
         max_minutes=a.max_minutes, overlap_path=a.overlap)
