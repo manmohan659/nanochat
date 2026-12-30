@@ -137,9 +137,36 @@ _NOT_FACT_RX = re.compile(
     r"|my|i|me\s+(?:a|an)|we|our|your?|should)\b|```|[=^{}]", re.I)
 
 
+_STORY_RX = re.compile(r"^(?:if|suppose|imagine|assume|say|given)\b", re.I)
+_NUMBER_RX = re.compile(r"(?<![\w.])(?!(?:19|20)\d\d\b)\d+(?:[.,]\d+)*|\b(?:two|three|four|five|six|seven|eight|nine|ten|twelve|dozen|half|twice)\b", re.I)
+_CONTACT_RX = re.compile(
+    r"\b(?:phone|mobile|cell|whatsapp|contact|telephone|account|card)\s*(?:number|no|details?|info(?:rmation)?)?\b|\b(?:e-?mail|address|password|aadhaar|passport"
+    r"|salary|medical|diagnos\w+|allerg\w+)\b|\bwhere\s+(?:does|do)\s+.+\s+live\b", re.I)
+_TOLD_RX = re.compile(r"\b(?:friend|sister|brother|son|daughter|wife|husband|mother|father|mom|dad|cousin|uncle|aunt|boss|teacher|colleague|neighbou?r|dog|cat"
+                      r"|named|called|name\s+is)\s+(?:is\s+)?([^\W\d_]{3,})", re.I)
+
+
+def is_private(text: str, user_messages: list[str]) -> bool:
+    """Asks for contact details, or about somebody the user told us about: not for a search provider.
+
+    user_messages includes the message itself, which can open with a story and then ask.
+    """
+    if _CONTACT_RX.search(text):
+        return True
+    told = set()
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", "\n".join(user_messages[-MAX_TURNS:])[-4000:]):
+        sentence = clean_question(sentence)
+        if sentence.endswith("?") or _FACT_FORM_RX.search(sentence) or _SEARCH_RX.match(sentence) or _ABOUT_RX.match(sentence):
+            continue
+        spoken = [m.group() for m in _names(sentence) if m.start() or len(sentence) > m.end()] + _TOLD_RX.findall(sentence)
+        told.update(w.lower() for name in spoken for w in re.findall(r"[^\W\d_]{3,}", name))
+    told -= _NOT_NAMES
+    return any(w.lower() in told for w in re.findall(r"[^\W\d_]{3,}", text))
+
+
 def asks_for_a_fact(text: str) -> bool:
     """A question about a named place, person or thing. A small model makes such answers up."""
-    if len(text) > MAX_CHARS or not _FACT_FORM_RX.search(text):
+    if len(text) > MAX_CHARS or not _FACT_FORM_RX.search(text) or _STORY_RX.match(text) or len(_NUMBER_RX.findall(text)) >= 2:
         return False
     if _NOT_FACT_RX.search(re.sub(r"^tell\s+me\b", "", text, flags=re.I)):
         return False

@@ -1057,3 +1057,13 @@ def test_endpoint_looks_facts_up_only_with_a_key(serve, tokenizer, monkeypatch):
     assert seen == []  # the checked facts stay in charge
     monkeypatch.setattr(serve, "SEARCH_FACTS", False)
     assert ask_kerala(reader=Pages()) == []
+
+
+@pytest.mark.parametrize("question", ["What is Asha allergic to?", "Who is Asha?", "tell me more about her"])
+def test_endpoint_keeps_the_users_own_people_out_of_searches(serve, tokenizer, question):
+    seen, talk = [], ("My friend Asha is allergic to peanuts.", "Noted.", question)
+    refusal = "I'm sorry, but I can't search the web for that."
+    post(serve, tokenizer, ScriptedModel(tokenizer, refusal), chat(*talk), reader=Pages(), tools_seen=seen)
+    assert seen == []
+    post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat(*talk, force_web_search=True), reader=Pages(), tools_seen=seen)
+    assert len(seen) == 1  # the button is the user's own choice

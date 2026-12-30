@@ -103,7 +103,7 @@ def test_language_disambiguation_preserves_live_questions(text):
 
 # ---- Follow-ups: what a short message means in its conversation ------------------
 
-from _followup import asks_for_a_fact, catch_refusal, clean_question, is_refusal, search_request, standalone_question  # noqa: E402
+from _followup import asks_for_a_fact, catch_refusal, clean_question, is_private, is_refusal, search_request, standalone_question  # noqa: E402
 
 KERALA = "Hey, can you like what's a traditional outfit for Kerala?"
 OUTFIT = "what's a traditional outfit for Kerala"
@@ -221,3 +221,34 @@ def test_questions_about_the_world_are_facts(text):
 ])
 def test_other_requests_are_not_facts(text):
     assert not asks_for_a_fact(text)
+
+
+@pytest.mark.parametrize("text", [
+    "If Rahul has 3 apples and gives 1 to Priya, how many are left?", "A train leaves Delhi at 9 and reaches Agra at 12. How long did it take?",
+    "Rahul is 5 years older than Priya, who is 12. How old is Rahul?", "Suppose Asha runs to Pune. How far is it?",
+    "Priya has two cats and buys three more. How many cats does Priya have?",
+])
+def test_stories_with_their_own_numbers_are_not_facts(text):
+    assert not asks_for_a_fact(text)
+
+
+def test_years_are_not_a_story():
+    assert asks_for_a_fact("Who won the World Cup in 2010 and 2014?")
+
+
+@pytest.mark.parametrize("messages", [
+    ["My friend Asha is allergic to peanuts.", "What did Asha say earlier?"], ["Asha Patel joined our team today", "Where was Asha born?"],
+    ["my sister meena loves mangoes", "who is meena?"], ["What is Rahul Sharma's phone number?"], ["Where does Rahul Sharma live?"],
+    ["Rahul moved to Pune. When did Rahul move?"],
+])
+def test_people_the_user_talks_about_are_private(messages):
+    assert is_private(messages[-1], messages)
+
+
+@pytest.mark.parametrize("messages", [
+    [KERALA], ["Who is Narendra Modi?", "When was Narendra Modi born?"], ["Tell me about Virat Kohli", "Where was Virat Kohli born?"],
+    ["My friend Asha is allergic to peanuts.", "Who is the president of France?"], ["I am going to Kerala", "What is a traditional outfit for Kerala?"],
+    ["search for Narendra Modi", "How old is Narendra Modi?"], ["What about Rahul Gandhi", "Who is Rahul Gandhi"],
+])
+def test_public_questions_are_not_private(messages):
+    assert not is_private(messages[-1], messages)
