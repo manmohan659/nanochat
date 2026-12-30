@@ -103,7 +103,7 @@ def test_language_disambiguation_preserves_live_questions(text):
 
 # ---- Follow-ups: what a short message means in its conversation ------------------
 
-from _followup import catch_refusal, clean_question, is_refusal, search_request, standalone_question  # noqa: E402
+from _followup import asks_for_a_fact, catch_refusal, clean_question, is_refusal, search_request, standalone_question  # noqa: E402
 
 KERALA = "Hey, can you like what's a traditional outfit for Kerala?"
 OUTFIT = "what's a traditional outfit for Kerala"
@@ -203,3 +203,21 @@ def test_a_refusal_is_caught_before_it_is_shown():
 def test_other_replies_pass_unchanged(text):
     out = list(catch_refusal(events(text)))
     assert "".join(v for k, v in out if k == "text") == text and out[-1] == ("done", "stop")
+
+
+@pytest.mark.parametrize("text", [
+    "what's a traditional outfit for Kerala?", "what do people eat in tamil nadu", "Where is the Hampi temple?", "Who wrote Godan?",
+    "When was Akbar born?", "What is the capital of Bhutan?", "Tell me about the Taj Mahal", "how tall is Mount Everest",
+    "What are the best places to visit in Rajasthan?", "who invented the telephone", "Which festival is celebrated in Nagaland?",
+])
+def test_questions_about_the_world_are_facts(text):
+    assert asks_for_a_fact(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Write a poem about Kerala", "What is recursion?", "How do I reverse a list in Python?", "What should I cook tonight?", "hi", "thanks",
+    "What is 12 * 4?", "Can you plan a trip to Goa for me?", "Explain photosynthesis", "What is love?", "I live in Pune.", "make it shorter",
+    "What is your favourite place in India?", "Which function sorts an array in Java?", "How are you?", "Solve x + 3 = 10",
+])
+def test_other_requests_are_not_facts(text):
+    assert not asks_for_a_fact(text)

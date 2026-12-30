@@ -1017,6 +1017,7 @@ def test_endpoint_does_not_search_for_a_follow_up_to_nothing(serve, tokenizer):
 
 
 def test_endpoint_searches_when_the_model_says_it_cannot(serve, tokenizer, monkeypatch):
+    monkeypatch.setattr(serve, "SEARCH_FACTS", False)
     refusal, seen = "I'm sorry, but I can't search the web. Sorry.", []
 
     class Refuses(ScriptedModel):
@@ -1041,3 +1042,18 @@ def test_endpoint_looks_up_more_about_a_person(serve, tokenizer):
     seen.clear()
     post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat("Who made you?", "Manmohan Sharma.", "tell me more about him", force_web_search=True), tools_seen=seen)
     assert seen == []
+
+
+def test_endpoint_looks_facts_up_only_with_a_key(serve, tokenizer, monkeypatch):
+    seen = []
+    def ask_kerala(**kwargs):
+        seen.clear()
+        post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), chat(KERALA_CHAT[0]), tools_seen=seen, **kwargs)
+        return list(seen)
+    assert ask_kerala(reader=Pages()) == [("web_search", {"query": OUTFIT, "top_k": 1})]
+    assert ask_kerala() == []
+    note = chat("Facts to use in your answer. Today is 30 December 2026.\nOnam is in Kerala.\n\nTell me about Onam")
+    post(serve, tokenizer, ScriptedModel(tokenizer, "Ok."), note, reader=Pages(), tools_seen=seen)
+    assert seen == []  # the checked facts stay in charge
+    monkeypatch.setattr(serve, "SEARCH_FACTS", False)
+    assert ask_kerala(reader=Pages()) == []
