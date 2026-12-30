@@ -1122,6 +1122,8 @@ def test_march_is_still_told_the_time():
     system = "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: x. Otherwise answer directly and concisely. It is Wednesday."
     assert plain_chat(system, [{"role": "user", "content": system + "\n\nWhat day is it?"}]) == (
         "It is Wednesday.", [{"role": "user", "content": "It is Wednesday.\n\nWhat day is it?"}])
+    who = plain_chat(system, [{"role": "user", "content": system + "\n\nWho made you?"}])[0]
+    assert who == "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. It is Wednesday."
 
 
 def test_march_replies_end_at_a_search_result(serve, special_tokenizer):
