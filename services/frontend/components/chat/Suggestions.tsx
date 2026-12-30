@@ -6,11 +6,11 @@ import { useLookStore } from '@/store/lookStore';
 import type { ReplyOptions } from '@/hooks/useReply';
 
 /** Themes draw one picture for each of these, in this order: a recipe, the weather, code.
- *  Each was tried on the live model first: only suggest what it answers well. */
+ *  Only suggest what the model gets right every time: try it with modal/code_requests.json first. */
 const SUGGESTIONS: { icon: typeof Code2; prompt: string; options?: Partial<ReplyOptions> }[] = [
   { icon: CookingPot, prompt: 'How do I make masala chai for six?', options: { search: true } },
   { icon: CloudRain, prompt: 'What is the weather in Mumbai today?' },
-  { icon: Code2, prompt: 'Write Python that counts the words in a file' },
+  { icon: Code2, prompt: 'Write Python that turns Celsius into Fahrenheit' },
 ];
 
 export default function Suggestions({ onPick }: { onPick: (prompt: string, options?: Partial<ReplyOptions>) => void }) {

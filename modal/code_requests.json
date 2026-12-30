@@ -796,5 +796,195 @@
 "local_date": "2026-12-30",
 "temperature": 0.4
 }
+},
+{
+"name": "celsius short",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius short",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius short",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius short",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius short",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius short",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius short",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius short",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius short",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
+},
+{
+"name": "celsius short",
+"variant": "live settings",
+"good": "32",
+"request": {
+"messages": [
+{
+"role": "user",
+"content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that turns Celsius into Fahrenheit"
+}
+],
+"max_tokens": 400,
+"top_k": 50,
+"force_web_search": false,
+"system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+"local_date": "2026-12-30",
+"temperature": 0.4
+}
 }
 ]
