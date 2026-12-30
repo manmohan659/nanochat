@@ -383,11 +383,12 @@ class MockSearchBackend:
 
 class TavilySearchBackend:
     """LLM-optimized web search via Tavily. Falls back silently on errors."""
-    def __init__(self, api_key: str | None = None, timeout: float = 15.0):
+    def __init__(self, api_key: str | None = None, timeout: float = 15.0, summary: bool = True):
         self.api_key = api_key or os.environ.get('TAVILY_API_KEY')
         if not self.api_key:
             raise ValueError('TavilySearchBackend requires TAVILY_API_KEY')
         self.timeout = timeout
+        self.summary = summary  # Tavily's own answer, for models that do not open pages
 
     def search(self, query: str, top_k: int) -> list[SearchHit]:
         import requests
@@ -398,7 +399,7 @@ class TavilySearchBackend:
                     'api_key': self.api_key,
                     'query': query,
                     'max_results': max(1, min(int(top_k), 8)),
-                    'include_answer': True,
+                    'include_answer': self.summary,
                     'include_raw_content': False,
                     'search_depth': 'advanced',
                 },

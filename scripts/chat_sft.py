@@ -47,6 +47,7 @@ parser.add_argument("--model-tag", type=str, default=None, help="model tag to lo
 parser.add_argument("--model-step", type=int, default=None, help="model step to load from")
 parser.add_argument("--load-optimizer", type=int, default=1, help="warm-start optimizer from pretrained checkpoint (0=no, 1=yes)")
 parser.add_argument("--output-tag", type=str, default=None, help="chatsft_checkpoints directory to save to (default: --model-tag)")
+parser.add_argument("--browse", action="store_true", help="recorded in the checkpoint for modal/serve.py: the data teaches open_page (scripts/gen_browse_steps.py), so the model may open pages itself")
 parser.add_argument("--tool-markers", type=str, default="text", choices=["text", "special"], help="recorded in the checkpoint for modal/serve.py: 'special' if every tool call in the data is a typed part, 'text' if markers are plain text inside strings")
 # Training horizon
 parser.add_argument("--num-iterations", type=int, default=-1, help="number of optimization steps (-1 = full epoch)")
@@ -491,6 +492,7 @@ while True:
                 "user_config": user_config, # inputs to the training script
                 "tool_schema": DEFAULT_TOOL_SCHEMA,
                 "tool_markers": args.tool_markers,
+                "browse": args.browse,
                 "source_hf_repo": meta.get("source_hf_repo"),
                 "extra_train_jsonl": extra_train_jsonl,
                 "extra_val_jsonl": extra_val_jsonl,

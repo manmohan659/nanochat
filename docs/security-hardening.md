@@ -14,6 +14,7 @@ What limits the cost and damage of abusive traffic, and how to operate it.
 | chat-api, frontend | Request bodies over 128 KB are refused | `MAX_REQUEST_BODY_BYTES` (chat-api) |
 | auth | Sign-in and session limits are counted per visitor address | `CLIENT_IP_HEADER` |
 | Tools | The search and arithmetic detector reads at most 1,000 characters; web results cannot imitate tool or thinking markers | none |
+| Tools | `open_page` opens only search results and links the user sent, and Tavily fetches the page, not our server ([browsing.md](browsing.md)) | none |
 | Browser | Pages load scripts, images and data only from our own origin (and avatars from Google and GitHub) | `next.config.mjs` |
 
 A limit of `0` blocks the action. `USAGE_MESSAGES_PER_DAY_TOTAL=0` stops all replies.
