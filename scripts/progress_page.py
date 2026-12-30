@@ -25,7 +25,7 @@ import os
 import re
 
 PAGE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "evals", "progress")
-COLUMNS = ("r6", "r7", "r8")
+COLUMNS = ("r6", "r7", "next")  # "next" is the round that starts again from the March model, saved as d24-sft-next
 
 # Rounds 1-6: evals/eval_results.jsonl and eval_results_v2.jsonl in the Hugging Face model repo.
 ROUNDS = [
@@ -36,8 +36,17 @@ ROUNDS = [
     ("Round 5", 30, 33, "Put general chat and reasoning data back. Reasoning slipped."),
     ("Round 6", 32, 33, "Extra reasoning practice. This is the live model."),
 ]
-NEXT = {"r7": ("Round 7", "Teaches thinking and tools together."),
-        "r8": ("Round 8", "Teaches when to use tables, charts and cards.")}
+NEXT = {"r7": ("Round 7", "Taught thinking and tools together."),
+        "next": ("Next round", "Starts again from the March model, with chat, knowledge and maths practice mixed back in.")}
+# Knowledge test of 29 December 2026 (modal/diagnose.py). Right answers out of 400 on ARC-Easy, ARC-Challenge and
+# MMLU: first when asked in chat, then when the text of each answer is scored.
+SKILL_TESTS = ("ARC-Easy", "ARC-Challenge", "MMLU")
+SKILL = [("March", (262, 201, 145), (261, 145, 111)), ("Round 4", (94, 94, 102), (248, 137, 124)),
+         ("Round 5", (97, 85, 106), (250, 140, 125)), ("Round 6", (96, 94, 109), (244, 141, 123)),
+         ("Round 7", (115, 108, 101), (223, 139, 116))]
+DECISIONS = {"passed": "It passed every check that was set before training.",
+             "failed": "It failed at least one check that was set before training, so it does not replace round 6.",
+             "incomplete": "Some of the checks that were set before training have no score yet."}
 CATEGORIES = [("Facts", 6, 6, 6), ("India and food", 6, 6, 6), ("Maths", 3, 4, 4), ("Reasoning", 1, 2, 3),
               ("Who it is", 6, 6, 6), ("Creative writing", 2, 2, 2), ("Everyday chat", 3, 3, 3), ("Using tools", 3, 3, 3)]
 LIVE = [  # typed into samosachaat.art on 29 December 2026, one try each
@@ -52,16 +61,17 @@ TESTS = [
     ("HumanEval", "Writing code (HumanEval)", 164), ("ToolProbes", "Picking the right tool", 25),
     ("ChatProbes", "Remembering and following instructions", 12),
 ]
-# Key in comparison.json, name, number of questions, and the early model's score with the same script
-# (report/chat-evaluation-sft.md on Hugging Face). The first four are stored as fractions, the rest as counts.
-CHECKS = [("GSM8K", "School maths (GSM8K)", 400, 6.75), ("MMLU", "General knowledge (MMLU)", 400, 36.3),
-          ("ARC-Easy", "Easy science (ARC-Easy)", 400, 64.48), ("ARC-Challenge", "Hard science (ARC-Challenge)", 400, 50.43),
-          ("probes", "Thinking and using a tool", 10, None), ("agent", "Tasks that need several tools", 100, None),
-          ("recall_2000", "Finding a fact in 2,000 tokens", 10, None), ("recall_4000", "Finding a fact in 4,000 tokens", 10, None),
-          ("recall_8000", "Finding a fact in 8,000 tokens", 10, None), ("recall_14000", "Finding a fact in 14,000 tokens", 10, None)]
+# Key in comparison.json or gate.json, name, number of questions. In comparison.json the 400-question tests are fractions.
+CHECKS = [("GSM8K", "School maths (GSM8K)", 400), ("MMLU", "General knowledge (MMLU)", 400),
+          ("ARC-Easy", "Easy science (ARC-Easy)", 400), ("ARC-Challenge", "Hard science (ARC-Challenge)", 400),
+          ("ARC", "Both science tests together (ARC)", 800),
+          ("probes", "Thinking and using a tool", 10), ("agent_joint", "Tasks that need several tools", 100),
+          ("extra_probes", "Mistakes seen on the live site", None),
+          ("recall_2000", "Finding a fact in 2,000 tokens", 10), ("recall_4000", "Finding a fact in 4,000 tokens", 10),
+          ("recall_8000", "Finding a fact in 8,000 tokens", 10), ("recall_14000", "Finding a fact in 14,000 tokens", 10)]
 # Round 6 writes tool calls as plain text, which this job's engine never runs, and it was built for 4,096 tokens.
 # Its scores on these checks say nothing about it, so they are not shown.
-NOT_FOR_R6 = {"probes", "agent", "recall_4000", "recall_8000", "recall_14000"}
+NOT_FOR_R6 = {"probes", "agent_joint", "recall_4000", "recall_8000", "recall_14000"}
 
 
 def interval(passed: int, total: int, z: float = 1.96) -> tuple[float, float]:
@@ -82,7 +92,7 @@ def cells(scores: dict[str, tuple[int, int]]) -> dict:
 
 
 def column_of(tag: str | None) -> str | None:
-    found = re.search(r"r\d+$", tag or "")
+    found = re.search(r"(r\d+|next)$", tag or "")
     return found[0] if found and found[0] in COLUMNS else None
 
 
@@ -100,18 +110,49 @@ def find_runs(folder: str) -> list[dict]:
                 continue
             if not isinstance(run, dict):
                 continue
-            if isinstance(run.get("pairs"), dict):
-                runs.append({**run, "file": name, "when": str(os.path.getmtime(os.path.join(base, name)))})
+            saved = {**run, "file": name, "when": str(os.path.getmtime(os.path.join(base, name)))}
+            if isinstance(run.get("pairs"), dict):  # comparison.json, from scripts/r7_run.py
+                runs.append({**saved, "check_scores": from_comparison(run["pairs"])})
+            elif isinstance(run.get("detail"), dict) and "decision" in run:  # gate.json, from scripts/next_round_gate.py
+                runs.append({**saved, "check_scores": from_gate(run["detail"])})
+            elif isinstance(run.get("tasks"), dict) and column_of(run.get("tag")):  # one model, from scripts/diagnose_mc.py
+                column = column_of(run["tag"])
+                scores = {t: {m: (v["passed"], v["total"]) for m, v in methods.items()} for t, methods in run["tasks"].items()}
+                runs.append({**saved, "skill": (column, scores),
+                             "check_scores": {t: {column: v["chat"]} for t, v in scores.items() if "chat" in v}})
             elif isinstance(run.get("checkpoint"), dict) and "results" in run:
                 column = column_of(run["checkpoint"].get("tag"))
                 if column:
                     runs.append({**run, "column": column, "file": name, "when": run.get("finished_at") or ""})
-    return sorted(runs, key=lambda r: r["when"])
+    return sorted(runs, key=lambda r: (r["when"], (r.get("rescore") or {}).get("rescored_at") or ""))
+
+
+def from_comparison(pairs: dict) -> dict:
+    """{check: {round: (right, total)}}"""
+    found = {}
+    for key, _, total in CHECKS:
+        for column, v in (pairs.get(key) or {}).items():
+            if column in COLUMNS and v is not None:
+                found.setdefault(key, {})[column] = (round(v * total) if total == 400 else v, total)
+    return found
+
+
+def from_gate(detail: dict) -> dict:
+    found = {}
+    for key, _, total in CHECKS:
+        d = detail.get({"agent_joint": "agent"}.get(key, key)) or {}
+        if d.get("questions"):
+            found[key] = {"r6": (d["old"], d["questions"]), "next": (d["new"], d["questions"])}
+        elif d.get("value") is not None:
+            found[key] = {"next": (d["value"], total)}
+        elif d.get("total"):
+            found[key] = {"next": (d["passed"], d["total"])}
+    return found
 
 
 def collect(runs: list[dict]) -> tuple[dict, list[str]]:
     """Newest usable score for each (test, round), and a note for each score left out."""
-    scores, left_out = {}, []
+    scores, left_out, old_rules = {}, [], {}
     benchmarks = [r for r in runs if "column" in r]
     full = {key: size for key, _, size in TESTS}
 
@@ -138,34 +179,66 @@ def collect(runs: list[dict]) -> tuple[dict, list[str]]:
                 left_out.append((key, run["column"], problem))
             else:
                 scores[key, run["column"]] = (s["passed"], s["total"])
+                old_rules[key, run["column"]] = key in (run.get("rescore") or {}).get("not_rescored", [])
     names = {key: name for key, name, _ in TESTS}
-    notes = [f"{names[key]} for round {column[1:]} is left out because {problem}."
+    rounds = {"r6": "round 6", "r7": "round 7", "next": "the next round"}
+    notes = [f"{names[key]} for {rounds[column]} was marked with older rules than the other tests."
+             for (key, column), old in old_rules.items() if old]
+    notes += [f"{names[key]} for {rounds[column]} is left out because {problem}."
              for key, column, problem in dict.fromkeys(left_out) if (key, column) not in scores]
     return scores, notes
 
 
 def training_checks(runs: list[dict]) -> dict[str, dict[str, tuple[int, int]]]:
-    """Scores from the newest comparison of each round, as passed and total."""
+    """Newest score of each round on each check, as right and total."""
     found = {}
     for run in runs:
-        for key, _, total, _ in CHECKS if "pairs" in run else []:
-            pair = {c: v for c, v in (run["pairs"].get(key) or {}).items()
-                    if c in COLUMNS and v is not None and not (c == "r6" and key in NOT_FOR_R6)}
-            if pair:
-                found.setdefault(key, {}).update(
-                    {c: (round(v * total) if total == 400 else v, total) for c, v in pair.items()})
+        for key, scores in run.get("check_scores", {}).items():
+            for column, score in scores.items():
+                if key in {k for k, *_ in CHECKS} and not (column == "r6" and key in NOT_FOR_R6):
+                    found.setdefault(key, {})[column] = score
+    if "next" in found.get("ARC-Easy", {}):
+        found.pop("ARC", None)  # the same questions, already shown one test at a time
     return found
 
 
-def verdict(tables: list[dict]) -> list[dict]:
-    """Count where the newest round differs from round 6 by more than luck (ranges that do not overlap)."""
+def skill_rows(runs: list[dict], checks: dict) -> list[dict]:
+    """The knowledge test over time. The next round is added once it has a score."""
+    steps = [(name, {t: (n, 400) for t, n in zip(SKILL_TESTS, chat)}, {t: (n, 400) for t, n in zip(SKILL_TESTS, knows)})
+             for name, chat, knows in SKILL]
+    chat = {t: checks[t]["next"] for t in SKILL_TESTS if "next" in checks.get(t, {})}
+    if chat:
+        full = [r["skill"][1] for r in runs if r.get("skill", ("",))[0] == "next"]
+        steps.append((NEXT["next"][0], chat, {t: m["cloze"] for t, m in (full[-1] if full else {}).items() if "cloze" in m}))
+    share = lambda score: round(100 * score[0] / score[1], 1) if score else None
+    return [{"step": name, **{f"{t}_chat": share(chat.get(t)) for t in SKILL_TESTS},
+             **{f"{t}_knows": share(knows.get(t)) for t in SKILL_TESTS}} for name, chat, knows in steps]
+
+
+def compare(pairs: list[tuple]) -> tuple[int, int, int]:
+    """How many of the (old, new) scores are clearly better, clearly worse (ranges that do not overlap), or close."""
+    ranges = [(interval(*old), interval(*new)) for old, new in pairs]
+    better = sum(new[0] > old[1] for old, new in ranges)
+    worse = sum(new[1] < old[0] for old, new in ranges)
+    return better, worse, len(pairs) - better - worse
+
+
+def verdict(tables: list[dict], checks: dict, runs: list[dict]) -> list[dict]:
+    """The newest round against round 6, and against the March model where both took the same test."""
     for column in reversed(COLUMNS[1:]):
-        pairs = [(interval(*t["r6"]), interval(*t[column])) for t in tables if "r6" in t and column in t]
-        if pairs:
-            better = sum(new[0] > old[1] for old, new in pairs)
-            worse = sum(new[1] < old[0] for old, new in pairs)
-            return [{"round": "Round " + column[1:], "better": better, "worse": worse,
-                     "close": len(pairs) - better - worse, "compared": len(pairs)}]
+        pairs = [(t["r6"], t[column]) for t in tables if "r6" in t and column in t]
+        if not pairs:
+            continue
+        better, worse, close = compare(pairs)
+        march = dict(zip(SKILL_TESTS, ((n, 400) for n in SKILL[0][1])))
+        march["ARC"] = (sum(SKILL[0][1][:2]), 800)
+        up, down, near = compare([(march[t], checks[t][column]) for t in march if column in checks.get(t, {})])
+        decision = [r["decision"] for r in runs if r.get("decision") in DECISIONS
+                    and any(column in scores for scores in r.get("check_scores", {}).values())]
+        return [{"round": "The next round" if column == "next" else NEXT[column][0], "better": better, "worse": worse, "close": close, "compared": len(pairs),
+                 "march": f"Against the March model it is clearly better on {up}, clearly worse on {down} and too close to call on "
+                          f"{near} of {up + down + near} knowledge tests." if up + down + near else "",
+                 "decision": DECISIONS[decision[-1]] if decision else ""}]
     return []
 
 
@@ -184,8 +257,9 @@ def page_data(runs: list[dict]) -> dict[str, list[dict]]:
         "categories": [dict(category=a, round5=b, round6=c, questions=d, gain=c - b) for a, b, c, d in CATEGORIES],
         "live": [dict(zip(("question", "right_answer", "it_said", "why"), r)) for r in LIVE],
         "tests": [{"test": name, **cells(by_test[key])} for key, name, _ in TESTS],
-        "checks": [{"check": name, "early": early, **cells(checks[key])} for key, name, _, early in CHECKS if key in checks],
-        "verdict": verdict(everything),
+        "checks": [{"check": name, **cells(checks[key])} for key, name, _ in CHECKS if key in checks],
+        "skill": skill_rows(runs, checks),
+        "verdict": verdict(everything, checks, runs),
         "left_out": [{"note": n} for n in notes],
     }
 
