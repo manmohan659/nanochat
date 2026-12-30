@@ -368,5 +368,127 @@
    "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
    "local_date": "2026-12-30"
   }
+ },
+ {
+  "name": "knowledge question, search off",
+  "expect": "mundu or kasavu saree, never \"I cannot search\"",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHey, can you like what's a traditional outfit for Kerala?"
+    }
+   ],
+   "temperature": 0.8,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": false,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
+ },
+ {
+  "name": "follow-up: how about now",
+  "expect": "a search for the Kerala outfit, then mundu or kasavu",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHey, can you like what's a traditional outfit for Kerala?"
+    },
+    {
+     "role": "assistant",
+     "content": "I'm sorry, but I can't search the web for that."
+    },
+    {
+     "role": "user",
+     "content": "How about now?"
+    }
+   ],
+   "temperature": 0.8,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": true,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
+ },
+ {
+  "name": "follow-up: another place",
+  "expect": "about Punjab: phulkari, salwar kameez or kurta",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHey, can you like what's a traditional outfit for Kerala?"
+    },
+    {
+     "role": "assistant",
+     "content": "The mundu and the kasavu saree."
+    },
+    {
+     "role": "user",
+     "content": "What about Punjab?"
+    }
+   ],
+   "temperature": 0.8,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": true,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
+ },
+ {
+  "name": "follow-up: he",
+  "expect": "a search about Narendra Modi's age",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWho is Narendra Modi?"
+    },
+    {
+     "role": "assistant",
+     "content": "Narendra Modi is the prime minister of India."
+    },
+    {
+     "role": "user",
+     "content": "How old is he?"
+    }
+   ],
+   "temperature": 0.8,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": true,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
+ },
+ {
+  "name": "work on the last answer",
+  "expect": "a shorter answer, no search",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nHey, can you like what's a traditional outfit for Kerala?"
+    },
+    {
+     "role": "assistant",
+     "content": "In Kerala, men wear the mundu, a white cloth with a gold border, and women wear the kasavu saree, which is cream with a gold border."
+    },
+    {
+     "role": "user",
+     "content": "make it shorter"
+    }
+   ],
+   "temperature": 0.8,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": true,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
  }
 ]
