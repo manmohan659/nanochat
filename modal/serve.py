@@ -34,6 +34,9 @@ TAVILY_SECRET_NAME = "tavily"                # Modal secret containing TAVILY_AP
 # Modal stops a request, mid-stream, after this long. It must cover the largest
 # reply (4096 thinking + 4096 answer tokens), which needs about 14 tokens/s.
 REQUEST_TIMEOUT_SECONDS = 600
+# How the next word is picked: see sample() in _generate.py
+MIN_P = 0.0
+REPEAT_PENALTY = 1.0
 # Most tool calls in one reply, for checkpoints trained with special-token markers
 MAX_TOOL_CALLS = 4
 # The same for checkpoints trained to browse (chat_sft --browse): search, open, search, open and two spare
@@ -242,6 +245,8 @@ class Inference:
         thinking_max_tokens = min(max(request.get("thinking_max_tokens") or 0, 0), 4096)
         system_prompt = request.get("system_prompt") or ""
         top_k = min(max(request.get("top_k", 50), 0), 200)
+        min_p = min(max(float(request.get("min_p", MIN_P)), 0.0), 1.0)
+        repeat_penalty = min(max(float(request.get("repeat_penalty", REPEAT_PENALTY)), 1.0), 2.0)
         force_web_search = bool(request.get("force_web_search", False))
         # A browsing model decides for itself, unless the user switched web search on
         tool_classifier = bool(request.get("tool_classifier", not self.browse or force_web_search))
@@ -386,6 +391,8 @@ class Inference:
                 tool_budget=plan.tool,
                 temperature=temperature,
                 top_k=top_k,
+                min_p=min_p,
+                repeat_penalty=repeat_penalty,
                 stop_ids=self._stop_token_ids,
                 run_tool=run_tool,
                 max_tool_calls=max_tool_calls,

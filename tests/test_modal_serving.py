@@ -911,6 +911,15 @@ def test_a_question_about_the_whole_page_asks_for_its_main_points(text, find):
     assert open_calls(text)[0]["arguments"]["find"] == find
 
 
+def test_min_p_and_the_repeat_penalty_steer_the_next_word():
+    from _generate import sample
+    logits = torch.log(torch.tensor([0.6, 0.3, 0.05, 0.05]))
+    assert {sample(logits, 1.0, 0, min_p=0.2) for _ in range(200)} == {0, 1}
+    assert len({sample(logits, 1.0, 0) for _ in range(500)}) == 4
+    assert sample(torch.tensor([2.0, 1.9, 0.0]), 0, 0, repeat_penalty=1.2, recent=[0]) == 1
+    assert sample(torch.tensor([-1.0, -1.1]), 0, 0, repeat_penalty=1.2, recent=[0]) == 1
+
+
 def test_one_piece_repeated_inside_a_line_ends_the_reply(tokenizer):
     text, reason = run(ScriptedModel(tokenizer, "| Delhi | " + "+175" * 900), tokenizer, [1], answer_budget=3000)
     assert reason == "tool_loop" and len(text) < 200

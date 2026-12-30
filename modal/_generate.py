@@ -13,6 +13,7 @@ from __future__ import annotations
 import codecs
 import json
 import re
+from collections import deque
 from typing import Callable, Iterable, Iterator
 
 import torch
@@ -65,10 +66,21 @@ def call_key(payload: str) -> str:
         return payload.strip()
 
 
-def sample(logits, temperature: float, top_k: int) -> int:
-    """Pick the next token from logits of shape (vocab,)."""
+def sample(logits, temperature: float, top_k: int, min_p: float = 0.0, repeat_penalty: float = 1.0,
+           recent: Iterable[int] = ()) -> int:
+    """Pick the next token from logits of shape (vocab,).
+
+    min_p drops tokens less likely than that share of the likeliest one: a small model does not
+    recover from one absurd word. repeat_penalty makes the recent tokens less likely."""
+    if repeat_penalty != 1.0 and recent:
+        ids = torch.tensor(sorted(set(recent)), device=logits.device)
+        seen = logits[ids]
+        logits = logits.clone()
+        logits[ids] = torch.where(seen > 0, seen / repeat_penalty, seen * repeat_penalty)
     if temperature <= 0:
         return int(logits.argmax())
+    if min_p > 0:
+        logits = logits.masked_fill(logits.softmax(-1) < min_p * logits.softmax(-1).max(), float("-inf"))
     logits = logits / temperature
     if top_k > 0:
         kth = torch.topk(logits, min(top_k, logits.size(-1))).values[-1]
@@ -93,6 +105,8 @@ def generate_reply(
     run_tool: Callable[[str], str],
     max_tool_calls: int = 1,
     earlier_calls: Iterable[str] = (),
+    min_p: float = 0.0,
+    repeat_penalty: float = 1.0,
 ) -> Iterator[tuple[str, str]]:
     """Yield ("text", piece) as the reply grows, then one ("done", reason).
 
@@ -136,6 +150,7 @@ def generate_reply(
     refused = False        # a call was refused, so the next one ends the reply
     answer_used = thinking_used = 0
     closed_for_model = False
+    recent: deque[int] = deque(maxlen=256)
     written = 0            # tokens sampled in all
     since_tool = 0         # tokens sampled since the tool result
 
@@ -147,7 +162,7 @@ def generate_reply(
             yield "done", "context"
             return
 
-        token = sample(logits, temperature, top_k)
+        token = sample(logits, temperature, top_k, min_p, repeat_penalty, recent)
         if token in stop_ids:
             yield "done", "stop"
             return
@@ -165,6 +180,7 @@ def generate_reply(
         thinking = thinking_before if opened == closed else opened > closed  # equal: neither is there
 
         written += 1
+        recent.append(token)
         circling = "\n" in piece and is_circling(text) or written % 16 == 0 and is_stuttering(text)
         if circling and not thinking:
             yield "done", "tool_loop"
