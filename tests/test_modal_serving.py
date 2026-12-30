@@ -920,6 +920,14 @@ def test_min_p_and_the_repeat_penalty_steer_the_next_word():
     assert sample(torch.tensor([-1.0, -1.1]), 0, 0, repeat_penalty=1.2, recent=[0]) == 1
 
 
+def test_short_lines_that_alternate_end_the_reply(tokenizer):
+    pair = "- Bangladesh: 10-10 trees\n- India: 10-10 trees\n"
+    text, reason = run(ScriptedModel(tokenizer, "Citrus:\n" + pair * 50), tokenizer, [1], answer_budget=3000)
+    assert reason == "tool_loop" and text.count("India") <= 5
+    fine = "- yes\n- no\n" * 4 + "Done."
+    assert run(ScriptedModel(tokenizer, fine), tokenizer, [1], answer_budget=3000) == (fine, "stop")
+
+
 def test_one_piece_repeated_inside_a_line_ends_the_reply(tokenizer):
     text, reason = run(ScriptedModel(tokenizer, "| Delhi | " + "+175" * 900), tokenizer, [1], answer_budget=3000)
     assert reason == "tool_loop" and len(text) < 200

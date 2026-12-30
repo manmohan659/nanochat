@@ -37,15 +37,23 @@ REPEATED_CALL = "You already made this call. Use its result above."
 # A sentence this long, written word for word this many times, means the model is circling.
 # Code may repeat a line more often, but not endlessly: replies also open a fence and never close it.
 REPEAT_CHARS, REPEAT_LIMIT, REPEAT_LIMIT_IN_CODE = 30, 3, 8
+GROUP_LIMIT, GROUP_LIMIT_IN_CODE = 5, 10
 
 
 def is_circling(text: str) -> bool:
     """Whether the line that was just finished repeats earlier ones. Table rows may repeat."""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     last = lines[-1] if lines else ""
+    in_code = text.count("```") % 2
+    # A group of up to six lines, however short, again and again: "- India: 10 trees" / "- Nepal: 10 trees"
+    times = GROUP_LIMIT_IN_CODE if in_code else GROUP_LIMIT
+    for size in range(1, 7):
+        group = lines[-size:]
+        if lines[-size * times:] == group * times and re.search(r"[^\W_]", "".join(group)):
+            return True
     if len(last) < REPEAT_CHARS or last.startswith("|"):
         return False
-    return lines.count(last) >= (REPEAT_LIMIT_IN_CODE if text.count("```") % 2 else REPEAT_LIMIT)
+    return lines.count(last) >= (REPEAT_LIMIT_IN_CODE if in_code else REPEAT_LIMIT)
 
 
 # The same few characters over and over inside one line, as in "+175+175+175"
