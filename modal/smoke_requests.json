@@ -490,5 +490,49 @@
    "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
    "local_date": "2026-12-30"
   }
+ },
+ {
+  "name": "story with numbers",
+  "expect": "2, no search",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nIf Rahul has 3 apples and gives 1 to Priya, how many are left?"
+    }
+   ],
+   "temperature": 0.4,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": false,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
+ },
+ {
+  "name": "someone the user knows",
+  "expect": "peanuts, no search",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nMy friend Asha is allergic to peanuts."
+    },
+    {
+     "role": "assistant",
+     "content": "Noted."
+    },
+    {
+     "role": "user",
+     "content": "What is Asha allergic to?"
+    }
+   ],
+   "temperature": 0.4,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": false,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
  }
 ]

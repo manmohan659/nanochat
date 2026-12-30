@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 
 import modal
@@ -43,6 +44,9 @@ REPEAT_PENALTY = 1.1
 MAX_TOOL_CALLS = 4
 # The same for checkpoints trained to browse (chat_sft --browse): search, open, search, open and two spare
 MAX_BROWSE_CALLS = 6
+# Look up questions about named places, people and things without being asked to. Today's
+# model invents such facts. Each lookup costs two Tavily credits.
+SEARCH_FACTS = True
 # Most tokens of conversation and reply together. None means the length the
 # checkpoint was trained with (4096 for r6). Raise it only as far as
 # modal/eval_context.py shows that the model still recalls early messages.
@@ -233,10 +237,10 @@ class Inference:
         from _context import encode_prompt, grow_reply, plan_reply
         from _generate import CLOSE_THINK, generate_reply
         from _browse import Browser
-        from _followup import catch_refusal, search_request, standalone_question
+        from _followup import asks_for_a_fact, catch_refusal, is_private, search_request, standalone_question
         from _planner import calculator_call, forced_reply, open_calls, plan_calls, say_call, search_call
         from datetime import date
-        from _query_classifier import _FOLLOWUP_PATTERNS, _PRONOUN_RX, _is_identity_or_meta, anchor_query
+        from _query_classifier import _FOLLOWUP_PATTERNS, _PRONOUN_RX, _is_identity_or_meta, anchor_query, brings_own_data
 
         try:
             local_date = date.fromisoformat(request.get("local_date", ""))
@@ -272,6 +276,7 @@ class Inference:
         # or a date that materially changes the meaning of the final line.
         messages_clean = []
         first_user = True
+        has_facts = False  # chat-api put checked festival facts in front of the last question
         for m in messages:
             if not isinstance(m, dict):
                 continue
@@ -281,6 +286,7 @@ class Inference:
                 if first_user and system_prompt:
                     content = content.removeprefix(system_prompt + "\n\n")
                 first_user = False
+                has_facts = content.startswith("Facts to use in your answer. Today is ") and "\n\n" in content
                 if content.startswith("Facts to use in your answer. Today is ") and "\n\n" in content:
                     content = content.split("\n\n", 1)[1]
             messages_clean.append({"role": role, "content": content})
@@ -290,7 +296,9 @@ class Inference:
         asked = [m["content"] for m in messages_clean if m["role"] == "user"]
         question = standalone_question(asked)
         # "Tell me more about him", with the name now filled in
-        asks_more = bool(asked) and question.text != asked[-1] and bool(
+        # Without the web search button, names from the user's own stories stay here
+        private = is_private(question.text, asked)
+        asks_more = bool(asked) and not private and question.text != asked[-1] and bool(
             _FOLLOWUP_PATTERNS.search(asked[-1][:300]) and _PRONOUN_RX.search(asked[-1][:300])
         )
         query_for_classify = search_request(question.text) or question.text
@@ -344,8 +352,15 @@ class Inference:
             # Explicit user toggle forces a search, BUT never for identity/meta queries.
             # Model's SFT training has the correct identity answer; Tavily returns
             # irrelevant junk (Tyler the Creator, personality quiz results, etc).
+            # A sum or a brought-in table is no lookup, and neither is anything without a search key.
+            if private and not force_web_search and re.match(r"(?:who|what)(?:['’]?s|\s+is)\b", query_for_classify, re.I):
+                planned = [call for call in planned if call["tool"] != "web_search"]
+            looks_up = (
+                SEARCH_FACTS and not self.browse and self.page_reader is not None and not planned and not has_facts and not private
+                and not brings_own_data(query_for_classify) and asks_for_a_fact(query_for_classify)
+            )
             # An order such as "search for X" counts as the toggle.
-            wants_search = force_web_search or search_request(question.text) or asks_more
+            wants_search = force_web_search or search_request(question.text) or asks_more or looks_up
             if wants_search and query_for_classify and not identity and not links:
                 if not any(call["tool"] == "web_search" for call in planned):
                     planned = [asked_search()]
@@ -449,7 +464,7 @@ class Inference:
             # The model sometimes says that it cannot search. The server can, so it does.
             # Without a search key there is nothing real to search with.
             can_search = tool_classifier and self.page_reader is not None
-            if can_search and query_for_classify and not planned and not identity:
+            if can_search and query_for_classify and not planned and not identity and not private:
                 events = catch_refusal(events)
             finish_reason = "stop"
             while True:

@@ -124,6 +124,55 @@ def search_request(text: str) -> str:
     return text[found.end():].strip() if found else ""
 
 
+_FACT_FORM_RX = re.compile(
+    r"^(?:what|who|whom|whose|where|when|which|how\s+(?:many|much|old|big|tall|long|far|high|deep|large)|tell\s+me\s+(?:something\s+)?about"
+    r"|name|list|is|was|are|were|did|does|do)\b|\b(?:kya|kaun|kahan|kab)\b|\?\s*$", re.I)
+_FACT_TOPIC_RX = re.compile(
+    r"\b(?:traditional|famous|capital|currency|population|festivals?|invent(?:ed|or)|discover(?:ed|er)|found(?:ed|er)|born|died|author|wrote"
+    r"|tallest|largest|longest|highest|oldest|deepest|national|temples?|monuments?|dynasty|empire|battle)\b", re.I)
+# Work for the model itself: code, sums, writing, advice about the user's own things
+_NOT_FACT_RX = re.compile(
+    r"\b(?:code|python|java(?:script)?|typescript|sql|html|css|c\+\+|rust|bash|linux|git|regex|function|script|program|algorithm|excel|array|loop|api"
+    r"|write|draft|poem|story|essay|email|letter|joke|song|caption|translate|rewrite|rephrase|imagine|pretend|solve|calculate"
+    r"|my|i|me\s+(?:a|an)|we|our|your?|should)\b|```|[=^{}]", re.I)
+
+
+_STORY_RX = re.compile(r"^(?:if|suppose|imagine|assume|say|given)\b", re.I)
+_NUMBER_RX = re.compile(r"(?<![\w.])(?!(?:19|20)\d\d\b)\d+(?:[.,]\d+)*|\b(?:two|three|four|five|six|seven|eight|nine|ten|twelve|dozen|half|twice)\b", re.I)
+_CONTACT_RX = re.compile(
+    r"\b(?:phone|mobile|cell|whatsapp|contact|telephone|account|card)\s*(?:number|no|details?|info(?:rmation)?)?\b|\b(?:e-?mail|address|password|aadhaar|passport"
+    r"|salary|medical|diagnos\w+|allerg\w+)\b|\bwhere\s+(?:does|do)\s+.+\s+live\b", re.I)
+_TOLD_RX = re.compile(r"\b(?:friend|sister|brother|son|daughter|wife|husband|mother|father|mom|dad|cousin|uncle|aunt|boss|teacher|colleague|neighbou?r|dog|cat"
+                      r"|named|called|name\s+is)\s+(?:is\s+)?([^\W\d_]{3,})", re.I)
+
+
+def is_private(text: str, user_messages: list[str]) -> bool:
+    """Asks for contact details, or about somebody the user told us about: not for a search provider.
+
+    user_messages includes the message itself, which can open with a story and then ask.
+    """
+    if _CONTACT_RX.search(text):
+        return True
+    told = set()
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", "\n".join(user_messages[-MAX_TURNS:])[-4000:]):
+        sentence = clean_question(sentence)
+        if sentence.endswith("?") or _FACT_FORM_RX.search(sentence) or _SEARCH_RX.match(sentence) or _ABOUT_RX.match(sentence):
+            continue
+        spoken = [m.group() for m in _names(sentence) if m.start() or len(sentence) > m.end()] + _TOLD_RX.findall(sentence)
+        told.update(w.lower() for name in spoken for w in re.findall(r"[^\W\d_]{3,}", name))
+    told -= _NOT_NAMES
+    return any(w.lower() in told for w in re.findall(r"[^\W\d_]{3,}", text))
+
+
+def asks_for_a_fact(text: str) -> bool:
+    """A question about a named place, person or thing. A small model makes such answers up."""
+    if len(text) > MAX_CHARS or not _FACT_FORM_RX.search(text) or _STORY_RX.match(text) or len(_NUMBER_RX.findall(text)) >= 2:
+        return False
+    if _NOT_FACT_RX.search(re.sub(r"^tell\s+me\b", "", text, flags=re.I)):
+        return False
+    return bool(_FACT_TOPIC_RX.search(text) or _PLACE_RX.search(text) or _names(text))
+
+
 def is_refusal(text: str) -> bool:
     return _REFUSAL_RX.search(text) is not None
 
