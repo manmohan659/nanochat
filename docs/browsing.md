@@ -12,7 +12,8 @@ It returns the page's title, address and up to three passages (800 characters ea
 ## Who decides to open a page
 
 - **Checkpoints up to r7:** the server. When the last message has one or two links, it opens them and writes
-  the best passage, with its source, at the start of the reply. The model itself never opens pages.
+  the best passage, or two for a question about the whole page, with its source. That is the whole reply:
+  r6 copied the page's raw data after it when it was tried. The model itself never opens pages.
 - **Checkpoints trained with `chat_sft --browse`:** the model. It may make up to six tool calls in a reply.
   The query classifier is off unless the user switches web search on, and search results come without
   Tavily's summary, so the model has to read. No checkpoint is trained this way yet.
@@ -42,5 +43,4 @@ opened, quotes that are really on the opened pages, and replies that finished.
 Tool results may use a quarter of the context. At 4,096 tokens that is about two short pages, so model-led browsing
 should wait for a checkpoint that works at 16K.
 
-Not proven yet: the generator has only run on hand-written records in HotpotQA's format, page reading has not run
-against the real Tavily service, and no model has been trained or scored on this.
+Not proven yet: the generator has only run on hand-written records in HotpotQA's format, and no model has been trained or scored on this.

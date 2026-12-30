@@ -23,6 +23,14 @@ PREFACES = {
     "open_page": "I'll read that page. ",
 }
 
+MAIN_POINTS = "main points"
+# "What does this page say?" is no use as a search inside the page
+_WHOLE_PAGE_RE = re.compile(
+    r"^(?:please |can you |could you )*(?:what(?:'s| is| does| do)|summari[sz]e|sum up|read|open|explain|tell me about|tl;?dr)\b"
+    r"[\w ']{0,20}\b(?:this|that|these|it|page|link|site|website|article|url)\b[\w ]{0,12}[?.!: ]*$",
+    re.IGNORECASE,
+)
+
 Call = dict[str, Any]  # {"tool": ..., "arguments": {...}}, the format the model writes
 
 # A new part starts after a sentence, or after "and"/"then"/"also" before a question or command word
@@ -66,7 +74,7 @@ def open_calls(text: str) -> list[Call]:
     for url in urls:
         question = question.replace(url, " ")
     question = " ".join(question.split())[:300]
-    find = question if len(question.split()) > 3 else "main points"
+    find = MAIN_POINTS if len(question.split()) <= 3 or _WHOLE_PAGE_RE.search(question) else question
     return [{"arguments": {"find": find, "url": url}, "tool": "open_page"} for url in urls]
 
 
@@ -145,7 +153,7 @@ def _finding(call: Call, output: dict) -> str:
         query = call["arguments"]["query"]
         return snippet or f'no results for "{query}".'
     if call["tool"] == "open_page":
-        return page_answer(output) if output.get("passages") else f"I couldn't open {call['arguments']['url']}."
+        return page_answer(output, most=2 if call["arguments"]["find"] == MAIN_POINTS else 1) if output.get("passages") else f"I couldn't open {call['arguments']['url']}."
     expression, value = call["arguments"]["expression"], output.get("value")
     if value is None:
         return f"I couldn't calculate {expression}."

@@ -350,5 +350,23 @@
    "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
    "local_date": "2026-12-30"
   }
+ },
+ {
+  "name": "question about a link",
+  "expect": "quotes the part on where samosas come from",
+  "request": {
+   "messages": [
+    {
+     "role": "user",
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWhere did samosas first come from, according to https://en.wikipedia.org/wiki/Samosa"
+    }
+   ],
+   "temperature": 0.8,
+   "max_tokens": 2048,
+   "top_k": 50,
+   "force_web_search": false,
+   "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+   "local_date": "2026-12-30"
+  }
  }
 ]

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import codecs
 import json
+import re
 from typing import Callable, Iterable, Iterator
 
 import torch
@@ -44,6 +45,16 @@ def is_circling(text: str) -> bool:
     if len(last) < REPEAT_CHARS or last.startswith("|"):
         return False
     return lines.count(last) >= (REPEAT_LIMIT_IN_CODE if text.count("```") % 2 else REPEAT_LIMIT)
+
+
+# The same few characters over and over inside one line, as in "+175+175+175"
+_STUTTER_RE = re.compile(r"(.{3,40}?)\1{24,}$")
+
+
+def is_stuttering(text: str) -> bool:
+    """Whether the end of the line being written is one short piece, 25 times. Rules such as ----- may be long."""
+    match = _STUTTER_RE.search(text[text.rfind("\n") + 1:][-1200:])
+    return bool(match and len(set(match[1])) > 1 and re.search(r"[^\W_]", match[1]))
 
 
 def call_key(payload: str) -> str:
@@ -125,6 +136,7 @@ def generate_reply(
     refused = False        # a call was refused, so the next one ends the reply
     answer_used = thinking_used = 0
     closed_for_model = False
+    written = 0            # tokens sampled in all
     since_tool = 0         # tokens sampled since the tool result
 
     while True:
@@ -152,7 +164,8 @@ def generate_reply(
         opened, closed = text.rfind(OPEN_THINK_TAG), text.rfind(CLOSE_THINK_TAG)
         thinking = thinking_before if opened == closed else opened > closed  # equal: neither is there
 
-        circling = "\n" in piece and is_circling(text)
+        written += 1
+        circling = "\n" in piece and is_circling(text) or written % 16 == 0 and is_stuttering(text)
         if circling and not thinking:
             yield "done", "tool_loop"
             return

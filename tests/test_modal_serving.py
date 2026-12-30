@@ -869,13 +869,53 @@ def ask(text):
 
 def test_endpoint_reads_a_link_for_todays_model(serve, tokenizer):
     pages, link = Pages("Samosas cost 20 rupees."), "https://shop.example.com/menu"
-    text, _ = post(serve, tokenizer, ScriptedModel(tokenizer, "Hope that helps."), ask(f"What do samosas cost at {link}?"), reader=pages)
-    assert "> Samosas cost 20 rupees." in text and f"]({link})" in text and text.endswith("Hope that helps.")
+    text, _ = post(serve, tokenizer, ScriptedModel(tokenizer, 'page"],"title":"x"}<|output_end|>'), ask(f"What do samosas cost at {link}?"), reader=pages)
+    assert "> Samosas cost 20 rupees." in text and f"]({link})" in text and text.endswith("20 rupees.\n\n")
+    assert '"title":"x"' not in text  # r6 copies the raw page data, so it writes nothing after the quote
     assert pages.read_calls == [(link, "What do samosas cost at ?")]
     # Without a key, and for pasted text full of links, nothing is opened
     assert "open_page" not in post(serve, tokenizer, ScriptedModel(tokenizer, "Hi."), ask(f"Read {link}"))[0]
     many = " ".join(f"https://a.com/{i}" for i in range(3))
     assert "open_page" not in post(serve, tokenizer, ScriptedModel(tokenizer, "Hi."), ask(many), reader=pages)[0]
+
+
+SAMOSA_PAGE = """# Samosa
+
+This is a good article. Click here for more information.
+
+| Samosa(s) | |
+| --- | --- |
+| Alternative names | Sambusa,[\\[1\\]](#cite_note-1) singara |
+
+A **samosa** is a fried pastry with a savoury filling, such as spiced potatoes, onions, peas or meat.[\\[2\\]](#cite_note-2) [...] ## History
+
+[edit]
+
+The samosa gained popularity because of its savoury flavour and convenience across South Asia.[3]"""
+
+
+def test_a_page_is_quoted_without_its_tables_and_notes():
+    passages = clean_passages(SAMOSA_PAGE)
+    assert not any(mark in " ".join(passages) for mark in ("|", "[", "#", "\\", "edit"))
+    answer = page_answer({"url": "https://a.com", "title": "Samosa", "passages": passages}, most=2)
+    assert "is a fried pastry" in answer and "> The samosa gained popularity" in answer
+
+
+@pytest.mark.parametrize("text, find", [
+    ("What does this page say? https://a.com", "main points"), ("Can you summarise this article for me https://a.com", "main points"),
+    ("https://a.com", "main points"), ("What do samosas cost at https://a.com?", "What do samosas cost at ?"),
+    ("What is this page saying about the price of samosas? https://a.com", "What is this page saying about the price of samosas?"),
+])
+def test_a_question_about_the_whole_page_asks_for_its_main_points(text, find):
+    from _planner import open_calls
+    assert open_calls(text)[0]["arguments"]["find"] == find
+
+
+def test_one_piece_repeated_inside_a_line_ends_the_reply(tokenizer):
+    text, reason = run(ScriptedModel(tokenizer, "| Delhi | " + "+175" * 900), tokenizer, [1], answer_budget=3000)
+    assert reason == "tool_loop" and len(text) < 200
+    for fine in ("-" * 300, "| --- | --- | --- | --- | --- |\n", "0, " * 15, "=" * 80):
+        assert run(ScriptedModel(tokenizer, fine), tokenizer, [1], answer_budget=3000) == (fine, "stop")
 
 
 def test_endpoint_lets_a_browsing_checkpoint_search_open_and_answer(serve, special_tokenizer):

@@ -302,6 +302,7 @@ class Inference:
             return None
 
         planned = []
+        links = []
         if tool_classifier:
             # Identity and writing requests are one task, whatever their parts look like
             identity = _is_identity_or_meta(query_for_classify)
@@ -367,6 +368,11 @@ class Inference:
             # now so the UI can render the tool-call / tool-result cards.
             if forced_prefix_text:
                 yield "data: " + json.dumps({"token": forced_prefix_text, "gpu": 0}) + "\n\n"
+            # Up to r7 the models never saw an opened page in training and copy its raw data.
+            # The quote with its source is the whole reply.
+            if links and not self.browse:
+                yield "data: " + json.dumps({"done": True, "finish_reason": "stop"}) + "\n\n"
+                return
 
             finish_reason = "stop"
             for kind, value in generate_reply(

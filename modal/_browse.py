@@ -26,6 +26,7 @@ from _tools import ToolResult
 
 MAX_PASSAGES = 3
 MAX_PASSAGE_CHARS = 800
+MIN_PARAGRAPH = 80
 MAX_PAYLOAD_CHARS = 4000  # serve.py cuts a result at 4096, which would break its JSON
 SUMMARY_URL = "https://tavily.com/answer"  # Tavily's own summary, listed first; it is not a page
 
@@ -63,12 +64,16 @@ def is_public_url(url: str) -> bool:
 
 
 def clean_passages(text: str) -> list[str]:
-    """Tavily joins the best parts of a page with [...]. Markdown links are cut to their words."""
+    """Tavily joins the best parts of a page with [...]. Keep their sentences: Markdown links are cut to
+    their words, and tables, headings, footnote marks and edit links go."""
     passages = []
     for part in text.split("[...]"):
         part = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", part)
+        part = re.sub(r"\[\\?\[[^\]]*\]\]\([^)]*\)", "", part)  # [\[1\]](#cite_note-1)
         part = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", part)
-        part = re.sub(r"\s+", " ", part).strip()
+        part = re.sub(r"\\?\[(?:edit|\d+|citation needed)\\?\]", "", part)
+        lines = [line for line in part.splitlines() if line.count("|") < 2 and not re.match(r"\s*#", line)]
+        part = re.sub(r"\s+", " ", " ".join(lines)).strip(" |")
         if part:
             passages.append(part[:MAX_PASSAGE_CHARS])
     return passages[:MAX_PASSAGES]
@@ -158,12 +163,16 @@ class Browser:
         return result
 
 
-def page_answer(output: dict[str, Any], limit: int = 500) -> str:
-    """The best passage of an opened page, cut after a sentence, with where it is from."""
-    passage = output["passages"][0]
-    if len(passage) > limit:
-        cut = passage[:limit]
-        end = max(cut.rfind(mark) for mark in (". ", "? ", "! ", "। "))
-        passage = cut[: end + 1] if end > 0 else cut.rsplit(" ", 1)[0] + " ..."
+def page_answer(output: dict[str, Any], limit: int = 500, most: int = 1) -> str:
+    """The best passages of an opened page, cut after a sentence, with where they are from."""
+    # A first scrap such as "This is a good article." says nothing: prefer real paragraphs.
+    passages = [p for p in output["passages"] if len(p) >= MIN_PARAGRAPH] or output["passages"][:1]
+    quotes = []
+    for passage in passages[:most]:
+        if len(passage) > limit:
+            cut = passage[:limit]
+            end = max(cut.rfind(mark) for mark in (". ", "? ", "! ", "। "))
+            passage = cut[: end + 1] if end > 0 else cut.rsplit(" ", 1)[0] + " ..."
+        quotes.append(f"> {passage}")
     title = re.sub(r"[\[\]]", "", output["title"])
-    return f"From [{title}]({output['url'].replace('(', '%28').replace(')', '%29')}):\n\n> {passage}"
+    return f"From [{title}]({output['url'].replace('(', '%28').replace(')', '%29')}):\n\n" + "\n>\n".join(quotes)
