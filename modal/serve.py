@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 
 import modal
@@ -34,8 +35,18 @@ TAVILY_SECRET_NAME = "tavily"                # Modal secret containing TAVILY_AP
 # Modal stops a request, mid-stream, after this long. It must cover the largest
 # reply (4096 thinking + 4096 answer tokens), which needs about 14 tokens/s.
 REQUEST_TIMEOUT_SECONDS = 600
+# How the next word is picked: see sample() in _generate.py
+# Chosen on 132 replies of r6: 16 of 33 were bad, against 24 of 33 with temperature 0.8 alone.
+TEMPERATURE = 0.4
+MIN_P = 0.1
+REPEAT_PENALTY = 1.1
 # Most tool calls in one reply, for checkpoints trained with special-token markers
 MAX_TOOL_CALLS = 4
+# The same for checkpoints trained to browse (chat_sft --browse): search, open, search, open and two spare
+MAX_BROWSE_CALLS = 6
+# Look up questions about named places, people and things without being asked to. Today's
+# model invents such facts. Each lookup costs two Tavily credits.
+SEARCH_FACTS = True
 # Most tokens of conversation and reply together. None means the length the
 # checkpoint was trained with (4096 for r6). Raise it only as far as
 # modal/eval_context.py shows that the model still recalls early messages.
@@ -65,6 +76,8 @@ inference_image = (
     .add_local_file("modal/_generate.py", "/root/_generate.py")
     .add_local_file("modal/_tokenizer.py", "/root/_tokenizer.py")
     .add_local_file("modal/_tools.py", "/root/_tools.py")
+    .add_local_file("modal/_browse.py", "/root/_browse.py")
+    .add_local_file("modal/_followup.py", "/root/_followup.py")
     .add_local_file("modal/_planner.py", "/root/_planner.py")
     .add_local_file("modal/_query_classifier.py", "/root/_query_classifier.py")
 )
@@ -131,6 +144,8 @@ class Inference:
     tokenizer: object
     engine: object
     device: object
+    browse = False       # the checkpoint was trained to open pages itself
+    page_reader = None
 
     @modal.enter()
     def load_model(self):
@@ -158,8 +173,9 @@ class Inference:
         from _tokenizer import get_tokenizer, SPECIAL_TOKENS
         # chat_sft records the format; checkpoints up to r6 have no entry and use "text"
         with open(os.path.join(model_dir, "meta.json")) as f:
-            tool_markers = json.load(f).get("tool_markers", "text")
-        self.tokenizer = get_tokenizer(model_dir, tool_markers)
+            meta = json.load(f)
+        self.browse = bool(meta.get("browse"))
+        self.tokenizer = get_tokenizer(model_dir, meta.get("tool_markers", "text"))
         print(f"  Tool markers: {self.tokenizer.tool_markers}")
 
         # Resolve actual special-token IDs (nanochat appends specials at end of vocab)
@@ -173,9 +189,15 @@ class Inference:
         # Initialize tool registry (Tavily web_search + calculator)
         import sys as _sys
         if '/root' not in _sys.path: _sys.path.insert(0, '/root')
-        from _tools import build_default_tool_registry, escape_markers, parse_tool_call_payload
+        from _browse import TavilyReader
+        from _tools import TavilySearchBackend, build_default_tool_registry, escape_markers, parse_tool_call_payload
         from _query_classifier import needs_web_search, needs_web_search_contextual, needs_calculator
-        self.tool_registry = build_default_tool_registry()
+        # A browsing model reads the pages itself, so it gets results without Tavily's summary
+        has_key = bool(os.environ.get("TAVILY_API_KEY"))
+        self.tool_registry = build_default_tool_registry(
+            search_backend=TavilySearchBackend(summary=False) if self.browse and has_key else None
+        )
+        self.page_reader = TavilyReader() if has_key else None
         self._parse_tool_call = parse_tool_call_payload
         self._escape_markers = escape_markers
         self._needs_web_search = needs_web_search
@@ -197,11 +219,12 @@ class Inference:
         """
         Streaming chat endpoint — SSE compatible with samosaChaat format.
 
-        Input: {"messages": [{"role": "user", "content": "..."}], "temperature": 0.8, "max_tokens": 1024, "top_k": 50}
+        Input: {"messages": [{"role": "user", "content": "..."}], "temperature": 0.4, "max_tokens": 1024, "top_k": 50}
           max_tokens           budget for the answer
           thinking_max_tokens  separate budget for <think>...</think>; without it,
                                thinking is counted against max_tokens
-          max_tool_calls       most tool calls the reply may use, 1 to 4 (default 4).
+          max_tool_calls       most tool calls the reply may use, 1 to 4 (default 4),
+                               or 1 to 6 for checkpoints trained to browse.
                                Always 1 for checkpoints with text markers (r6)
           tool_classifier      false leaves every tool call to the model (default true)
           local_date           optional ISO date resolved by chat-api for relative searches.
@@ -213,9 +236,11 @@ class Inference:
         from fastapi.responses import StreamingResponse
         from _context import encode_prompt, grow_reply, plan_reply
         from _generate import CLOSE_THINK, generate_reply
-        from _planner import calculator_call, forced_reply, plan_calls, search_call
+        from _browse import Browser
+        from _followup import asks_for_a_fact, catch_refusal, is_private, search_request, standalone_question
+        from _planner import calculator_call, forced_reply, open_calls, plan_calls, say_call, search_call
         from datetime import date
-        from _query_classifier import _is_identity_or_meta, anchor_query
+        from _query_classifier import _FOLLOWUP_PATTERNS, _PRONOUN_RX, _is_identity_or_meta, anchor_query, brings_own_data
 
         try:
             local_date = date.fromisoformat(request.get("local_date", ""))
@@ -223,17 +248,21 @@ class Inference:
             local_date = None
 
         messages = request.get("messages", [])
-        temperature = min(max(request.get("temperature", 0.8), 0.0), 2.0)
+        temperature = min(max(request.get("temperature", TEMPERATURE), 0.0), 2.0)
         max_tokens = min(max(request.get("max_tokens", 1024), 1), 4096)
         thinking_max_tokens = min(max(request.get("thinking_max_tokens") or 0, 0), 4096)
         system_prompt = request.get("system_prompt") or ""
         top_k = min(max(request.get("top_k", 50), 0), 200)
+        min_p = min(max(float(request.get("min_p", MIN_P)), 0.0), 1.0)
+        repeat_penalty = min(max(float(request.get("repeat_penalty", REPEAT_PENALTY)), 1.0), 2.0)
         force_web_search = bool(request.get("force_web_search", False))
-        tool_classifier = bool(request.get("tool_classifier", True))
+        # A browsing model decides for itself, unless the user switched web search on
+        tool_classifier = bool(request.get("tool_classifier", not self.browse or force_web_search))
         # r6 saw at most one call per reply in training and starts to loop after it
         max_tool_calls = 1
         if self.tokenizer.tool_markers == "special":
-            max_tool_calls = min(max(int(request.get("max_tool_calls") or MAX_TOOL_CALLS), 1), MAX_TOOL_CALLS)
+            most = MAX_BROWSE_CALLS if self.browse else MAX_TOOL_CALLS
+            max_tool_calls = min(max(int(request.get("max_tool_calls") or most), 1), most)
 
         # --- Forced tool use ---
         # The model's SFT training doesn't always trigger web_search even when
@@ -247,7 +276,7 @@ class Inference:
         # or a date that materially changes the meaning of the final line.
         messages_clean = []
         first_user = True
-        query_for_classify = ""
+        has_facts = False  # chat-api put checked festival facts in front of the last question
         for m in messages:
             if not isinstance(m, dict):
                 continue
@@ -257,10 +286,32 @@ class Inference:
                 if first_user and system_prompt:
                     content = content.removeprefix(system_prompt + "\n\n")
                 first_user = False
+                has_facts = content.startswith("Facts to use in your answer. Today is ") and "\n\n" in content
                 if content.startswith("Facts to use in your answer. Today is ") and "\n\n" in content:
                     content = content.split("\n\n", 1)[1]
-                query_for_classify = content.strip()
             messages_clean.append({"role": role, "content": content})
+
+        # "How about now?" means the question before it. Tools get the whole question, and
+        # so does the model, which often forgets what was asked one message back.
+        asked = [m["content"] for m in messages_clean if m["role"] == "user"]
+        question = standalone_question(asked)
+        # "Tell me more about him", with the name now filled in
+        # Without the web search button, names from the user's own stories stay here
+        private = is_private(question.text, asked)
+        asks_more = bool(asked) and not private and question.text != asked[-1] and bool(
+            _FOLLOWUP_PATTERNS.search(asked[-1][:300]) and _PRONOUN_RX.search(asked[-1][:300])
+        )
+        query_for_classify = search_request(question.text) or question.text
+        if question.changed:
+            last = max(i for i, m in enumerate(messages) if isinstance(m, dict) and m.get("role") == "user")
+            content = messages[last].get("content") or ""
+            messages = [*messages]
+            messages[last] = {**messages[last], "content": content[: len(content) - len(asked[-1])] + question.text}
+
+        browser = Browser(
+            self.tool_registry, self.page_reader, question=query_for_classify,
+            user_text="\n".join(m["content"] for m in messages_clean if m["role"] == "user"),
+        )
 
         def classify(text: str) -> dict | None:
             """The tool call one part of the message needs, if any."""
@@ -280,11 +331,20 @@ class Inference:
                 pass
             return None
 
+        def asked_search() -> dict:
+            # No year is added: "traditional outfit for Kerala" has no date
+            return search_call(anchor_query(query_for_classify.strip().rstrip("?.!"), local_date, relative_only=True))
+
         planned = []
+        links = []
+        identity = False
         if tool_classifier:
             # Identity and writing requests are one task, whatever their parts look like
             identity = _is_identity_or_meta(query_for_classify)
-            if identity:
+            links = open_calls(query_for_classify) if self.page_reader else []
+            if links:
+                planned = links
+            elif identity:
                 call = classify(query_for_classify)
                 planned = [call] if call else []
             else:
@@ -292,60 +352,57 @@ class Inference:
             # Explicit user toggle forces a search, BUT never for identity/meta queries.
             # Model's SFT training has the correct identity answer; Tavily returns
             # irrelevant junk (Tyler the Creator, personality quiz results, etc).
-            if force_web_search and query_for_classify and not identity:
-                if not any(call["tool"] == "web_search" for call in planned):
-                    planned = [search_call(anchor_query(query_for_classify.strip().rstrip("?.!"), local_date))]
-        if planned:
-            forced_prefix_text = forced_reply(
-                planned, self.tool_registry.execute, lambda text: self._escape_markers(self.tokenizer.clean_result(text))
+            # A sum or a brought-in table is no lookup, and neither is anything without a search key.
+            if private and not force_web_search and re.match(r"(?:who|what)(?:['’]?s|\s+is)\b", query_for_classify, re.I):
+                planned = [call for call in planned if call["tool"] != "web_search"]
+            looks_up = (
+                SEARCH_FACTS and not self.browse and self.page_reader is not None and not planned and not has_facts and not private
+                and not brings_own_data(query_for_classify) and asks_for_a_fact(query_for_classify)
             )
+            # An order such as "search for X" counts as the toggle.
+            wants_search = force_web_search or search_request(question.text) or asks_more or looks_up
+            if wants_search and query_for_classify and not identity and not links:
+                if not any(call["tool"] == "web_search" for call in planned):
+                    planned = [asked_search()]
+
+        def run_first(calls: list[dict]) -> str:
+            return forced_reply(
+                calls, browser.execute, lambda text: self._escape_markers(self.tokenizer.clean_result(text))
+            )
+
+        if planned:
+            forced_prefix_text = run_first(planned)
 
         # Fit the context: reserve room for the reply, then drop the oldest whole
         # messages until the prompt fits. The system prompt is always kept.
-        forced_prefix = self.tokenizer.encode_reply(forced_prefix_text) if forced_prefix_text else []
-        closing = len(self.tokenizer.encode(CLOSE_THINK))
-        plan = plan_reply(
-            self.context_len,
-            answer=max_tokens,
-            thinking=thinking_max_tokens,
-            overhead=len(forced_prefix) + closing,
-            tool_calls=max(0, max_tool_calls - len(planned)),
-        )
-        tokens = encode_prompt(
-            messages,
-            system_prompt=system_prompt,
-            encode=self.tokenizer.encode,
-            encode_reply=self.tokenizer.encode_reply,
-            special=lambda name: self.tokenizer.encode_special(name)[0],
-            max_tokens=plan.prompt,
-        ) + forced_prefix
-        plan = grow_reply(
-            plan,
-            self.context_len,
-            used=len(tokens) + closing,
-            answer=max_tokens,
-            thinking=thinking_max_tokens,
-        )
-
-        def run_tool(payload_text: str) -> str:
-            try:
-                invocation = self._parse_tool_call(payload_text)
-                arguments = invocation.arguments
-                if invocation.tool_name == "web_search" and isinstance(arguments.get("query"), str):
-                    arguments = {**arguments, "query": anchor_query(arguments["query"], local_date, relative_only=True)}
-                result = self.tool_registry.execute(invocation.tool_name, arguments)
-                return self.tokenizer.clean_result(result.to_payload()[:4096])
-            except Exception as exc:
-                return json.dumps({"error": str(exc)[:500]})
-
-        async def stream():
-            # If we pre-seeded a forced tool call + result, stream it to the client
-            # now so the UI can render the tool-call / tool-result cards.
-            if forced_prefix_text:
-                yield "data: " + json.dumps({"token": forced_prefix_text, "gpu": 0}) + "\n\n"
-
-            finish_reason = "stop"
-            for kind, value in generate_reply(
+        def write_reply(start: str, calls: list[dict]):
+            """The model's reply after `start`, which holds the results of `calls`."""
+            forced_prefix = self.tokenizer.encode_reply(start) if start else []
+            closing = len(self.tokenizer.encode(CLOSE_THINK))
+            plan = plan_reply(
+                self.context_len,
+                answer=max_tokens,
+                thinking=thinking_max_tokens,
+                overhead=len(forced_prefix) + closing,
+                tool_calls=max(0, max_tool_calls - len(calls)),
+            )
+            tokens = encode_prompt(
+                messages,
+                system_prompt=system_prompt,
+                encode=self.tokenizer.encode,
+                encode_reply=self.tokenizer.encode_reply,
+                special=lambda name: self.tokenizer.encode_special(name)[0],
+                max_tokens=plan.prompt,
+            ) + forced_prefix
+            plan = grow_reply(
+                plan,
+                self.context_len,
+                used=len(tokens) + closing,
+                answer=max_tokens,
+                thinking=thinking_max_tokens,
+            )
+            print(f"prompt {len(tokens)} tokens")
+            return generate_reply(
                 self.model,
                 self.tokenizer,
                 tokens,
@@ -356,17 +413,78 @@ class Inference:
                 tool_budget=plan.tool,
                 temperature=temperature,
                 top_k=top_k,
+                min_p=min_p,
+                repeat_penalty=repeat_penalty,
                 stop_ids=self._stop_token_ids,
                 run_tool=run_tool,
+                say_result=say_result if self.tokenizer.tool_markers == "text" else None,
                 max_tool_calls=max_tool_calls,
-                earlier_calls=[json.dumps(call) for call in planned],
-            ):
-                if kind == "text":
+                earlier_calls=[json.dumps(call) for call in calls],
+            )
+
+        last_output = {}
+
+        def say_result(payload_text: str) -> tuple[str, bool]:
+            """Up to r6 the model copies raw results into its answer, so the server writes them."""
+            invocation = self._parse_tool_call(payload_text)
+            said = say_call({"tool": invocation.tool_name, "arguments": invocation.arguments}, last_output)
+            return self._escape_markers(self.tokenizer.clean_result(said)), bool(said) and invocation.tool_name == "web_search"
+
+        def run_tool(payload_text: str) -> str:
+            last_output.clear()
+            try:
+                invocation = self._parse_tool_call(payload_text)
+                arguments = invocation.arguments
+                if invocation.tool_name == "web_search" and isinstance(arguments.get("query"), str):
+                    arguments = {**arguments, "query": anchor_query(arguments["query"], local_date, relative_only=True)}
+                result = browser.execute(invocation.tool_name, arguments)
+                last_output.update(result.output if isinstance(result.output, dict) else {})
+                return self.tokenizer.clean_result(result.to_payload()[:4096])
+            except Exception as exc:
+                return json.dumps({"error": str(exc)[:500]})
+
+        def found_enough(calls: list[dict]) -> bool:
+            """Whether the search results are the whole reply. On the real model, checkpoints with text
+            markers (up to r6) nearly always follow a right answer with invented sources and facts."""
+            searched = any(call["tool"] == "web_search" for call in calls)
+            return searched and not identity and self.tokenizer.tool_markers == "text"
+
+        async def stream():
+            # If we pre-seeded a forced tool call + result, stream it to the client
+            # now so the UI can render the tool-call / tool-result cards.
+            if forced_prefix_text:
+                yield "data: " + json.dumps({"token": forced_prefix_text, "gpu": 0}) + "\n\n"
+            # Up to r7 the models never saw an opened page in training and copy its raw data.
+            # The quote with its source is the whole reply, and so is what a search found.
+            if links and not self.browse or found_enough(planned):
+                yield "data: " + json.dumps({"done": True, "finish_reason": "stop"}) + "\n\n"
+                return
+
+            events = write_reply(forced_prefix_text, planned)
+            # The model sometimes says that it cannot search. The server can, so it does.
+            # Without a search key there is nothing real to search with.
+            can_search = tool_classifier and self.page_reader is not None
+            if can_search and query_for_classify and not planned and not identity and not private:
+                events = catch_refusal(events)
+            finish_reason = "stop"
+            while True:
+                kind, value = next(events, ("end", ""))
+                if kind == "end":
+                    break
+                if kind == "refused":
+                    print("the model said it cannot search: searching for it")
+                    calls = [asked_search()]
+                    found = run_first(calls)
+                    yield "data: " + json.dumps({"token": found, "gpu": 0}) + "\n\n"
+                    if found_enough(calls):
+                        break
+                    events = write_reply(value + found, calls)
+                elif kind == "text":
                     yield "data: " + json.dumps({"token": value, "gpu": 0}) + "\n\n"
                 else:
                     finish_reason = value
 
-            print(f"reply finished: {finish_reason} | prompt {len(tokens)} tokens")
+            print(f"reply finished: {finish_reason}")
             yield "data: " + json.dumps({"done": True, "finish_reason": finish_reason}) + "\n\n"
 
         return StreamingResponse(

@@ -27,6 +27,16 @@ test('search results: direct answer is separate, and only http links are kept', 
   assert.equal(safeHttpUrl('data:text/html,x'), null);
 });
 
+test('an opened page is named by its title and shown as one source', () => {
+  const c = call('open_page', { url: 'https://www.example.com/a', find: 'price' });
+  const [step] = parseReply(c + result({ tool: 'open_page', success: true, output: { url: 'https://www.example.com/a', title: 'Prices', passages: ['It costs 5.', 'More.'] } }));
+  assert.equal(step.input, 'Prices');
+  assert.deepEqual(step.sources, [{ url: 'https://www.example.com/a', host: 'example.com', title: 'Prices', snippet: 'It costs 5.' }]);
+  assert.equal(parseReply(c, true)[0].input, 'https://www.example.com/a');
+  const [failed] = parseReply(c + result({ tool: 'open_page', success: false, error: 'the page could not be opened' }));
+  assert.equal(failed.status, 'failed'); assert.deepEqual(failed.sources, []);
+});
+
 test('a result cut in the middle keeps its whole sources', () => {
   const [step] = parseReply(call('web_search', { query: 'q' }) + result('{"output":{"results":[{"url":"https://a.com","title":"A"},{"url":"https://b.com","ti'));
   assert.deepEqual(step.sources.map((s) => s.host), ['a.com']);
@@ -172,6 +182,11 @@ test('code without a fence gets one, and the words around it stay words', () => 
   // Lost indentation can't be brought back, but the lines stay lines.
   const flat = COUNT_WORDS.replace(/^ +/gm, '');
   assert.equal(text(flat), fenced(flat));
+});
+
+test('a comment after a call does not hide the code', () => {
+  const calls = 'print(is_even(10))  # True\nprint(is_even(11))  # False';
+  assert.equal(text(`You can use it like this:\n${calls}`), `You can use it like this:\n\n${fenced(calls)}`);
 });
 
 test('unfenced code in other languages', () => {

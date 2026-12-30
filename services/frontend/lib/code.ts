@@ -92,6 +92,7 @@ function readRun(lines: string[], start: number, streaming: boolean): { end: num
 
   for (let i = start; i < lines.length; i++) {
     const line = lines[i].trimEnd();
+    const code = line.replace(/(\S)\s+(?:#|\/\/) .*$/, '$1'); // print(f(10))  # True
     if (FENCE.test(line) && !quote) break;
     if (!line) {
       // Comments, then a gap, then no code yet: that was a heading, not a comment.
@@ -99,8 +100,8 @@ function readRun(lines: string[], start: number, streaming: boolean): { end: num
       continue;
     }
     const writing = streaming && i === lines.length - 1;
-    const sure = quote ? undefined : sureLanguage(line);
-    const isCode = quote || sure || LIKELY.test(line) || (/^\s/.test(line) && end > start)
+    const sure = quote ? undefined : sureLanguage(line) ?? sureLanguage(code);
+    const isCode = quote || sure || LIKELY.test(line) || LIKELY.test(code) || (/^\s/.test(line) && end > start)
       || (writing && (language ? COULD_CONTINUE : COULD_START).test(line));
     if (!isCode) break;
     if (sure) language ||= sure;

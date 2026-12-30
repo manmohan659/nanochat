@@ -99,3 +99,156 @@ def test_language_and_creative_requests_stay_local(text):
 ])
 def test_language_disambiguation_preserves_live_questions(text):
     assert needs_web_search(text)[0]
+
+
+# ---- Follow-ups: what a short message means in its conversation ------------------
+
+from _followup import asks_for_a_fact, catch_refusal, clean_question, is_private, is_refusal, search_request, standalone_question  # noqa: E402
+
+KERALA = "Hey, can you like what's a traditional outfit for Kerala?"
+OUTFIT = "what's a traditional outfit for Kerala"
+
+
+@pytest.mark.parametrize("messages, meaning", [
+    ([KERALA, "How about now?"], OUTFIT),
+    ([KERALA, "can you search it now"], OUTFIT),
+    ([KERALA, "I turned on web search"], OUTFIT),
+    ([KERALA, "thanks", "try again"], OUTFIT),
+    ([KERALA, "what about tamil nadu"], "what's a traditional outfit for tamil nadu"),
+    ([KERALA, "What about Punjab?", "How about now?"], "what's a traditional outfit for Punjab"),
+    (["Weather in Delhi today?", "what about tomorrow?"], "Weather in Delhi tomorrow"),
+    (["Who is the president of France?", "And Germany?"], "Who is the president of Germany"),
+    (["When did India win the World Cup?", "what about Brazil?"], "When did Brazil win the World Cup"),
+    (["Who is Narendra Modi?", "what about Rahul Gandhi?"], "Who is Rahul Gandhi"),
+    (["What are the best places to visit in Rajasthan?", "ok what abt gujarat then"], "What are the best places to visit in gujarat"),
+    (["What are the best places to visit in Rajasthan?", "Kerala?"], "What are the best places to visit in Kerala"),
+    (["What is 18% of 2400?", "and 20%?"], "What is 20% of 2400"),
+    (["what is python", "what about java"], "what is java"),
+    (["केरल की पारंपरिक पोशाक क्या है?", "अब?"], "केरल की पारंपरिक पोशाक क्या है"),
+])
+def test_a_follow_up_becomes_the_question_it_stands_for(messages, meaning):
+    question = standalone_question(messages)
+    assert (question.text, question.changed) == (meaning, True)
+
+
+@pytest.mark.parametrize("messages, query", [
+    ([KERALA, "How about now?", "and for men?"], f"{OUTFIT} for men"),
+    ([KERALA, "What do women wear there?"], "What do women wear in Kerala?"),
+    (["Who is Narendra Modi?", "how old is he?"], "how old is Narendra Modi?"),
+    (["Who is the president of France?", "How old is he?"], "How old is the president of France?"),
+    (["Tell me about Onam", "what do people eat during it?"], "what do people eat during Onam?"),
+    ([KERALA, "how do I get there?"], "how do I get to Kerala?"),
+    (["Best places in Goa?", "which one is the cheapest?"], "Best places in Goa, which one is the cheapest"),
+    (["Who founded Microsoft?", "when did he leave?"], "when did the person who founded Microsoft leave?"),
+    ([KERALA, "why?"], f"{OUTFIT} why"),
+])
+def test_a_search_gets_the_missing_words(messages, query):
+    question = standalone_question(messages)
+    assert (question.text, question.changed) == (query, False)  # the model still reads the user's own words
+
+
+@pytest.mark.parametrize("text", [
+    "Who is the CEO of Microsoft?", "Is it raining in Delhi?", "What is the movie that won the Oscar in 2020?", "and what is 7+8?",
+    "Who is Rahul Gandhi and where was he born?", "How are you?", "Write a poem about the sea", "What time is it?",
+    "What about you?" , "How many days are there in a leap year?", "Is there a train from Pune to Goa?", "in python how do I sort a list",
+])
+def test_a_message_that_stands_alone_is_kept(text):
+    question = standalone_question([KERALA, text])
+    assert (question.text, question.changed) == (text, False)
+
+
+@pytest.mark.parametrize("text", ["make it shorter", "Translate that to Hindi", "in simple words please", "can you rewrite it as a table"])
+def test_work_on_the_last_answer_is_not_a_search(text):
+    assert standalone_question([KERALA, text]) == standalone_question([])
+
+
+def test_nothing_is_made_up_without_an_earlier_question():
+    assert standalone_question(["hi", "How about now?"]).text == ""
+    assert standalone_question([KERALA, "word " * 200, "How about now?"]).text == ""  # pasted text is not a search
+
+
+def test_filler_and_orders_to_search():
+    assert clean_question(KERALA) == OUTFIT + "?"
+    assert clean_question("hello world program in python") == "hello world program in python"
+    assert search_request("search for best biryani in Hyderabad") == "best biryani in Hyderabad"
+    assert not any(map(search_request, ("google stock price", "search algorithm in python", "search for bugs in my code")))
+
+
+@pytest.mark.parametrize("text, refused", [
+    ("I'm sorry, but I can't search the web right now.", True), ("I cannot browse the internet.", True),
+    ("As an AI, I am unable to access current data.", True), ("I don’t have access to real-time information.", True),
+    ("Kerala's traditional outfit is the mundu.", False), ("I can't tell you that.", False), ("You are able to search the web.", False),
+    ("There is no search function in Java lists.", False),
+])
+def test_refusals_to_search_are_recognised(text, refused):
+    assert is_refusal(text) is refused
+
+
+def events(text, size=3):
+    return [("text", text[i:i + size]) for i in range(0, len(text), size)] + [("done", "stop")]
+
+
+def test_a_refusal_is_caught_before_it_is_shown():
+    refusal = "I'm sorry, but I can't search the web right now. Try later."
+    assert list(catch_refusal(events(refusal))) == [("refused", "")]
+    out = list(catch_refusal(events("<think>Let me see.</think>" + refusal)))
+    assert out[-1][0] == "refused" and out[-1][1].startswith("<think>Let me see.</think>")
+    assert "".join(v for k, v in out[:-1]) == out[-1][1] and "sorry" not in out[-1][1]
+
+
+@pytest.mark.parametrize("text", [
+    "The mundu is worn in Kerala. " * 9, "Hi", "", "I think it is the mundu, a white cloth. " * 9, "<think>I can't search.</think>It is the mundu.",
+    '<|python_start|>{"tool":"web_search"}<|python_end|>', "<think>cut off", "I can help.",
+])
+def test_other_replies_pass_unchanged(text):
+    out = list(catch_refusal(events(text)))
+    assert "".join(v for k, v in out if k == "text") == text and out[-1] == ("done", "stop")
+
+
+@pytest.mark.parametrize("text", [
+    "what's a traditional outfit for Kerala?", "what do people eat in tamil nadu", "Where is the Hampi temple?", "Who wrote Godan?",
+    "When was Akbar born?", "What is the capital of Bhutan?", "Tell me about the Taj Mahal", "how tall is Mount Everest",
+    "What are the best places to visit in Rajasthan?", "who invented the telephone", "Which festival is celebrated in Nagaland?",
+])
+def test_questions_about_the_world_are_facts(text):
+    assert asks_for_a_fact(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Write a poem about Kerala", "What is recursion?", "How do I reverse a list in Python?", "What should I cook tonight?", "hi", "thanks",
+    "What is 12 * 4?", "Can you plan a trip to Goa for me?", "Explain photosynthesis", "What is love?", "I live in Pune.", "make it shorter",
+    "What is your favourite place in India?", "Which function sorts an array in Java?", "How are you?", "Solve x + 3 = 10",
+])
+def test_other_requests_are_not_facts(text):
+    assert not asks_for_a_fact(text)
+
+
+@pytest.mark.parametrize("text", [
+    "If Rahul has 3 apples and gives 1 to Priya, how many are left?", "A train leaves Delhi at 9 and reaches Agra at 12. How long did it take?",
+    "Rahul is 5 years older than Priya, who is 12. How old is Rahul?", "Suppose Asha runs to Pune. How far is it?",
+    "Priya has two cats and buys three more. How many cats does Priya have?",
+])
+def test_stories_with_their_own_numbers_are_not_facts(text):
+    assert not asks_for_a_fact(text)
+
+
+def test_years_are_not_a_story():
+    assert asks_for_a_fact("Who won the World Cup in 2010 and 2014?")
+
+
+@pytest.mark.parametrize("messages", [
+    ["My friend Asha is allergic to peanuts.", "What did Asha say earlier?"], ["Asha Patel joined our team today", "Where was Asha born?"],
+    ["my sister meena loves mangoes", "who is meena?"], ["What is Rahul Sharma's phone number?"], ["Where does Rahul Sharma live?"],
+    ["Rahul moved to Pune. When did Rahul move?"],
+])
+def test_people_the_user_talks_about_are_private(messages):
+    assert is_private(messages[-1], messages)
+
+
+@pytest.mark.parametrize("messages", [
+    [KERALA], ["Who is Narendra Modi?", "When was Narendra Modi born?"], ["Tell me about Virat Kohli", "Where was Virat Kohli born?"],
+    ["My friend Asha is allergic to peanuts.", "Who is the president of France?"], ["I am going to Kerala", "What is a traditional outfit for Kerala?"],
+    ["search for Narendra Modi", "How old is Narendra Modi?"], ["What about Rahul Gandhi", "Who is Rahul Gandhi"],
+])
+def test_public_questions_are_not_private(messages):
+    assert not is_private(messages[-1], messages)

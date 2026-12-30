@@ -75,9 +75,9 @@ def compare(cases: list[dict], out: str):
 
 
 @app.local_entrypoint()
-def main(requests: str = "smoke_requests.json", out: str = "smoke_replies.json"):
+def main(requests: str = "smoke_requests.json", out: str = "smoke_replies.json", only: str = ""):
     with open(os.path.join(HERE, requests), encoding="utf-8") as f:
-        cases = json.load(f)
+        cases = [case for case in json.load(f) if only in ("", case["name"])]
     if "variant" in cases[0]:
         return compare(cases, out)
     replies = []

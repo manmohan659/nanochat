@@ -93,6 +93,9 @@ class NanochatTokenizer:
     def decode(self, tokens: list[int]) -> str:
         return self._enc.decode(tokens)
 
+    def decode_bytes(self, tokens: list[int]) -> bytes:
+        return self._enc.decode_bytes(tokens)
+
     def encode_special(self, token_name: str) -> list[int]:
         return [self._enc.encode_single_token(token_name)]
 

@@ -13,8 +13,23 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable
 
+from _browse import find_urls, page_answer
+
 MAX_PLANNED_CALLS = 3
 MAX_SPLIT_CHARS = 1000
+PREFACES = {
+    "web_search": "I'll look that up for you. ",
+    "calculator": "Let me calculate that. ",
+    "open_page": "I'll read that page. ",
+}
+
+MAIN_POINTS = "main points"
+# "What does this page say?" is no use as a search inside the page
+_WHOLE_PAGE_RE = re.compile(
+    r"^(?:please |can you |could you )*(?:what(?:'s| is| does| do)|summari[sz]e|sum up|read|open|explain|tell me about|tl;?dr)\b"
+    r"[\w ']{0,20}\b(?:this|that|these|it|page|link|site|website|article|url)\b[\w ]{0,12}[?.!: ]*$",
+    re.IGNORECASE,
+)
 
 Call = dict[str, Any]  # {"tool": ..., "arguments": {...}}, the format the model writes
 
@@ -50,6 +65,19 @@ def search_call(query: str) -> Call:
     return {"arguments": {"query": query, "top_k": 1}, "tool": "web_search"}
 
 
+def open_calls(text: str) -> list[Call]:
+    """One call for each link in a message, up to two. More links are pasted text, not a request."""
+    urls = find_urls(text)
+    if not 1 <= len(urls) <= 2:
+        return []
+    question = text
+    for url in urls:
+        question = question.replace(url, " ")
+    question = " ".join(question.split())[:300]
+    find = MAIN_POINTS if len(question.split()) <= 3 or _WHOLE_PAGE_RE.search(question) else question
+    return [{"arguments": {"find": find, "url": url}, "tool": "open_page"} for url in urls]
+
+
 def calculator_call(expression: str) -> Call:
     return {"arguments": {"expression": expression}, "tool": "calculator"}
 
@@ -74,6 +102,8 @@ def calculation_text(expression: str, value: Any) -> str:
     """The finished sum. The model often miscopies long numbers, so the server writes it."""
     percent = re.fullmatch(r"percent\(([\d.]+),([\d.]+)\)", expression)
     left = f"{percent[2]}% of {percent[1]}" if percent else expression.replace("*", "×")
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
     return f"{left} = {value:,}"
 
 
@@ -95,25 +125,47 @@ def forced_reply(calls: list[Call], execute: Callable[[str, dict], Any], clean: 
     for call, result in zip(calls, results):
         failed = isinstance(result, Exception)
         payload = json.dumps({"error": str(result)[:500]}) if failed else result.to_payload()[:4096]
-        if not text:
-            text = "I'll look that up for you. " if call["tool"] == "web_search" else "Let me calculate that. "
+        text = text or PREFACES[call["tool"]]
         text += (
             "<|python_start|>" + json.dumps(call, separators=(",", ":")).replace("<|", "\\u003c|") + "<|python_end|>"
             + "<|output_start|>" + clean(payload) + "<|output_end|>\n"
         )
         findings.append(clean(_finding(call, {} if failed else getattr(result, "output", None) or {})))
 
+    if calls[0]["tool"] == "open_page":
+        return text + "\n\n".join(findings) + "\n\n"
     if len(calls) > 1:
         return text + "Here's what I found:\n\n" + "".join(f"- {finding}\n" for finding in findings) + "\n"
     return text + ("Here's what I found: " if calls[0]["tool"] == "web_search" else "") + findings[0] + "\n\n"
 
 
+def shorten(text: str, limit: int = 600) -> str:
+    """At most limit characters, cut after a whole sentence, or else after a whole word."""
+    text = text.strip()
+    if len(text) <= limit:
+        return text
+    ends = [m.end() for m in re.finditer(r"[.!?।](?=\s)", text[:limit + 1]) if m.end() >= limit // 3]
+    return text[:ends[-1]] if ends else text[:limit].rsplit(None, 1)[0] + "…"
+
+
+def say_call(call: Call, output: dict) -> str:
+    """The result of a call the model made itself, in words. Empty for a call that makes no sense."""
+    arguments = call["arguments"]
+    if call["tool"] == "web_search" and isinstance(arguments.get("query"), str):
+        return "Here's what I found: " + _finding(call, output) + "\n\n"
+    if call["tool"] == "calculator" and isinstance(arguments.get("expression"), str) and output.get("value") is not None:
+        return _finding(call, output) + "\n\n"
+    return ""
+
+
 def _finding(call: Call, output: dict) -> str:
     """What a result says, in words. A tool that failed says so, or the model makes up an answer."""
     if call["tool"] == "web_search":
-        snippet = ((output.get("results") or [{}])[0].get("snippet") or "").strip()[:400]
+        snippet = shorten((output.get("results") or [{}])[0].get("snippet") or "")
         query = call["arguments"]["query"]
         return snippet or f'no results for "{query}".'
+    if call["tool"] == "open_page":
+        return page_answer(output, most=2 if call["arguments"]["find"] == MAIN_POINTS else 1) if output.get("passages") else f"I couldn't open {call['arguments']['url']}."
     expression, value = call["arguments"]["expression"], output.get("value")
     if value is None:
         return f"I couldn't calculate {expression}."
