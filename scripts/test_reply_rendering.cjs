@@ -184,6 +184,11 @@ test('code without a fence gets one, and the words around it stay words', () => 
   assert.equal(text(flat), fenced(flat));
 });
 
+test('a comment after a call does not hide the code', () => {
+  const calls = 'print(is_even(10))  # True\nprint(is_even(11))  # False';
+  assert.equal(text(`You can use it like this:\n${calls}`), `You can use it like this:\n\n${fenced(calls)}`);
+});
+
 test('unfenced code in other languages', () => {
   for (const [language, code] of [
     ['javascript', 'const fs = require("fs");\n\nfunction count(path) {\n  return fs.readFileSync(path, "utf8").split(/\\s+/).length;\n}\n\nconsole.log(count("a.txt"));'],

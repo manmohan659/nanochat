@@ -340,7 +340,7 @@
    "messages": [
     {
      "role": "user",
-     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite Python that prints 10 Fibonacci numbers"
+     "content": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.\n\nWrite a Python function that turns Celsius into Fahrenheit"
     }
    ],
    "temperature": 0.4,

@@ -6,22 +6,27 @@ import { useLookStore } from '@/store/lookStore';
 import type { ReplyOptions } from '@/hooks/useReply';
 
 /** Themes draw one picture for each of these, in this order: a recipe, the weather, code.
- *  Each was tried on the live model first: only suggest what it answers well. */
-const SUGGESTIONS: { icon: typeof Code2; prompt: string; options?: Partial<ReplyOptions> }[] = [
+ *  Only suggest what the model gets right every time: try it with modal/code_requests.json first.
+ *  The exact words matter. A long prompt gets a shorter label, because the button has little room. */
+const SUGGESTIONS: { icon: typeof Code2; prompt: string; label?: string; options?: Partial<ReplyOptions> }[] = [
   { icon: CookingPot, prompt: 'How do I make masala chai for six?', options: { search: true } },
   { icon: CloudRain, prompt: 'What is the weather in Mumbai today?' },
-  { icon: Code2, prompt: 'Write Python that counts the words in a file' },
+  {
+    icon: Code2,
+    label: 'Turn Celsius into Fahrenheit in Python',
+    prompt: 'Write a Python function that turns Celsius into Fahrenheit',
+  },
 ];
 
 export default function Suggestions({ onPick }: { onPick: (prompt: string, options?: Partial<ReplyOptions>) => void }) {
   const art = useLookStore((s) => s.art);
   return (
     <div className="sugs">
-      {SUGGESTIONS.map(({ icon: Icon, prompt, options }, i) => (
+      {SUGGESTIONS.map(({ icon: Icon, prompt, label, options }, i) => (
         // The text comes last: Thar measures it to keep its near dune clear of the words.
         <button key={prompt} type="button" onClick={() => onPick(prompt, options)} className="sug rise" style={{ animationDelay: `${120 + i * 70}ms` }}>
           {art ? <Drawing svg={art.icons[i]} /> : <span><Icon className="text-accent" /></span>}
-          {prompt}
+          {label ?? prompt}
         </button>
       ))}
     </div>

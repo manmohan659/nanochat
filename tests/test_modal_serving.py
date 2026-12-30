@@ -189,6 +189,14 @@ def test_the_models_own_search_ends_the_reply_with_what_it_found(serve, tokenize
     assert text.endswith("Here's what I found: a fact\n\n") and done["finish_reason"] == "stop"
 
 
+def test_a_table_that_never_ends_is_stopped():
+    from _generate import is_circling  # r6 wrote rows about the same four cities for a minute
+    rows = lambda names, n: "".join(f"| {names[i % len(names)]} | {i} mm |\n" for i in range(n))
+    cities = ["Delhi", "Mumbai", "Kolkata", "Chennai"]
+    assert is_circling(rows(cities, 40)) and not is_circling(rows(cities, 16))
+    assert not is_circling(rows([f"City {i}" for i in range(60)], 60))
+
+
 def test_bytes_that_are_no_character_are_dropped(tokenizer):
     model = ScriptedModel(tokenizer, "ab")
     model.queue = [ord("a"), 0xE0, ord("b")]
