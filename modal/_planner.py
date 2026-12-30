@@ -146,6 +146,16 @@ def shorten(text: str, limit: int = 600) -> str:
     return text[:ends[-1]] if ends else text[:limit].rsplit(None, 1)[0] + "…"
 
 
+def say_call(call: Call, output: dict) -> str:
+    """The result of a call the model made itself, in words. Empty for a call that makes no sense."""
+    arguments = call["arguments"]
+    if call["tool"] == "web_search" and isinstance(arguments.get("query"), str):
+        return "Here's what I found: " + _finding(call, output) + "\n\n"
+    if call["tool"] == "calculator" and isinstance(arguments.get("expression"), str) and output.get("value") is not None:
+        return _finding(call, output) + "\n\n"
+    return ""
+
+
 def _finding(call: Call, output: dict) -> str:
     """What a result says, in words. A tool that failed says so, or the model makes up an answer."""
     if call["tool"] == "web_search":

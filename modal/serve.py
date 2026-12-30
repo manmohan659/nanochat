@@ -35,8 +35,10 @@ TAVILY_SECRET_NAME = "tavily"                # Modal secret containing TAVILY_AP
 # reply (4096 thinking + 4096 answer tokens), which needs about 14 tokens/s.
 REQUEST_TIMEOUT_SECONDS = 600
 # How the next word is picked: see sample() in _generate.py
-MIN_P = 0.0
-REPEAT_PENALTY = 1.0
+# Chosen on 132 replies of r6: 16 of 33 were bad, against 24 of 33 with temperature 0.8 alone.
+TEMPERATURE = 0.4
+MIN_P = 0.1
+REPEAT_PENALTY = 1.1
 # Most tool calls in one reply, for checkpoints trained with special-token markers
 MAX_TOOL_CALLS = 4
 # The same for checkpoints trained to browse (chat_sft --browse): search, open, search, open and two spare
@@ -213,7 +215,7 @@ class Inference:
         """
         Streaming chat endpoint — SSE compatible with samosaChaat format.
 
-        Input: {"messages": [{"role": "user", "content": "..."}], "temperature": 0.8, "max_tokens": 1024, "top_k": 50}
+        Input: {"messages": [{"role": "user", "content": "..."}], "temperature": 0.4, "max_tokens": 1024, "top_k": 50}
           max_tokens           budget for the answer
           thinking_max_tokens  separate budget for <think>...</think>; without it,
                                thinking is counted against max_tokens
@@ -232,7 +234,7 @@ class Inference:
         from _generate import CLOSE_THINK, generate_reply
         from _browse import Browser
         from _followup import catch_refusal, search_request, standalone_question
-        from _planner import calculator_call, forced_reply, open_calls, plan_calls, search_call
+        from _planner import calculator_call, forced_reply, open_calls, plan_calls, say_call, search_call
         from datetime import date
         from _query_classifier import _FOLLOWUP_PATTERNS, _PRONOUN_RX, _is_identity_or_meta, anchor_query
 
@@ -242,7 +244,7 @@ class Inference:
             local_date = None
 
         messages = request.get("messages", [])
-        temperature = min(max(request.get("temperature", 0.8), 0.0), 2.0)
+        temperature = min(max(request.get("temperature", TEMPERATURE), 0.0), 2.0)
         max_tokens = min(max(request.get("max_tokens", 1024), 1), 4096)
         thinking_max_tokens = min(max(request.get("thinking_max_tokens") or 0, 0), 4096)
         system_prompt = request.get("system_prompt") or ""
@@ -400,17 +402,28 @@ class Inference:
                 repeat_penalty=repeat_penalty,
                 stop_ids=self._stop_token_ids,
                 run_tool=run_tool,
+                say_result=say_result if self.tokenizer.tool_markers == "text" else None,
                 max_tool_calls=max_tool_calls,
                 earlier_calls=[json.dumps(call) for call in calls],
             )
 
+        last_output = {}
+
+        def say_result(payload_text: str) -> tuple[str, bool]:
+            """Up to r6 the model copies raw results into its answer, so the server writes them."""
+            invocation = self._parse_tool_call(payload_text)
+            said = say_call({"tool": invocation.tool_name, "arguments": invocation.arguments}, last_output)
+            return self._escape_markers(self.tokenizer.clean_result(said)), bool(said) and invocation.tool_name == "web_search"
+
         def run_tool(payload_text: str) -> str:
+            last_output.clear()
             try:
                 invocation = self._parse_tool_call(payload_text)
                 arguments = invocation.arguments
                 if invocation.tool_name == "web_search" and isinstance(arguments.get("query"), str):
                     arguments = {**arguments, "query": anchor_query(arguments["query"], local_date, relative_only=True)}
                 result = browser.execute(invocation.tool_name, arguments)
+                last_output.update(result.output if isinstance(result.output, dict) else {})
                 return self.tokenizer.clean_result(result.to_payload()[:4096])
             except Exception as exc:
                 return json.dumps({"error": str(exc)[:500]})

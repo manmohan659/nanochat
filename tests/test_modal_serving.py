@@ -173,6 +173,22 @@ def test_characters_of_several_bytes_arrive_whole(tokenizer):
     assert run(ScriptedModel(tokenizer, script), tokenizer, [1], **options) == (script, "stop")
 
 
+def test_the_result_of_the_models_own_sum_is_written_in_words(serve, tokenizer):
+    # r6 copied the raw result into its answer until the loop guard stopped it without one
+    call = '<|python_start|>{"tool":"calculator","arguments":{"expression":"2400*0.18"}}<|python_end|>'
+    model = ScriptedModel(tokenizer, "Let me see. " + call, then={"= 432": "So 432."})
+    text, done = post(serve, tokenizer, model, chat("Tell me the discount"), search_output={"value": 432})
+    assert text.endswith("<|output_end|>2400×0.18 = 432\n\nSo 432.")
+    assert done["finish_reason"] == "stop"
+
+
+def test_the_models_own_search_ends_the_reply_with_what_it_found(serve, tokenizer):
+    call = '<|python_start|>{"tool":"web_search","arguments":{"query":"mundu"}}<|python_end|>'
+    model = ScriptedModel(tokenizer, call, then={"a fact": "Source: made up."})
+    text, done = post(serve, tokenizer, model, chat("Tell me the outfit"))
+    assert text.endswith("Here's what I found: a fact\n\n") and done["finish_reason"] == "stop"
+
+
 def test_bytes_that_are_no_character_are_dropped(tokenizer):
     model = ScriptedModel(tokenizer, "ab")
     model.queue = [ord("a"), 0xE0, ord("b")]

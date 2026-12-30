@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     auth_cache_ttl_seconds: int = Field(default=300)
     auth_cache_max_size: int = Field(default=1024)
 
-    inference_default_temperature: float = Field(default=0.8)
+    inference_default_temperature: float = Field(default=0.4)
     inference_default_max_tokens: int = Field(default=2048)
     # Separate budget for <think>...</think> in thinking mode, on top of the answer's.
     inference_thinking_max_tokens: int = Field(default=4096)

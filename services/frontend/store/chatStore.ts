@@ -46,12 +46,15 @@ interface ChatState {
 /*  Store                                                             */
 /* ------------------------------------------------------------------ */
 
+/* Calmer than 0.8, which made about three in four replies of the model go wrong. */
+const DEFAULT_TEMPERATURE = 0.4;
+
 export const useChatStore = create<ChatState>()(
   persist(
     (set, get) => ({
       conversations: [],
       currentConversationId: null,
-      temperature: 0.8,
+      temperature: DEFAULT_TEMPERATURE,
       topK: 50,
       sidebarOpen: true,
 
@@ -200,6 +203,14 @@ export const useChatStore = create<ChatState>()(
     }),
     {
       name: 'samosachaat-settings',
+      version: 1,
+      migrate: (saved, version) => {
+        const settings = saved as { temperature?: number };
+        // 0.8 was the old default. Browsers saved it without anyone choosing it.
+        return version < 1 && settings.temperature === 0.8
+          ? { ...settings, temperature: DEFAULT_TEMPERATURE }
+          : settings;
+      },
       storage: createJSONStorage(() => {
         let last: string | null = null;
         return {
