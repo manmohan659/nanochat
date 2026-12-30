@@ -28,6 +28,7 @@ sys.path.insert(0, str(REPO))
 
 HF_REPO = "ManmohanSharma/nanochat-d24"
 HF_REVISION = "33279b77a6b3582ef206287d1e91101118d66b58"
+REUSE_R6_FROM = "march-f2193cb3ec6e"  # r6's scores from this earlier run on the same questions are reused
 TOTAL_SECONDS = 180 * 60          # must equal scripts/r7_run.SECONDS: launches share r7/r8's time slots
 DATA_SECONDS, TRAIN_SECONDS, EVAL_SECONDS = 40 * 60, 60 * 60, 45 * 60
 OUTPUT_TAG = "d24-sft-next"
@@ -60,7 +61,8 @@ if modal.is_local():
              # The function bodies run on the image's own Python, which needs this for downloads.
              # Everything that imports torch runs as a subprocess of the uv environment (PY below).
              .pip_install("huggingface_hub==0.34.4"))
-    for folder in ("scripts", "nanochat", "tasks", "evals/serving_baseline"):
+    # modal/ holds the stand-alone loader (_load.py and friends) that scripts/context_recall_eval.py imports
+    for folder in ("scripts", "nanochat", "tasks", "evals/serving_baseline", "modal"):
         image = image.add_local_dir(REPO / folder, f"/repo/{folder}", ignore=["**/__pycache__/**"])
 PY = "/repo/.venv/bin/python"
 BASE = Path("/tmp/nanochat")
@@ -176,6 +178,7 @@ def train(run: str, start: str, deadline: float, num_iterations: int):
 @app.function(image=image, gpu="L4", cpu=4, memory=16384, timeout=EVAL_SECONDS, retries=0, max_containers=3,
               volumes={"/vol": volume}, secrets=[hf_secret])
 def evaluate(run: str, model: str, step: int, jobs: list, deadline: float):
+    from scripts.next_round_reuse import finished
     stop_at(deadline)
     root = setup(run)
     volume.reload()
@@ -195,7 +198,7 @@ def evaluate(run: str, model: str, step: int, jobs: list, deadline: float):
     done = {}
     for job in jobs:
         out = evals / f"{model}_{job}.json"
-        if out.exists():
+        if finished(out, job):
             done[job] = "already scored"
             continue
         try:
@@ -239,7 +242,7 @@ def gate(root):
 
 @app.function(image=image, cpu=0.125, memory=1024, timeout=TOTAL_SECONDS, retries=0, max_containers=1,
               volumes={"/vol": volume})
-def conduct(run: str, start: str, deadline: float):
+def conduct(run: str, start: str, deadline: float, reuse_r6_from: str = ""):
     """Runs the stages in order inside Modal, so a sleeping laptop cannot strand a later stage."""
     stop_at(deadline)
     os.chdir(REPO)
@@ -248,6 +251,10 @@ def conduct(run: str, start: str, deadline: float):
     try:
         report = data.remote(run, start, min(deadline, time.time() + DATA_SECONDS))
         step = train.remote(run, start, min(deadline, time.time() + TRAIN_SECONDS), report["num_iterations"])
+        if reuse_r6_from and reuse_r6_from != run:
+            from scripts.next_round_reuse import reuse_r6
+            volume.reload()
+            status(root, reused_r6=reuse_r6(Path("/vol") / reuse_r6_from / "evals", root / "evals"), reused_r6_from=reuse_r6_from)
         eval_deadline = min(deadline, time.time() + EVAL_SECONDS)
         calls = [evaluate.spawn(run, "new", step, ["mc", "probes", "extra", "agent", "recall"], eval_deadline),
                  evaluate.spawn(run, "new", step, ["gsm8k"], eval_deadline),
@@ -268,7 +275,7 @@ def conduct(run: str, start: str, deadline: float):
 
 
 @app.local_entrypoint()
-def main(start: str = "", approve_dollars: float = 0, fetch: bool = False, run: str = ""):
+def main(start: str = "", approve_dollars: float = 0, fetch: bool = False, run: str = "", reuse_r6_from: str = REUSE_R6_FROM):
     if start not in STARTS:
         raise SystemExit(f"--start must be one of {', '.join(STARTS)}")
 
@@ -296,7 +303,7 @@ def main(start: str = "", approve_dollars: float = 0, fetch: bool = False, run: 
     from scripts.r7_run import SECONDS, claim_attempt
     assert SECONDS == TOTAL_SECONDS
     deadline = claim_attempt(claims, "next-" + run, 1, int(time.time()))  # refuses if r7, r8 or this run holds the window
-    call = conduct.spawn(run, start, deadline)
+    call = conduct.spawn(run, start, deadline, reuse_r6_from)
     print(f"Started run {run} ({call.object_id}). Ends by itself by {time.strftime('%H:%M UTC', time.gmtime(deadline))}.")
     print(f"Progress: modal volume get samosachaat-next /{run}/status.json -")
     print(f"Results:  modal run modal/next_round.py --start {start} --fetch")
