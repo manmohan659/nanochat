@@ -31,10 +31,13 @@ import types
 from decimal import Decimal, InvalidOperation
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SERVING_DIR = os.path.join(REPO, "modal")
+if SERVING_DIR not in sys.path:
+    sys.path.insert(0, SERVING_DIR)  # serve.py and its helpers import each other by bare name
 PROBES_DIR = os.path.join(REPO, "evals", "serving_baseline")
 PROBE_FILES = {"ToolProbes": "tool_probes_v1.jsonl", "ChatProbes": "chat_probes_v1.jsonl"}
 ARMS = ("classifier_on", "classifier_off")
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2: fixed code fences, leaked tool JSON, choice parsing and no-tool probes
 
 # Number of items per benchmark. Items are picked by hash (see pick_items), so the
 # same size always gives the same questions, and a bigger size is a superset.
@@ -73,13 +76,10 @@ class _ModalStub(types.ModuleType):
 
 def load_serving_module(weights_root):
     """Import modal/serve.py with the stub in place of `modal`, then restore `modal`."""
-    serving_dir = os.path.join(REPO, "modal")
-    if serving_dir not in sys.path:
-        sys.path.insert(0, serving_dir)
     stub, previous = _ModalStub(), sys.modules.get("modal")
     sys.modules["modal"] = stub
     try:
-        path = os.path.join(serving_dir, "serve.py")
+        path = os.path.join(SERVING_DIR, "serve.py")
         with open(path, encoding="utf-8") as f:
             source = f.read()
         serve = types.ModuleType("samosa_serve")
@@ -198,6 +198,21 @@ def final_text(text):
     return text.rsplit("</think>", 1)[-1].strip()
 
 
+LEAKED_JSON_RE = re.compile(r'\{\s*"(?:arguments|error|metadata|output|query|results|success|tool|expression|value|url|title|snippet)"\s*:')
+
+
+def without_tool_json(text):
+    """Remove tool JSON that the model wrote into its reply. An answer has to be in words."""
+    while match := LEAKED_JSON_RE.search(text):
+        try:
+            end = match.start() + json.JSONDecoder().raw_decode(text[match.start():])[1]
+        except json.JSONDecodeError:  # broken JSON: drop the rest of its line
+            newline = text.find("\n", match.start())
+            end = newline if newline >= 0 else len(text)
+        text = text[:match.start()] + text[end:]
+    return text
+
+
 def to_number(text):
     try:
         return Decimal(text.replace(",", "").replace("$", "").rstrip("."))
@@ -214,13 +229,27 @@ def score_gsm8k(item, text):
     return {"correct": correct, "parsed": prediction, "correct_strict_marker": bool(marked and correct)}
 
 
+def choice_texts(item):
+    """{letter: choice text} from a render_mc prompt."""
+    return {letter: m.group(1).strip().lower() for letter in item["letters"]
+            if (m := re.search(rf"^- (.*)={re.escape(letter)}$", item.get("prompt", ""), re.MULTILINE))}
+
+
 def score_choice(item, text):
+    """Read the chosen letter. A reply that names two different letters has no readable answer."""
     text = final_text(text)
     options = "|".join(re.escape(x) for x in item["letters"])
-    # a bare letter to start ("B", "B.", "(B) ..."), else an explicit "answer is B"
-    match = (re.match(rf"[\W_]*({options})(?=\s*$|\s*[).:,\n=*])", text)
-             or re.search(rf"(?i:answer(?:\s+is)?\s*:?)[\s*(]*({options})\b", text))
-    prediction = match.group(1) if match else None
+    found = set()
+    if m := re.match(rf"[\W_]*({options})(?=\s*$|\s*[).:,\n=*])", text):       # "B", "B.", "(B) ..."
+        found.add(m.group(1))
+    if m := re.search(rf"(?i:answer(?:\s+is)?\s*:?)[\s*(]*({options})\b", text):  # "the answer is B"
+        found.add(m.group(1))
+    if m := re.search(rf"(?:=|\()({options})\)?[\s.]*$", text):                  # "... =B" or "... (B)."
+        found.add(m.group(1))
+    if not found:                                                                # the choice written out
+        plain = text.lower().strip(" .\n")
+        found = {letter for letter, choice in choice_texts(item).items() if plain and plain == choice.strip(" .")}
+    prediction = found.pop() if len(found) == 1 else None
     return {"correct": prediction == item["answer"], "parsed": prediction}
 
 
@@ -236,9 +265,20 @@ def run_program(program):
         return False
 
 
+def extract_code(text):
+    """The first complete code block. With only one fence, the code on its filled side."""
+    from tasks.humaneval import extract_program
+    if re.search(r"```(?:python)?\s*\n.*?\n```", text, re.DOTALL):
+        return extract_program(text)
+    before, fence, after = text.partition("```")
+    if not fence:
+        return text.strip()
+    return before.strip() if re.search(r"^\s*(?:def|return|import|from)\b", before, re.MULTILINE) else after.removeprefix("python").strip()
+
+
 def humaneval_program(item, completion):
-    from tasks.humaneval import extract_imports, extract_program
-    return "\n\n".join([extract_imports(item["prompt"]), extract_program(completion),
+    from tasks.humaneval import extract_imports
+    return "\n\n".join([extract_imports(item["prompt"]), extract_code(completion),
                         item["test"], f"check({item['entry_point']})"])
 
 
@@ -269,13 +309,14 @@ def score_tool_probe(item, reply):
     want = item["expected_tool"]
     tool_ok = (want in called) if want else not called
     out = {"tool_ok": tool_ok, "model_called": own, "parsed": None}
+    written = without_tool_json(final_text(reply["model_text"]))
     if "answer" in item or "answer_regex" in item:
         # answer_ok: the model wrote it. shown_ok: the user saw it, including the
         # search snippet serve.py pastes into the visible reply.
-        shown = TOOL_BLOCK_RE.sub("", reply["forced_text"]) + final_text(reply["model_text"])
-        out["answer_ok"] = states_answer(item, final_text(reply["model_text"]))
+        shown = TOOL_BLOCK_RE.sub("", reply["forced_text"]) + written
+        out["answer_ok"] = states_answer(item, written)
         out["shown_ok"] = states_answer(item, shown)
-    out["correct"] = tool_ok and out.get("answer_ok", True)
+        out["correct"] = tool_ok and out["answer_ok"]
     return out
 
 
@@ -548,6 +589,85 @@ def run(*, weights_root, out, sizes=None, seed=42, temperature=0.8, top_k=50, ma
     return summary
 
 
+def rescore(replies_path, items):
+    """Score saved replies again with the current rules. items: {bench: [item]} for the
+    benchmarks to redo. Returns {arm: {bench: {"before", "after", "changed_ids"}}}, and rows."""
+    with open(replies_path, encoding="utf-8") as f:
+        rows = [json.loads(line) for line in f][1:]
+    report = {arm: {} for arm in ARMS}
+    for bench, bench_items in items.items():
+        by_id = {it["id"]: it for it in bench_items}
+        for arm in ARMS:
+            group = [r for r in rows if r["bench"] == bench and r["arm"] == arm]
+            missing = [r["id"] for r in group if r["id"] not in by_id]
+            if missing:
+                raise RuntimeError(f"{bench}: {len(missing)} saved questions are not in the dataset")
+            before = rate(group)
+            old = {r["id"]: r["score"].get("correct") for r in group}
+            for r in group:
+                r["score"] = score(bench, by_id[r["id"]], r)
+            report[arm][bench] = {"before": before, "after": rate(group),
+                                  "changed_ids": sorted(r["id"] for r in group if r["score"].get("correct") != old[r["id"]])}
+    return report, rows
+
+
+def rescore_summary(summary_path, all_items, out_path, git=None):
+    """Rescore a finished run from its saved replies with the current rules, without the model.
+    all_items: {bench: every item of the test split}. A benchmark left out keeps its old score and
+    is listed under rescore.not_rescored. Every rescored benchmark must pick exactly the items the
+    run used (same items_sha256), or this stops."""
+    with open(summary_path, encoding="utf-8") as f:
+        summary = json.load(f)
+    picked = {}
+    for bench, info in summary["benchmarks"].items():
+        if bench not in all_items:
+            continue
+        chosen = pick_items(all_items[bench], info["items"])
+        digest = sha("".join(json.dumps(it, sort_keys=True) for it in chosen))
+        if digest != info["items_sha256"]:
+            raise RuntimeError(f"{bench}: these are not the items the run used")
+        picked[bench] = chosen
+    report, rows = rescore(summary_path + "l", picked)
+    overlap_ids = None
+    overlap_path = summary_path[: -len(".json")] + ".overlap.json"
+    if os.path.exists(overlap_path):
+        with open(overlap_path, encoding="utf-8") as f:
+            overlap_ids = {b: set(v["overlapping_ids"]) for b, v in json.load(f)["benchmarks"].items()}
+    timeout = summary.get("serving_timeout_seconds")
+    for arm in ARMS:
+        for bench in picked:
+            summary["results"][arm][bench] = summarize(bench, picked[bench], [r for r in rows if r["arm"] == arm],
+                                                       overlap_ids, timeout)
+    summary["rescore"] = {
+        "rescored_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "scoring_schema_version": SCHEMA_VERSION,
+        "scoring_git": git or git_state(),
+        "replies_from_run_schema_version": summary["schema_version"],
+        "rescored": sorted(picked),
+        "not_rescored": sorted(set(summary["benchmarks"]) - set(picked)),
+        "changes": {arm: {b: {"before": r["before"], "after": r["after"], "changed_ids": r["changed_ids"]}
+                          for b, r in benches.items()} for arm, benches in report.items()},
+    }
+    summary["schema_version"] = SCHEMA_VERSION
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=2)
+        f.write("\n")
+    return summary
+
+
+def load_run_items(summary_path, only=()):
+    """Every item of each benchmark's test split, at the dataset revision the run recorded."""
+    with open(summary_path, encoding="utf-8") as f:
+        benches = json.load(f)["benchmarks"]
+    out = {}
+    for bench, info in benches.items():
+        if only and bench not in only:
+            continue
+        items, _ = load_all_items(bench, None if bench in PROBE_FILES else info["revision"])
+        out[bench] = items
+    return out
+
+
 def print_table(summary):
     print(f"\n{summary['checkpoint']['tag']} | {summary['status']} | {summary['settings']} | seed {summary['seed']}")
     for arm, benches in summary["results"].items():
@@ -580,7 +700,13 @@ def main():
     p.add_argument("--mode", choices=["default", "think"], default="default")
     p.add_argument("--max-minutes", type=float, default=None, help="stop cleanly after this long; rerun to resume")
     p.add_argument("--overlap", default=None, help="report from scripts/check_overlap.py")
+    p.add_argument("--rescore", default=None, metavar="RESCORED_JSON",
+                   help="no model: score the saved replies of --out again with the current rules and write RESCORED_JSON")
     a = p.parse_args()
+    if a.rescore:
+        only = [n.strip() for n in a.only.split(",") if n.strip()]
+        print_table(rescore_summary(a.out, load_run_items(a.out, only), a.rescore))
+        return
     run(weights_root=a.weights_root, out=a.out, sizes=parse_sizes(a.only, a.limit), seed=a.seed,
         temperature=a.temperature, top_k=a.top_k, max_tokens=a.max_tokens, mode=a.mode,
         max_minutes=a.max_minutes, overlap_path=a.overlap)

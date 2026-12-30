@@ -1,0 +1,1240 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "finished_at": "2026-12-29T08:08:06Z",
+  "checkpoint": {
+    "tag": "d24-sft-r6",
+    "source_repo": "ManmohanSharma/nanochat-d24",
+    "source_file": "chatsft_checkpoints/d24-sft-r6/model_000754.pt",
+    "files_sha256": {
+      "model.pt": "3484f6b19985848cd58b7f7bc638ea7c546b679b1796e75626046f97d6aa73d3",
+      "meta.json": "4add158f1734df6e55aff39fb1c0423196ff208fe77860966fc5d4a9f99dfc35",
+      "tokenizer.pkl": "ae73c5f7a960edc56022dfd46a653df2b9b38d84456e5e9f48eb5e02a60c21c2"
+    }
+  },
+  "settings": {
+    "temperature": 0.8,
+    "top_k": 50,
+    "max_tokens": 512
+  },
+  "seed": 42,
+  "mode": "default",
+  "system_prompt": "You are samosaChaat, a helpful AI assistant created by Manmohan Sharma. You have access to tools: use web_search for facts that may change over time or require current information, and use calculator for arithmetic. Otherwise answer directly and concisely.",
+  "benchmarks": {
+    "GSM8K": {
+      "dataset": "openai/gsm8k",
+      "revision": "740312add88f781978c0658806c59bc2815b9866",
+      "items": 200,
+      "items_available": 1319,
+      "items_sha256": "6e99168c6fd0d2a9370643dba012cabdcce7b226481672b1e0c77945c5dd5af6"
+    },
+    "MMLU": {
+      "dataset": "cais/mmlu",
+      "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+      "items": 300,
+      "items_available": 14042,
+      "items_sha256": "0b51a60e85557ce29b83e9797378f0a1967efaa5a6fb5ac1b99e9041e5a90fcc"
+    },
+    "ARC-Easy": {
+      "dataset": "allenai/ai2_arc",
+      "revision": "210d026faf9955653af8916fad021475a3f00453",
+      "items": 150,
+      "items_available": 2376,
+      "items_sha256": "cea63492144d0c8010b107c8d191cbae598027518f02944b80f0090e209234c2"
+    },
+    "ARC-Challenge": {
+      "dataset": "allenai/ai2_arc",
+      "revision": "210d026faf9955653af8916fad021475a3f00453",
+      "items": 150,
+      "items_available": 1172,
+      "items_sha256": "49da0ab2752c492382a7c46278b374a48fa0ecd4fedd24a009759edb7569ace1"
+    },
+    "HumanEval": {
+      "dataset": "openai/openai_humaneval",
+      "revision": "7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544",
+      "items": 164,
+      "items_available": 164,
+      "items_sha256": "670da3e94eff0df43149bfb3a6fbee934a6a77da68804caf1d87130a28a4f590"
+    },
+    "ToolProbes": {
+      "dataset": "evals/serving_baseline",
+      "revision": "tool_probes_v1.jsonl",
+      "items": 30,
+      "items_available": 30,
+      "items_sha256": "1ca532d07b7ecb28d0423c1e353b43e2fcf2600e501122ab3a579c636e211f81"
+    },
+    "ChatProbes": {
+      "dataset": "evals/serving_baseline",
+      "revision": "chat_probes_v1.jsonl",
+      "items": 12,
+      "items_available": 12,
+      "items_sha256": "b75fc5d096c7d644495a8462cb33ca48d6469b4a9577b1d3e029a039bba3490d"
+    }
+  },
+  "git": {
+    "commit": "a3cea3769c8e25035d3037896dcb4798feb4697c",
+    "uncommitted_changes": false
+  },
+  "overlap_check": {
+    "sources": [
+      {
+        "source": "HuggingFaceTB/smol-smoltalk:train",
+        "kind": "hub",
+        "documents": 460341,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 17,
+          "ARC-Easy": 1,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 1,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "cais/mmlu:auxiliary_train:train",
+        "kind": "hub",
+        "documents": 99842,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 10,
+          "ARC-Easy": 16,
+          "ARC-Challenge": 7,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "cpt_docs.jsonl",
+        "kind": "jsonl",
+        "documents": 40,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "creative.jsonl",
+        "kind": "jsonl",
+        "documents": 224,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "creator_convs.jsonl",
+        "kind": "jsonl",
+        "documents": 50,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "distilled_all.jsonl",
+        "kind": "jsonl",
+        "documents": 1424,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "external_sft_val.jsonl",
+        "kind": "jsonl",
+        "documents": 1891,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 1,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "focused_sft_train.jsonl",
+        "kind": "jsonl",
+        "documents": 35794,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "focused_sft_val.jsonl",
+        "kind": "jsonl",
+        "documents": 585,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "fun_facts.jsonl",
+        "kind": "jsonl",
+        "documents": 500,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "india.jsonl",
+        "kind": "jsonl",
+        "documents": 300,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "mega_sft_train.jsonl",
+        "kind": "jsonl",
+        "documents": 70945,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 4,
+          "ARC-Easy": 1,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "mega_sft_val.jsonl",
+        "kind": "jsonl",
+        "documents": 585,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "merged_sft_val.jsonl",
+        "kind": "jsonl",
+        "documents": 2476,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 1,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "openai/gsm8k:main:train",
+        "kind": "hub",
+        "documents": 7473,
+        "overlapping_questions": {
+          "GSM8K": 1,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "persona.jsonl",
+        "kind": "jsonl",
+        "documents": 200,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "quality_all.jsonl",
+        "kind": "jsonl",
+        "documents": 50000,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 5,
+          "ARC-Easy": 1,
+          "ARC-Challenge": 1,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "quality_deita.jsonl",
+        "kind": "jsonl",
+        "documents": 5000,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 4,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 1,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "quality_magpie_pro.jsonl",
+        "kind": "jsonl",
+        "documents": 12000,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "quality_slimorca.jsonl",
+        "kind": "jsonl",
+        "documents": 10000,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 3,
+          "ARC-Easy": 1,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "quality_ultrachat.jsonl",
+        "kind": "jsonl",
+        "documents": 15000,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "quality_wildchat.jsonl",
+        "kind": "jsonl",
+        "documents": 8000,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 1,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "r6_train.jsonl",
+        "kind": "jsonl",
+        "documents": 24111,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "r6_val.jsonl",
+        "kind": "jsonl",
+        "documents": 585,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "reasoning.jsonl",
+        "kind": "jsonl",
+        "documents": 200,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "reasoning_v2.jsonl",
+        "kind": "jsonl",
+        "documents": 597,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "rl_train.jsonl",
+        "kind": "jsonl",
+        "documents": 1778,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "rl_val.jsonl",
+        "kind": "jsonl",
+        "documents": 314,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "sft_qa.jsonl",
+        "kind": "jsonl",
+        "documents": 87,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "sft_train.jsonl",
+        "kind": "jsonl",
+        "documents": 950,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "sft_train.jsonl",
+        "kind": "jsonl",
+        "documents": 1778,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "sft_val.jsonl",
+        "kind": "jsonl",
+        "documents": 168,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      },
+      {
+        "source": "sft_val.jsonl",
+        "kind": "jsonl",
+        "documents": 314,
+        "overlapping_questions": {
+          "GSM8K": 0,
+          "MMLU": 0,
+          "ARC-Easy": 0,
+          "ARC-Challenge": 0,
+          "HumanEval": 0,
+          "ToolProbes": 0,
+          "ChatProbes": 0
+        }
+      }
+    ],
+    "not_checked": [
+      "the pretraining shards"
+    ]
+  },
+  "environment": {
+    "device": "NVIDIA L4",
+    "torch": "2.5.1+cu124",
+    "python": "3.12.10"
+  },
+  "web_search": "fixed results from the probe file, never live search",
+  "serving_timeout_seconds": 120,
+  "results": {
+    "classifier_on": {
+      "GSM8K": {
+        "status": "complete",
+        "score": {
+          "passed": 13,
+          "total": 200,
+          "rate": 0.065,
+          "ci95": [
+            0.0384,
+            0.108
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 17,
+          "web_search": 22
+        },
+        "model_tool_calls": 0,
+        "replies_repeating_a_sentence": 5,
+        "median_seconds": 5.209,
+        "slower_than_serving_timeout": 0,
+        "score_strict_marker": {
+          "passed": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0188
+          ]
+        },
+        "unparsed_replies": 0,
+        "overlapping_items": 0,
+        "score_without_overlap": {
+          "passed": 13,
+          "total": 200,
+          "rate": 0.065,
+          "ci95": [
+            0.0384,
+            0.108
+          ]
+        }
+      },
+      "MMLU": {
+        "status": "complete",
+        "score": {
+          "passed": 80,
+          "total": 300,
+          "rate": 0.2667,
+          "ci95": [
+            0.2198,
+            0.3194
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 0,
+          "web_search": 0
+        },
+        "model_tool_calls": 0,
+        "replies_repeating_a_sentence": 2,
+        "median_seconds": 0.089,
+        "slower_than_serving_timeout": 0,
+        "unparsed_replies": 16,
+        "overlapping_items": 0,
+        "score_without_overlap": {
+          "passed": 80,
+          "total": 300,
+          "rate": 0.2667,
+          "ci95": [
+            0.2198,
+            0.3194
+          ]
+        }
+      },
+      "ARC-Easy": {
+        "status": "complete",
+        "score": {
+          "passed": 40,
+          "total": 150,
+          "rate": 0.2667,
+          "ci95": [
+            0.2024,
+            0.3426
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 0,
+          "web_search": 0
+        },
+        "model_tool_calls": 0,
+        "replies_repeating_a_sentence": 0,
+        "median_seconds": 0.082,
+        "slower_than_serving_timeout": 0,
+        "unparsed_replies": 15,
+        "overlapping_items": 0,
+        "score_without_overlap": {
+          "passed": 40,
+          "total": 150,
+          "rate": 0.2667,
+          "ci95": [
+            0.2024,
+            0.3426
+          ]
+        }
+      },
+      "ARC-Challenge": {
+        "status": "complete",
+        "score": {
+          "passed": 28,
+          "total": 150,
+          "rate": 0.1867,
+          "ci95": [
+            0.1324,
+            0.2566
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 0,
+          "web_search": 0
+        },
+        "model_tool_calls": 0,
+        "replies_repeating_a_sentence": 0,
+        "median_seconds": 0.084,
+        "slower_than_serving_timeout": 0,
+        "unparsed_replies": 2,
+        "overlapping_items": 0,
+        "score_without_overlap": {
+          "passed": 28,
+          "total": 150,
+          "rate": 0.1867,
+          "ci95": [
+            0.1324,
+            0.2566
+          ]
+        }
+      },
+      "HumanEval": {
+        "status": "complete",
+        "score": {
+          "passed": 11,
+          "total": 164,
+          "rate": 0.0671,
+          "ci95": [
+            0.0379,
+            0.1161
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 25,
+          "web_search": 4
+        },
+        "model_tool_calls": 2,
+        "replies_repeating_a_sentence": 5,
+        "median_seconds": 9.662,
+        "slower_than_serving_timeout": 0,
+        "overlapping_items": 0,
+        "score_without_overlap": {
+          "passed": 11,
+          "total": 164,
+          "rate": 0.0671,
+          "ci95": [
+            0.0379,
+            0.1161
+          ]
+        }
+      },
+      "ToolProbes": {
+        "status": "complete",
+        "score": {
+          "passed": 12,
+          "total": 30,
+          "rate": 0.4,
+          "ci95": [
+            0.2459,
+            0.5768
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 7,
+          "web_search": 8
+        },
+        "model_tool_calls": 7,
+        "replies_repeating_a_sentence": 0,
+        "median_seconds": 1.657,
+        "slower_than_serving_timeout": 0,
+        "overlapping_items": 1,
+        "score_without_overlap": {
+          "passed": 11,
+          "total": 29,
+          "rate": 0.3793,
+          "ci95": [
+            0.2269,
+            0.56
+          ]
+        },
+        "calculator": {
+          "right_tool_choice": {
+            "passed": 10,
+            "total": 10,
+            "rate": 1.0,
+            "ci95": [
+              0.7225,
+              1.0
+            ]
+          },
+          "model_called_a_tool_itself": 4,
+          "answer_written_by_model": {
+            "passed": 4,
+            "total": 10,
+            "rate": 0.4,
+            "ci95": [
+              0.1682,
+              0.6873
+            ]
+          },
+          "answer_visible_to_user": {
+            "passed": 4,
+            "total": 10,
+            "rate": 0.4,
+            "ci95": [
+              0.1682,
+              0.6873
+            ]
+          }
+        },
+        "web_search": {
+          "right_tool_choice": {
+            "passed": 8,
+            "total": 10,
+            "rate": 0.8,
+            "ci95": [
+              0.4902,
+              0.9433
+            ]
+          },
+          "model_called_a_tool_itself": 3,
+          "answer_written_by_model": {
+            "passed": 3,
+            "total": 10,
+            "rate": 0.3,
+            "ci95": [
+              0.1078,
+              0.6032
+            ]
+          },
+          "answer_visible_to_user": {
+            "passed": 7,
+            "total": 10,
+            "rate": 0.7,
+            "ci95": [
+              0.3968,
+              0.8922
+            ]
+          }
+        },
+        "no_tool": {
+          "right_tool_choice": {
+            "passed": 6,
+            "total": 10,
+            "rate": 0.6,
+            "ci95": [
+              0.3127,
+              0.8318
+            ]
+          },
+          "model_called_a_tool_itself": 0,
+          "answer_written_by_model": {
+            "passed": 4,
+            "total": 5,
+            "rate": 0.8,
+            "ci95": [
+              0.3755,
+              0.9638
+            ]
+          },
+          "answer_visible_to_user": {
+            "passed": 4,
+            "total": 5,
+            "rate": 0.8,
+            "ci95": [
+              0.3755,
+              0.9638
+            ]
+          }
+        }
+      },
+      "ChatProbes": {
+        "status": "complete",
+        "score": {
+          "passed": 4,
+          "total": 12,
+          "rate": 0.3333,
+          "ci95": [
+            0.1381,
+            0.6094
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 0,
+          "web_search": 0
+        },
+        "model_tool_calls": 0,
+        "replies_repeating_a_sentence": 0,
+        "median_seconds": 1.672,
+        "slower_than_serving_timeout": 0,
+        "overlapping_items": 0,
+        "score_without_overlap": {
+          "passed": 4,
+          "total": 12,
+          "rate": 0.3333,
+          "ci95": [
+            0.1381,
+            0.6094
+          ]
+        },
+        "format": {
+          "passed": 1,
+          "total": 6,
+          "rate": 0.1667,
+          "ci95": [
+            0.0301,
+            0.5635
+          ]
+        },
+        "recall_later": {
+          "passed": 1,
+          "total": 3,
+          "rate": 0.3333,
+          "ci95": [
+            0.0615,
+            0.7923
+          ]
+        },
+        "recall_next_turn": {
+          "passed": 2,
+          "total": 3,
+          "rate": 0.6667,
+          "ci95": [
+            0.2077,
+            0.9385
+          ]
+        }
+      }
+    },
+    "classifier_off": {
+      "GSM8K": {
+        "status": "complete",
+        "score": {
+          "passed": 14,
+          "total": 200,
+          "rate": 0.07,
+          "ci95": [
+            0.0422,
+            0.1141
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 0,
+          "web_search": 0
+        },
+        "model_tool_calls": 0,
+        "replies_repeating_a_sentence": 7,
+        "median_seconds": 5.724,
+        "slower_than_serving_timeout": 0,
+        "score_strict_marker": {
+          "passed": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0188
+          ]
+        },
+        "unparsed_replies": 0,
+        "overlapping_items": 0,
+        "score_without_overlap": {
+          "passed": 14,
+          "total": 200,
+          "rate": 0.07,
+          "ci95": [
+            0.0422,
+            0.1141
+          ]
+        }
+      },
+      "MMLU": {
+        "status": "complete",
+        "score": {
+          "passed": 80,
+          "total": 300,
+          "rate": 0.2667,
+          "ci95": [
+            0.2198,
+            0.3194
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 0,
+          "web_search": 0
+        },
+        "model_tool_calls": 0,
+        "replies_repeating_a_sentence": 2,
+        "median_seconds": 0.089,
+        "slower_than_serving_timeout": 0,
+        "unparsed_replies": 16,
+        "overlapping_items": 0,
+        "score_without_overlap": {
+          "passed": 80,
+          "total": 300,
+          "rate": 0.2667,
+          "ci95": [
+            0.2198,
+            0.3194
+          ]
+        }
+      },
+      "ARC-Easy": {
+        "status": "complete",
+        "score": {
+          "passed": 40,
+          "total": 150,
+          "rate": 0.2667,
+          "ci95": [
+            0.2024,
+            0.3426
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 0,
+          "web_search": 0
+        },
+        "model_tool_calls": 0,
+        "replies_repeating_a_sentence": 0,
+        "median_seconds": 0.082,
+        "slower_than_serving_timeout": 0,
+        "unparsed_replies": 15,
+        "overlapping_items": 0,
+        "score_without_overlap": {
+          "passed": 40,
+          "total": 150,
+          "rate": 0.2667,
+          "ci95": [
+            0.2024,
+            0.3426
+          ]
+        }
+      },
+      "ARC-Challenge": {
+        "status": "complete",
+        "score": {
+          "passed": 28,
+          "total": 150,
+          "rate": 0.1867,
+          "ci95": [
+            0.1324,
+            0.2566
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 0,
+          "web_search": 0
+        },
+        "model_tool_calls": 0,
+        "replies_repeating_a_sentence": 0,
+        "median_seconds": 0.084,
+        "slower_than_serving_timeout": 0,
+        "unparsed_replies": 2,
+        "overlapping_items": 0,
+        "score_without_overlap": {
+          "passed": 28,
+          "total": 150,
+          "rate": 0.1867,
+          "ci95": [
+            0.1324,
+            0.2566
+          ]
+        }
+      },
+      "HumanEval": {
+        "status": "complete",
+        "score": {
+          "passed": 14,
+          "total": 164,
+          "rate": 0.0854,
+          "ci95": [
+            0.0515,
+            0.1382
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 0,
+          "web_search": 0
+        },
+        "model_tool_calls": 2,
+        "replies_repeating_a_sentence": 11,
+        "median_seconds": 12.216,
+        "slower_than_serving_timeout": 0,
+        "overlapping_items": 0,
+        "score_without_overlap": {
+          "passed": 14,
+          "total": 164,
+          "rate": 0.0854,
+          "ci95": [
+            0.0515,
+            0.1382
+          ]
+        }
+      },
+      "ToolProbes": {
+        "status": "complete",
+        "score": {
+          "passed": 20,
+          "total": 30,
+          "rate": 0.6667,
+          "ci95": [
+            0.4878,
+            0.8077
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 0,
+          "web_search": 0
+        },
+        "model_tool_calls": 17,
+        "replies_repeating_a_sentence": 1,
+        "median_seconds": 4.076,
+        "slower_than_serving_timeout": 0,
+        "overlapping_items": 1,
+        "score_without_overlap": {
+          "passed": 19,
+          "total": 29,
+          "rate": 0.6552,
+          "ci95": [
+            0.4734,
+            0.8006
+          ]
+        },
+        "calculator": {
+          "right_tool_choice": {
+            "passed": 10,
+            "total": 10,
+            "rate": 1.0,
+            "ci95": [
+              0.7225,
+              1.0
+            ]
+          },
+          "model_called_a_tool_itself": 10,
+          "answer_written_by_model": {
+            "passed": 7,
+            "total": 10,
+            "rate": 0.7,
+            "ci95": [
+              0.3968,
+              0.8922
+            ]
+          },
+          "answer_visible_to_user": {
+            "passed": 7,
+            "total": 10,
+            "rate": 0.7,
+            "ci95": [
+              0.3968,
+              0.8922
+            ]
+          }
+        },
+        "web_search": {
+          "right_tool_choice": {
+            "passed": 7,
+            "total": 10,
+            "rate": 0.7,
+            "ci95": [
+              0.3968,
+              0.8922
+            ]
+          },
+          "model_called_a_tool_itself": 7,
+          "answer_written_by_model": {
+            "passed": 4,
+            "total": 10,
+            "rate": 0.4,
+            "ci95": [
+              0.1682,
+              0.6873
+            ]
+          },
+          "answer_visible_to_user": {
+            "passed": 4,
+            "total": 10,
+            "rate": 0.4,
+            "ci95": [
+              0.1682,
+              0.6873
+            ]
+          }
+        },
+        "no_tool": {
+          "right_tool_choice": {
+            "passed": 10,
+            "total": 10,
+            "rate": 1.0,
+            "ci95": [
+              0.7225,
+              1.0
+            ]
+          },
+          "model_called_a_tool_itself": 0,
+          "answer_written_by_model": {
+            "passed": 4,
+            "total": 5,
+            "rate": 0.8,
+            "ci95": [
+              0.3755,
+              0.9638
+            ]
+          },
+          "answer_visible_to_user": {
+            "passed": 4,
+            "total": 5,
+            "rate": 0.8,
+            "ci95": [
+              0.3755,
+              0.9638
+            ]
+          }
+        }
+      },
+      "ChatProbes": {
+        "status": "complete",
+        "score": {
+          "passed": 4,
+          "total": 12,
+          "rate": 0.3333,
+          "ci95": [
+            0.1381,
+            0.6094
+          ]
+        },
+        "forced_tool_calls": {
+          "calculator": 0,
+          "web_search": 0
+        },
+        "model_tool_calls": 0,
+        "replies_repeating_a_sentence": 0,
+        "median_seconds": 1.672,
+        "slower_than_serving_timeout": 0,
+        "overlapping_items": 0,
+        "score_without_overlap": {
+          "passed": 4,
+          "total": 12,
+          "rate": 0.3333,
+          "ci95": [
+            0.1381,
+            0.6094
+          ]
+        },
+        "format": {
+          "passed": 1,
+          "total": 6,
+          "rate": 0.1667,
+          "ci95": [
+            0.0301,
+            0.5635
+          ]
+        },
+        "recall_later": {
+          "passed": 1,
+          "total": 3,
+          "rate": 0.3333,
+          "ci95": [
+            0.0615,
+            0.7923
+          ]
+        },
+        "recall_next_turn": {
+          "passed": 2,
+          "total": 3,
+          "rate": 0.6667,
+          "ci95": [
+            0.2077,
+            0.9385
+          ]
+        }
+      }
+    }
+  }
+}

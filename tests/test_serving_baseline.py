@@ -66,7 +66,8 @@ def test_run_resume_and_incomplete(weights_root, tmp_path):
     full = sb.run(**kwargs)
     assert full["status"] == "complete"
     on, off = full["results"]["classifier_on"]["ToolProbes"], full["results"]["classifier_off"]["ToolProbes"]
-    assert on["score"]["total"] == off["score"]["total"] == 30
+    assert on["score"]["total"] == off["score"]["total"] == 25  # 5 of the 30 have no answer to check
+    assert sum(on[k]["right_tool_choice"]["total"] for k in ("calculator", "web_search", "no_tool")) == 30
     assert on["forced_tool_calls"]["calculator"] > 0 and off["forced_tool_calls"] == {"calculator": 0, "web_search": 0}
     with open(out + "l") as f:
         assert len(f.readlines()) == 1 + 60
@@ -135,3 +136,41 @@ def test_numeric_probe_scoring(text, ok):
     item = {"prompt": "What is 1728 divided by 32?", "answer": "54", "expected_tool": "calculator"}
     reply = {"forced_tool": "calculator", "forced_text": "The result is ", "model_text": text}
     assert sb.score("ToolProbes", item, reply)["correct"] is ok
+
+
+@pytest.mark.parametrize("text,ok", [
+    ("def add(a, b):\n    return a + b\n```", True),                  # bare code, stray closing fence
+    ("def add(a, b):\n    return a + b\n```\nThis adds.", True),
+    ("Here it is:\n```python\ndef add(a, b):\n    return a + b", True),  # never closed
+    ("def add(a, b):\n    return a - b\n```", False),
+])
+def test_code_fences(text, ok):
+    item = {"prompt": "def add(a, b):\n", "entry_point": "add", "test": "def check(f):\n    assert f(1, 2) == 3\n"}
+    assert sb.score_humaneval(item, text)["correct"] is ok
+
+
+def test_leaked_tool_json_is_not_an_answer():
+    item = {"prompt": "What is 356 times 478?", "answer": "170168", "expected_tool": "calculator"}
+    leak = '{"error":null,"metadata":{},"output":{"expression":"356*478","value":170168},"success":true,"tool":"calculator"}'
+    def correct(text):
+        return sb.score("ToolProbes", item, {"forced_tool": "calculator", "forced_text": "", "model_text": text})["correct"]
+    assert not correct(leak) and not correct(leak[:-20])
+    assert correct(leak + " The answer is 170168.")
+
+
+def test_choice_text_and_conflicts():
+    item = {"letters": ["A", "B", "C"], "answer": "C", "prompt": "Q\n- nucleus=A\n- −2.6% and 4.9%=B\n- Chloroplast=C\n\nRespond"}
+    parsed = lambda t: sb.score_choice(item, t)["parsed"]
+    assert parsed("Chloroplast") == parsed("Chloroplast (C).") == "C"
+    assert parsed("A: −2.6% and 4.9%=B") is None and parsed("ribosome") is None
+
+
+def test_rescore_summary(weights_root, tmp_path):
+    out = str(tmp_path / "r.json")
+    sb.run(weights_root=weights_root, out=out, sizes={"ToolProbes": 100}, max_tokens=4, git={"commit": "test"})
+    items = sb.load_all_items("ToolProbes")[0]
+    new = sb.rescore_summary(out, {"ToolProbes": items}, str(tmp_path / "r2.json"), git={"commit": "test"})
+    assert new["rescore"]["rescored"] == ["ToolProbes"] and new["rescore"]["not_rescored"] == []
+    assert new["results"]["classifier_on"]["ToolProbes"]["score"]["total"] == 25
+    with pytest.raises(RuntimeError):  # other items than the run used
+        sb.rescore_summary(out, {"ToolProbes": items[1:]}, str(tmp_path / "r3.json"))

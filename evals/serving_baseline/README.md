@@ -5,8 +5,30 @@ One command scores the deployed checkpoint through the production serving code
 
 ## Status
 
-**r6 has no baseline yet.** A trial with 5 questions per benchmark ran end to end on Modal on
-2026-12-29. That is too few to quote, so its scores are not kept here. The full run is still to do.
+**r6 (live model, d24-sft-r6 step 754), 2026-12-29.** Run at commit a3cea37, which serves with the code from
+before that day's serving rewrite (no KV cache, temperature 0.8, top_k 50, 512 reply tokens, as the site sent then).
+Seed 42, one L4, 1,006 questions, 1 h 31 min, $1.22. Files: `results/d24-sft-r6-a3cea376.*`.
+
+The first scoring had mistakes (stray code fences in HumanEval, tool JSON counted as answers, no-tool probes counted as
+correct with nothing to check, some choice replies misread). `results/d24-sft-r6-a3cea376.rescored.json` scores the same
+saved replies with the fixed rules. Quote those numbers, not the `.json` ones.
+
+| Benchmark | Classifier on | Classifier off | First scoring (on / off) |
+|---|---|---|---|
+| GSM8K | 13/200 (6.5%) | 14/200 (7.0%) | same |
+| MMLU | 80/300 (26.7%), **not rescored** | 80/300 | same |
+| ARC-Easy | 43/150 (28.7%) | 43/150 | 40 / 40 |
+| ARC-Challenge | 28/150 (18.7%) | 28/150 | same |
+| HumanEval | 14/164 (8.5%) | 18/164 (11.0%) | 11 / 14 |
+| ToolProbes (answer right) | 9/25 | 7/25 | 12/30 / 20/30 |
+| ChatProbes | 4/12 | 4/12 | same |
+
+Guessing gets about 25% on MMLU and ARC, so r6 is near chance there. It answers "A" in about 70% of parsed replies,
+whatever the right letter is. MMLU still has the old rules, because its questions come only from Hugging Face, which
+was unreachable when rescoring. To finish it: `python scripts/serving_baseline.py --out
+evals/serving_baseline/results/d24-sft-r6-a3cea376.json --rescore <new file>` with Hugging Face access. Test
+questions found in the fine-tuning data: GSM8K 1/1319, MMLU 26/13937, ARC-Easy 18/2376, ARC-Challenge 8/1172,
+HumanEval 0/164. The pretraining shards were not checked.
 
 ## Run it
 
@@ -51,7 +73,7 @@ A benchmark that did not finish has `"score": null`. Scores are never estimated.
 | MMLU test | 300 | The reply gives the right letter. A reply with no readable letter is wrong |
 | ARC-Easy, ARC-Challenge test | 150 each | Same as MMLU |
 | HumanEval | 164 | The generated function passes the tests |
-| Tool probes | 30 | The right tool, or no tool, was used and the model wrote the right answer |
+| Tool probes | 30 | The right tool, or no tool, was used and the model wrote the right answer in words. Tool data copied into the reply does not count. 5 probes have no fixed answer, so they only count towards tool choice |
 | Chat probes | 12 | The model remembers a detail from earlier in the chat, or follows a format instruction |
 
 - **Settings** are what the website sends: temperature 0.8, top-k 50, 512 new tokens, and the
